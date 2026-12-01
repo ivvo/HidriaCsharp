@@ -1,0 +1,6344 @@
+extern public ClockTime Station1StartTime = 0L
+extern public Integer HmiActiveStation = 1
+extern public StringArrayArray Station1Results = {}
+extern public StringArrayArray UtilEmptyArray = {}
+extern public RealArray Station1Result1Graph = {}
+extern public RealArray Station1Result2Graph = {}
+extern public StringArrayArray LogRows = {}
+extern public Integer LogMaxRows = 500
+extern public Integer ImagesCounter = 0
+extern public Integer Station1OKCount = 0
+extern public Integer Station1NOKCount = 0
+extern public Integer CommunicationStation1Trigger = 0
+extern public Integer CommunicationStation1TriggerAck = 0
+extern public Integer CommunicationStation1TypeNoAck = 0
+extern public Integer CommunicationStation1ProgramNoAck = 0
+extern public Integer CommunicationStation1LastTypeProgram = -1
+extern public Bool Station1RecipeError = False
+extern public String CommunicationStation1DMCCode = ""
+extern public Bool Station1Error = False
+extern public Bool Station1PartBad = False
+extern public Real Station1Result1 = 0.000000
+extern public Real Station1Result2 = 0.000000
+extern public Bool Station1ShowTable = True
+extern public Bool Station1CountingEnabled = True
+extern public Integer HmiBlinkCounter = 0
+extern public Bool HmiBlinkPhase = False
+extern public String Station1RecipePrevious = ""
+extern public String Station1RecipeActive = ""
+extern public String HmiLastStatusMessage = ""
+extern public String HmiLanguagePrevious = ""
+extern public Integer Station1SelectedRow
+extern public Bool Station1TriggerButtonClick = False
+extern public String CommunicationIpAddress = "192.168.0.10"
+extern public Integer CommunicationRack = 0
+extern public Integer CommunicationSlot = 1
+extern public Integer CommunicationStation1ReadDB = 203
+extern public Integer CommunicationStation1WriteDB = 202
+extern public Integer CommunicationHeartbeatDB = 201
+extern public Real CommunicationStaleThresholdSeconds = 5.000000
+extern public String ImagesSaveMode = "Oboje"
+extern public String ImagesNamingMode = "Index"
+extern public Integer ImagesMaxCountOK = 100
+extern public Integer ImagesMaxCountNOK = 200
+extern public Integer ImagesMaxAgeDays = 0
+extern public Directory Station1ImagesFolderOK = "SavedFiles/Station1/OK"
+extern public Directory Station1ImagesFolderNOK = "SavedFiles/Station1/NOK"
+extern public Directory Station1ImageFolder
+extern public String Station1AcquisitionMode = "Directory"
+extern public GevAddress Station1CameraAddress
+extern public Real Station1Result1Lower = 0.000000
+extern public Real Station1Result1Upper = 300.000000
+extern public Integer Station1Result1Decimals = 3
+extern public Real Station1Result1YMin = -30.000000
+extern public Real Station1Result1YMax = 330.000000
+extern public Real Station1Result2Lower = 0.000000
+extern public Real Station1Result2Upper = 180.000000
+extern public Integer Station1Result2Decimals = 2
+extern public Real Station1Result2YMin = -18.000000
+extern public Real Station1Result2YMax = 198.000000
+extern public Integer Station1GraphResult = 0
+extern public Integer Station1GraphPointCount = 50
+extern public String Station1RecipeSource = "Ročno"
+extern public String Station1RecipeSelected
+extern public Real Station1MeasureLineY = 523.880005
+extern public Integer Station1RecipeNewType = 1
+extern public Integer Station1RecipeNewProgram = 1
+extern public String HmiTheme = "Hidria svetla"
+extern public String HmiLanguage = "Slovensko"
+extern public Bool HmiLogButtonClick = False
+extern public Bool HmiLogButtonClickClassic = False
+extern public Bool HmiSettingsButtonClick = False
+extern public Bool HmiSettingsButtonClickClassic = False
+extern public Bool HmiStation1ButtonClick = False
+extern public Bool HmiStation1ButtonClickClassic = False
+
+queue<10> public BoolArray Station1 = {}
+
+//:SECTIONSVISIBILITY Visible
+//:USETYPE WORKERTASK
+public Main()
+{
+
+section INITIALIZE:
+	TestFileExists
+	(
+		inFile: "Files\\AppSettings.xml"
+		outSuccess: con_a1b2c3d4_006e_406e_806e_00000000006e
+	)
+
+	SettingsLoadIfExists
+	(
+		inFileExists: con_a1b2c3d4_006e_406e_806e_00000000006e
+	)
+
+	LogEvent
+	(
+		inSeverity: "Info"
+		inStation: "App"
+		inMessage: "Application started"
+		inDetails: ""
+	)
+
+section ACQUIRE:
+	CommunicationMain
+	(
+	)
+
+section PROCESS:
+	HmiMain
+	(
+	)
+
+	HmiThemeColors
+	(
+	)
+
+	//Jezik HMI: seznam jezikov (Files/Lang/*.xml) in nalaganje napisov ob menjavi jezika.
+	HmiLanguageUpdate
+	(
+	)
+
+	LogUpdateTable
+	(
+	)
+
+	//Postaja 1: trigger (PLC zahteva ali gumb Trigger), graf, recepti, stevci. Generator AVG doda klic za vsako postajo.
+	Station1Update
+	(
+	)
+
+	//:HIDDENPORT[inDelay] TRUE
+	Loop
+	(
+		inShouldLoop: True
+		inDelay: 100
+	)
+}
+
+public CommunicationMain() step
+{
+	//:LABELDATASOURCE[outConnected] outPLCConnected
+	HidriaPLCConnect
+	(
+		inEnable: True
+		inIP: CommunicationIpAddress
+		inRack: CommunicationRack
+		inSlot: CommunicationSlot
+		outConnected: con_9a347ae1_c031_4f4d_8a02_44d6b4ae25c2
+	)
+
+	expression
+	{
+		Integer inPLCConnected
+		Bool outConnected = "inPLCConnected > 0"
+	}
+	(
+		inPLCConnected: con_9a347ae1_c031_4f4d_8a02_44d6b4ae25c2
+		outConnected: con_5af98be8_decc_4b91_9ef2_2f421d8c46ee
+	)
+
+	//:HIDDENPORT[inValue2] TRUE
+	//:HIDDENPORT[inValue3] TRUE
+	//:HIDDENPORT[inValue4] TRUE
+	//:HIDDENPORT[inValue5] TRUE
+	//:HIDDENPORT[inValue6] TRUE
+	//:HIDDENPORT[inValue7] TRUE
+	//:HIDDENPORT[inValue8] TRUE
+	CreateArray<Bool>
+	(
+		inValue1: con_5af98be8_decc_4b91_9ef2_2f421d8c46ee
+		inValue2: Nil
+		inValue3: Nil
+		inValue4: Nil
+		inValue5: Nil
+		inValue6: Nil
+		inValue7: Nil
+		inValue8: Nil
+		outArray: con_e6281903_de96_47e1_af7b_a90d9341616f
+	)
+
+	HidriaPLCConnectionStatus
+	(
+		inEnable: con_9a347ae1_c031_4f4d_8a02_44d6b4ae25c2
+		inError: False
+		inDB: CommunicationHeartbeatDB
+		inOffset: 0
+		inPeriodMs: 500
+		outOffline: con_a1b2c3d4_0020_4020_8020_000000000020
+		outOnline: con_a1b2c3d4_0021_4021_8021_000000000021
+		outError: con_a1b2c3d4_0022_4022_8022_000000000022
+		outErrorType: con_a1b2c3d4_0023_4023_8023_000000000023
+		outErrorText: con_a1b2c3d4_0024_4024_8024_000000000024
+		outSecondsSinceLastSuccess: con_a1b2c3d4_0025_4025_8025_000000000025
+	)
+
+	//Zaznaj spremembo PLC error tipa (edge), da v Log zapišemo samo ob spremembi stanja, ne vsak cikel.
+	expression
+	{
+		Integer inValue
+		Integer outPrev = "inValue"
+		Bool outChanged = "inValue <> prev(outPrev, inValue)"
+	}
+	(
+		inValue: con_a1b2c3d4_0023_4023_8023_000000000023
+		outPrev: Nil
+		outChanged: con_a1b2c3d4_0043_4043_8043_000000000043
+	)
+
+	expression
+	{
+		Integer inErrorType
+		String outSeverity = "(inErrorType == 0) ? \"Info\" : \"Error\""
+		String outMessage = "(inErrorType == 0) ? \"PLC connection recovered\" : \"PLC communication problem\""
+	}
+	(
+		inErrorType: con_a1b2c3d4_0023_4023_8023_000000000023
+		outSeverity: con_a1b2c3d4_0044_4044_8044_000000000044
+		outMessage: con_a1b2c3d4_0045_4045_8045_000000000045
+	)
+
+	CommunicationLogErrorTransition
+	(
+		inChanged: con_a1b2c3d4_0043_4043_8043_000000000043
+		inSeverity: con_a1b2c3d4_0044_4044_8044_000000000044
+		inMessage: con_a1b2c3d4_0045_4045_8045_000000000045
+		inDetails: con_a1b2c3d4_0024_4024_8024_000000000024
+	)
+
+	//PLC je nominalno povezan, a ni bilo uspešnega branja/pisanja že dlje časa kot je dovoljeno.
+	expression
+	{
+		Real inSeconds
+		Bool inOffline
+		Real inThreshold
+		Bool outStale = "inSeconds >= 0.0 and inSeconds > inThreshold and inOffline == False"
+	}
+	(
+		inSeconds: con_a1b2c3d4_0025_4025_8025_000000000025
+		inOffline: con_a1b2c3d4_0020_4020_8020_000000000020
+		inThreshold: CommunicationStaleThresholdSeconds
+		outStale: con_a1b2c3d4_0026_4026_8026_000000000026
+	)
+
+	//:HIDDENPORT[inValue2] TRUE
+	//:HIDDENPORT[inValue3] TRUE
+	//:HIDDENPORT[inValue4] TRUE
+	//:HIDDENPORT[inValue5] TRUE
+	//:HIDDENPORT[inValue6] TRUE
+	//:HIDDENPORT[inValue7] TRUE
+	//:HIDDENPORT[inValue8] TRUE
+	CreateArray<Bool>
+	(
+		inValue1: con_a1b2c3d4_0020_4020_8020_000000000020
+		inValue2: Nil
+		inValue3: Nil
+		inValue4: Nil
+		inValue5: Nil
+		inValue6: Nil
+		inValue7: Nil
+		inValue8: Nil
+		outArray: Nil
+	)
+
+	//:HIDDENPORT[inValue2] TRUE
+	//:HIDDENPORT[inValue3] TRUE
+	//:HIDDENPORT[inValue4] TRUE
+	//:HIDDENPORT[inValue5] TRUE
+	//:HIDDENPORT[inValue6] TRUE
+	//:HIDDENPORT[inValue7] TRUE
+	//:HIDDENPORT[inValue8] TRUE
+	CreateArray<Bool>
+	(
+		inValue1: con_a1b2c3d4_0021_4021_8021_000000000021
+		inValue2: Nil
+		inValue3: Nil
+		inValue4: Nil
+		inValue5: Nil
+		inValue6: Nil
+		inValue7: Nil
+		inValue8: Nil
+		outArray: Nil
+	)
+
+	//:HIDDENPORT[inValue2] TRUE
+	//:HIDDENPORT[inValue3] TRUE
+	//:HIDDENPORT[inValue4] TRUE
+	//:HIDDENPORT[inValue5] TRUE
+	//:HIDDENPORT[inValue6] TRUE
+	//:HIDDENPORT[inValue7] TRUE
+	//:HIDDENPORT[inValue8] TRUE
+	CreateArray<Bool>
+	(
+		inValue1: con_a1b2c3d4_0022_4022_8022_000000000022
+		inValue2: Nil
+		inValue3: Nil
+		inValue4: Nil
+		inValue5: Nil
+		inValue6: Nil
+		inValue7: Nil
+		inValue8: Nil
+		outArray: Nil
+	)
+
+	//:HIDDENPORT[inValue2] TRUE
+	//:HIDDENPORT[inValue3] TRUE
+	//:HIDDENPORT[inValue4] TRUE
+	//:HIDDENPORT[inValue5] TRUE
+	//:HIDDENPORT[inValue6] TRUE
+	//:HIDDENPORT[inValue7] TRUE
+	//:HIDDENPORT[inValue8] TRUE
+	CreateArray<Bool>
+	(
+		inValue1: con_a1b2c3d4_0026_4026_8026_000000000026
+		inValue2: Nil
+		inValue3: Nil
+		inValue4: Nil
+		inValue5: Nil
+		inValue6: Nil
+		inValue7: Nil
+		inValue8: Nil
+		outArray: con_a1b2c3d4_002b_402b_802b_00000000002b
+	)
+
+	//Povratno branje heartbeat bajta (CommunicationHeartbeatDB@0: bit0 Offline, bit1 Online/heartbeat, bit2 Error - pise ga HidriaPLCConnectionStatus).
+	HidriaPLCReadBits
+	(
+		inEnable: con_9a347ae1_c031_4f4d_8a02_44d6b4ae25c2
+		inDB: CommunicationHeartbeatDB
+		inOffset: 0
+		outBit0: con_b6152c5c_b91d_4848_8a90_2d182685fd57
+		outBit1: con_067d54c6_dfab_4412_808c_62c39d0ba717
+		outBit2: con_8f003c10_78a1_44a2_aea6_2e4baa6eb29b
+		outBit3: con_45ad43c3_c633_4675_8d61_694d94227162
+		outBit4: con_a0008bee_33f8_4d3d_ac28_ad7feed199ec
+		outBit5: con_95f14b4c_794f_4d88_89cb_294bac4a8a41
+		outBit6: con_a88c0fd3_581c_42dc_b92d_6f5a76594024
+		outBit7: con_045f129f_ab1d_4cfd_8272_6ec7a38a47d7
+		outConnected: Nil
+	)
+
+	CreateArray<Bool>
+	(
+		inValue1: con_b6152c5c_b91d_4848_8a90_2d182685fd57
+		inValue2: con_067d54c6_dfab_4412_808c_62c39d0ba717
+		inValue3: con_8f003c10_78a1_44a2_aea6_2e4baa6eb29b
+		inValue4: con_45ad43c3_c633_4675_8d61_694d94227162
+		inValue5: con_a0008bee_33f8_4d3d_ac28_ad7feed199ec
+		inValue6: con_95f14b4c_794f_4d88_89cb_294bac4a8a41
+		inValue7: con_a88c0fd3_581c_42dc_b92d_6f5a76594024
+		inValue8: con_045f129f_ab1d_4cfd_8272_6ec7a38a47d7
+		outArray: Nil
+	)
+
+	//Postaja 1 (Station1): READ/WRITE DB, DMC, handshake, Type/Program, rezultati, tabela signalov - v ISTI niti (native Snap7 odjemalec ni varen za vec niti). Generator AVG tu doda klic za vsako postajo (Communication<Id>).
+	CommunicationStation1
+	(
+		inConnected: con_9a347ae1_c031_4f4d_8a02_44d6b4ae25c2
+		inConnectedOk: con_5af98be8_decc_4b91_9ef2_2f421d8c46ee
+		inErrorType: con_a1b2c3d4_0023_4023_8023_000000000023
+		inStale: con_a1b2c3d4_0026_4026_8026_000000000026
+		inHb0: con_b6152c5c_b91d_4848_8a90_2d182685fd57
+		inHb1: con_067d54c6_dfab_4412_808c_62c39d0ba717
+		inHb2: con_8f003c10_78a1_44a2_aea6_2e4baa6eb29b
+	)
+}
+
+public CommunicationStation1(Integer inConnected, Bool inConnectedOk, Integer inErrorType, Bool inStale, Bool inHb0, Bool inHb1, Bool inHb2)
+{
+	//PLC izmenjava postaje Station1 (vzorec za generator AVG: Station1 -> <Id>). Skupni vhodi iz CommunicationMain: povezava (inConnected / inConnectedOk), tip napake, zastoj, biti heartbeata (za Status in tabelo signalov). Izhod: zadnji VELJAVNO prebrani Trigger (trigger v Main).
+	//READ DB (CommunicationStation1ReadDB, razporeditev kot Hidria C# 071A): TypeNo@0, ProgramNo@1, Trigger@2, DMC@6 (66 bajtov).
+	HidriaPLCReadByte
+	(
+		inEnable: inConnected
+		inDB: CommunicationStation1ReadDB
+		inOffset: 0
+		outValue: con_plcr_type
+		outConnected: con_plcr_typeok
+	)
+
+	HidriaPLCReadByte
+	(
+		inEnable: inConnected
+		inDB: CommunicationStation1ReadDB
+		inOffset: 1
+		outValue: con_plcr_prog
+		outConnected: con_plcr_progok
+	)
+
+	//Result Request
+	//
+	//:LABELDATASOURCE[outValue] Result
+	HidriaPLCReadByte
+	(
+		inEnable: inConnected
+		inDB: CommunicationStation1ReadDB
+		inOffset: 2
+		outValue: con_316292bf_5cee_48a0_923a_204eb800b80a
+		outConnected: con_plcr_reqok
+	)
+
+	//DMC/serijska koda iz PLCja: CommunicationStation1ReadDB@6, 66 bajtov (Alutec C# bere 66 bajtov; tam DB204@2, v 071A razporeditvi je @2 Trigger, zato DMC na @6). Potrdi offset/dolzino v PLC programu.
+	HidriaPLCReadString
+	(
+		inEnable: inConnected
+		inDB: CommunicationStation1ReadDB
+		inOffset: 6
+		inLength: 66
+		outValue: con_a1b2c3d4_0147_4147_8147_000000000147
+		outConnected: Nil
+	)
+
+	parameters write
+	{
+		inputs: CommunicationStation1DMCCode
+	}
+	(
+		inCommunicationStation1DMCCode: con_a1b2c3d4_0147_4147_8147_000000000147
+	)
+
+	//Handshake (protokol iz C# reference): shrani request in connect status v globale za postaje; 0/255 = reset -> takojsnji echo brez cikla.
+	//Request se uposteva SAMO, ce je branje uspelo (outConnected = 1). Ob neuspelem branju/pisanju native filtri vrnejo 0 - brez te zascite je vsak izpad po ponovni povezavi (0 -> N) sprozil lazni cikel in lazen reset-echo.
+	expression
+	{
+		Integer inReadOk
+		Bool outReadOk = "inReadOk > 0"
+	}
+	(
+		inReadOk: con_plcr_reqok
+		outReadOk: con_plcr_reqokb
+	)
+
+	CommunicationStation1StoreTrigger
+	(
+		inReadOk: con_plcr_reqokb
+		inRequest: con_316292bf_5cee_48a0_923a_204eb800b80a
+	)
+
+	parameters read
+	{
+		outputs: CommunicationStation1Trigger
+	}
+	(
+		outCommunicationStation1Trigger: con_plcr_reqvalid
+	)
+
+	parameters read
+	{
+		outputs: CommunicationStation1TriggerAck
+	}
+	(
+		outCommunicationStation1TriggerAck: con_a1b2c3d4_0140_4140_8140_000000000140
+	)
+
+	expression
+	{
+		Integer inRequest
+		Integer inResponse
+		Bool outDoResetEcho = "(inRequest == 0 or inRequest == 255) and inRequest <> inResponse"
+	}
+	(
+		inRequest: con_plcr_reqvalid
+		inResponse: con_a1b2c3d4_0140_4140_8140_000000000140
+		outDoResetEcho: con_a1b2c3d4_0141_4141_8141_000000000141
+	)
+
+	CommunicationStation1EchoTriggerAck
+	(
+		inDoEcho: con_a1b2c3d4_0141_4141_8141_000000000141
+		inRequest: con_plcr_reqvalid
+		inEnable: inConnected
+	)
+
+	//Type/Program iz PLC -> izbira recepta (kot Hidria C# 071A: ob spremembi nalozi recept, nato echo Type/Program response = "recept nalozen").
+	//Type/Program obdelaj SAMO, ce sta obe branji uspeli (sicer bi 0 iz neuspelega branja pomenil "Type 0" in ob vsakem izpadu ponovno nalaganje recepta).
+	expression
+	{
+		Integer inConnected
+		Integer inTypeOk
+		Integer inProgOk
+		Integer outEnable = "(inConnected > 0 and inTypeOk > 0 and inProgOk > 0) ? 1 : 0"
+	}
+	(
+		inConnected: inConnected
+		inTypeOk: con_plcr_typeok
+		inProgOk: con_plcr_progok
+		outEnable: con_plcr_tpenable
+	)
+
+	CommunicationStation1TypeProgram
+	(
+		inEnable: con_plcr_tpenable
+		inType: con_plcr_type
+		inProgram: con_plcr_prog
+	)
+
+	//Doslednost rezultata: NAJPREJ preberi ack (CommunicationStation1TriggerAck), SELE NATO PartBad in Result1. Station1 ju nastavi pred ack-om, zato sta ob novem ack-u gotovo ze nova; v PLC gresta pred @3.
+	parameters read
+	{
+		outputs: CommunicationStation1TriggerAck
+	}
+	(
+		outCommunicationStation1TriggerAck: con_plcw_resp
+	)
+
+	parameters read
+	{
+		outputs: Station1PartBad
+	}
+	(
+		outStation1PartBad: con_plcw_partbad
+	)
+
+	parameters read
+	{
+		outputs: Station1Result1
+	}
+	(
+		outStation1Result1: con_plcw_result1
+	)
+
+	parameters read
+	{
+		outputs: Station1Result2
+	}
+	(
+		outStation1Result2: con_plcw_result2
+	)
+
+	//WRITE DB (CommunicationStation1WriteDB = Hidria par WRITE N / READ N+1, PREDLOG_PLC_STRUKTURA): TypeNo_Ack@0, ProgramNo_Ack@1, Status@2 (bit0 Ready, bit1 Error, bit2 PartBad), Trigger_Ack@3, Result1@4 (Real).
+	HidriaPLCWriteByte
+	(
+		inEnable: inConnected
+		inDB: CommunicationStation1WriteDB
+		inOffset: 0
+		inValue: CommunicationStation1TypeNoAck
+		outConnected: Nil
+	)
+
+	HidriaPLCWriteByte
+	(
+		inEnable: inConnected
+		inDB: CommunicationStation1WriteDB
+		inOffset: 1
+		inValue: CommunicationStation1ProgramNoAck
+		outConnected: Nil
+	)
+
+	//Ready/Error status bita za PLC (kot C# Station03_Status: bit0=Ready, bit1=Error) na CommunicationStation1WriteDB@2. Error = napaka komunikacije, zastarela povezava ali manjkajoc recept za Type/Program iz PLC. Napaka kamere/zajema (Station1Error) tudi postavi Error in pobrise Ready.
+	expression
+	{
+		Bool inConnected
+		Integer inErrorType
+		Bool inStale
+		Bool inStation1RecipeError
+		Bool inCameraError
+		Bool outReady = "inConnected and inErrorType == 0 and not inStale and not inStation1RecipeError and not inCameraError"
+		Bool outError = "inErrorType <> 0 or inStale or inStation1RecipeError or inCameraError"
+	}
+	(
+		inConnected: inConnectedOk
+		inErrorType: inErrorType
+		inStale: inStale
+		inStation1RecipeError: Station1RecipeError
+		inCameraError: Station1Error
+		outReady: con_a1b2c3d4_0142_4142_8142_000000000142
+		outError: con_a1b2c3d4_0143_4143_8143_000000000143
+	)
+
+	//:HIDDENPORT[inBit3] TRUE
+	//:HIDDENPORT[inBit4] TRUE
+	//:HIDDENPORT[inBit5] TRUE
+	//:HIDDENPORT[inBit6] TRUE
+	//:HIDDENPORT[inBit7] TRUE
+	HidriaPLCWriteBits
+	(
+		inEnable: inConnected
+		inDB: CommunicationStation1WriteDB
+		inOffset: 2
+		inBit0: con_a1b2c3d4_0142_4142_8142_000000000142
+		inBit1: con_a1b2c3d4_0143_4143_8143_000000000143
+		inBit2: con_plcw_partbad
+		inBit3: False
+		inBit4: False
+		inBit5: False
+		inBit6: False
+		inBit7: False
+		outConnected: Nil
+	)
+
+	//Result1@4 (Real, big-endian) - pred ack-om.
+	HidriaPLCWriteFloat
+	(
+		inEnable: inConnected
+		inDB: CommunicationStation1WriteDB
+		inOffset: 4
+		inValue: con_plcw_result1
+		outConnected: Nil
+	)
+
+	//Result2@8 (Real). Rezultat k gre na @4 + 4*(k-1) (generator).
+	HidriaPLCWriteFloat
+	(
+		inEnable: inConnected
+		inDB: CommunicationStation1WriteDB
+		inOffset: 8
+		inValue: con_plcw_result2
+		outConnected: Nil
+	)
+
+	//Trigger_Ack@3 (ack) ZADNJI - iz vrednosti, prebrane na zacetku WRITE dela (nastavita jo Station1MainLoop ob koncu cikla in reset-echo zgoraj). Vse branje/pisanje PLC je v tej funkciji (ena nit).
+	HidriaPLCWriteByte
+	(
+		inEnable: inConnected
+		inDB: CommunicationStation1WriteDB
+		inOffset: 3
+		inValue: con_plcw_resp
+		outConnected: Nil
+	)
+
+	//Faza 4: tabela signalov v zivo (Settings -> Diagnostika). Prikazane so vrednosti, ki jih strojni vid ta prehod prebere iz PLC (READ DB, heartbeat) oz. zapise v PLC (WRITE DB); naslovi iz nastavljenih stevilk DB.
+	FormatRealToString
+	(
+		inReal: con_plcw_result1
+		inIntegerDigitCount: 0
+		inFractionalDigitCount: 3
+		inDecimalMark: "."
+		inTrailingCharacter: "0"
+		inForceSignPrinting: False
+		inSuffix: ""
+		outString: con_diag_result1
+	)
+
+	FormatRealToString
+	(
+		inReal: con_plcw_result2
+		inIntegerDigitCount: 0
+		inFractionalDigitCount: 3
+		inDecimalMark: "."
+		inTrailingCharacter: "0"
+		inForceSignPrinting: False
+		inSuffix: ""
+		outString: con_diag_result2
+	)
+
+	expression
+	{
+		Integer inRd
+		Integer inWr
+		Integer inHb
+		Integer inType
+		Integer inProg
+		Integer inReq
+		String inDmc
+		Integer inTypeResp
+		Integer inProgResp
+		Bool inReady
+		Bool inError
+		Bool inPartBad
+		Integer inResp
+		String inResult1
+		String inResult2
+		Bool inHb0
+		Bool inHb1
+		Bool inHb2
+		StringArray outSignal = "{\"TypeNo\", \"ProgramNo\", \"Trigger\", \"DMC\", \"TypeNo_Ack\", \"ProgramNo_Ack\", \"Status.Ready\", \"Status.Error\", \"Status.PartBad\", \"Trigger_Ack\", \"Result1\", \"Result2\", \"Heartbeat.Offline\", \"Heartbeat.Live\", \"Heartbeat.Error\"}"
+		StringArray outDirection = "{\"PLC → SV\", \"PLC → SV\", \"PLC → SV\", \"PLC → SV\", \"SV → PLC\", \"SV → PLC\", \"SV → PLC\", \"SV → PLC\", \"SV → PLC\", \"SV → PLC\", \"SV → PLC\", \"SV → PLC\", \"SV → PLC\", \"SV → PLC\", \"SV → PLC\"}"
+		StringArray outAddress = "{\"DB\" + toString(inRd) + \".DBB0\", \"DB\" + toString(inRd) + \".DBB1\", \"DB\" + toString(inRd) + \".DBB2\", \"DB\" + toString(inRd) + \".DBB6..71\", \"DB\" + toString(inWr) + \".DBB0\", \"DB\" + toString(inWr) + \".DBB1\", \"DB\" + toString(inWr) + \".DBX2.0\", \"DB\" + toString(inWr) + \".DBX2.1\", \"DB\" + toString(inWr) + \".DBX2.2\", \"DB\" + toString(inWr) + \".DBB3\", \"DB\" + toString(inWr) + \".DBD4\", \"DB\" + toString(inWr) + \".DBD8\", \"DB\" + toString(inHb) + \".DBX0.0\", \"DB\" + toString(inHb) + \".DBX0.1\", \"DB\" + toString(inHb) + \".DBX0.2\"}"
+		StringArray outType = "{\"Byte\", \"Byte\", \"Byte\", \"Char[66]\", \"Byte\", \"Byte\", \"Bool\", \"Bool\", \"Bool\", \"Byte\", \"Real\", \"Real\", \"Bool\", \"Bool\", \"Bool\"}"
+		StringArray outValue = "{toString(inType), toString(inProg), toString(inReq), inDmc, toString(inTypeResp), toString(inProgResp), (inReady ? \"1\" : \"0\"), (inError ? \"1\" : \"0\"), (inPartBad ? \"1\" : \"0\"), toString(inResp), inResult1, inResult2, (inHb0 ? \"1\" : \"0\"), (inHb1 ? \"1\" : \"0\"), (inHb2 ? \"1\" : \"0\")}"
+	}
+	(
+		inRd: CommunicationStation1ReadDB
+		inWr: CommunicationStation1WriteDB
+		inHb: CommunicationHeartbeatDB
+		inType: con_plcr_type
+		inProg: con_plcr_prog
+		inReq: con_316292bf_5cee_48a0_923a_204eb800b80a
+		inDmc: con_a1b2c3d4_0147_4147_8147_000000000147
+		inTypeResp: CommunicationStation1TypeNoAck
+		inProgResp: CommunicationStation1ProgramNoAck
+		inReady: con_a1b2c3d4_0142_4142_8142_000000000142
+		inError: con_a1b2c3d4_0143_4143_8143_000000000143
+		inPartBad: con_plcw_partbad
+		inResp: con_plcw_resp
+		inResult1: con_diag_result1
+		inResult2: con_diag_result2
+		inHb0: inHb0
+		inHb1: inHb1
+		inHb2: inHb2
+		outSignal: con_diag_signal
+		outDirection: con_diag_direction
+		outAddress: con_diag_address
+		outType: con_diag_type
+		outValue: con_diag_value
+	)
+}
+
+public CommunicationStation1StoreTrigger(Bool inReadOk, Integer inRequest) step(inReadOk)
+{
+False:
+	//branje ni uspelo - obdrzi zadnji veljavni request
+
+True:
+	parameters write
+	{
+		inputs: CommunicationStation1Trigger
+	}
+	(
+		inCommunicationStation1Trigger: inRequest
+	)
+}
+
+public CommunicationStation1EchoTriggerAck(Bool inDoEcho, Integer inRequest, Integer inEnable) step(inDoEcho)
+{
+False:
+
+True:
+	//Reset-echo (request 0/255): samo global - v PLC (CommunicationStation1WriteDB@3) ga zapise CommunicationMain v istem prehodu.
+	parameters write
+	{
+		inputs: CommunicationStation1TriggerAck
+	}
+	(
+		inCommunicationStation1TriggerAck: inRequest
+	)
+}
+
+public CommunicationStation1TypeProgram(Integer inEnable, Integer inType, Integer inProgram)
+{
+	//Ime recepta iz Type/Program: T<TTT>_P<PPP> (npr. T001_P001) -> datoteka Recipes/T001_P001.xml.
+	FormatIntegerToString
+	(
+		inInteger: inType
+		inDigitCount: 3
+		inTrailingCharacter: "0"
+		inForceSignPrinting: False
+		inSuffix: ""
+		inSystemBase: 10
+		outString: con_plcr_tstr
+	)
+
+	FormatIntegerToString
+	(
+		inInteger: inProgram
+		inDigitCount: 3
+		inTrailingCharacter: "0"
+		inForceSignPrinting: False
+		inSuffix: ""
+		inSystemBase: 10
+		outString: con_plcr_pstr
+	)
+
+	//Akcija le ob spremembi kljuca (Type, Program, vir recepta): "Load" = nalozi recept (nacin PLC, Type > 0); "Echo" = takoj vrni Type/Program brez nalaganja (rocni nacin ali Type 0 = PLC ne izbira recepta); "None" = brez spremembe ali brez povezave.
+	expression
+	{
+		String inSource
+		Integer inEnable
+		Integer inType
+		Integer inProgram
+		Integer inLast
+		Bool inError
+		String inTStr
+		String inPStr
+		String outAction = "(inEnable <= 0 or (inType * 256 + inProgram + ((inSource == \"PLC\") ? 65536 : 0)) == inLast) ? \"None\" : ((inSource == \"PLC\" and inType > 0) ? \"Load\" : \"Echo\")"
+		Integer outNewLast = "(inEnable <= 0) ? inLast : (inType * 256 + inProgram + ((inSource == \"PLC\") ? 65536 : 0))"
+		String outName = "\"T\" + inTStr + \"_P\" + inPStr"
+		String outDisplay = "(inSource == \"PLC\") ? (\"T\" + inTStr + \"_P\" + inPStr + (inError ? \"  (NI NAJDEN)\" : \"\")) : \"(ročni način)\""
+	}
+	(
+		inSource: Station1RecipeSource
+		inEnable: inEnable
+		inType: inType
+		inProgram: inProgram
+		inLast: CommunicationStation1LastTypeProgram
+		inError: Station1RecipeError
+		inTStr: con_plcr_tstr
+		inPStr: con_plcr_pstr
+		outAction: con_plcr_action
+		outNewLast: con_plcr_newlast
+		outName: con_plcr_name
+		outDisplay: con_plcr_display
+	)
+
+	CommunicationStation1TypeProgramAction
+	(
+		inAction: con_plcr_action
+		inType: inType
+		inProgram: inProgram
+		inName: con_plcr_name
+	)
+
+	parameters write
+	{
+		inputs: CommunicationStation1LastTypeProgram
+	}
+	(
+		inCommunicationStation1LastTypeProgram: con_plcr_newlast
+	)
+}
+
+public CommunicationStation1TypeProgramAction(String inAction, Integer inType, Integer inProgram, String inName) step(inAction)
+{
+"Echo":
+	parameters write
+	{
+		inputs: CommunicationStation1TypeNoAck
+	}
+	(
+		inCommunicationStation1TypeNoAck: inType
+	)
+
+	parameters write
+	{
+		inputs: CommunicationStation1ProgramNoAck
+	}
+	(
+		inCommunicationStation1ProgramNoAck: inProgram
+	)
+
+	parameters write
+	{
+		inputs: Station1RecipeError
+	}
+	(
+		inStation1RecipeError: False
+	)
+
+"Load":
+	expression
+	{
+		String inName
+		String outPath = "\"Recipes/Station1/\" + inName + \".xml\""
+	}
+	(
+		inName: inName
+		outPath: con_plcr_path
+	)
+
+	StringToFile
+	(
+		inString: con_plcr_path
+		outFile: con_plcr_file
+	)
+
+	//TestFileExists guard (catch na podrutinah ni zanesljiv, Gotcha 12).
+	TestFileExists
+	(
+		inFile: con_plcr_file
+		outSuccess: con_plcr_exists
+	)
+
+	CommunicationStation1TypeProgramApply
+	(
+		inExists: con_plcr_exists
+		inFile: con_plcr_file
+		inType: inType
+		inProgram: inProgram
+	)
+
+default:
+}
+
+public CommunicationStation1TypeProgramApply(Bool inExists, File inFile, Integer inType, Integer inProgram) step(inExists)
+{
+False:
+	//Recepta za ta Type/Program ni: brez echa (PLC caka), Error bit (Station1RecipeError) + opozorilo v Log (ga zapise Station1RecipeApply).
+	Station1RecipeApply
+	(
+		inExists: False
+		inFile: inFile
+	)
+
+	parameters write
+	{
+		inputs: Station1RecipeError
+	}
+	(
+		inStation1RecipeError: True
+	)
+
+True:
+	//Isti nalagalnik kot rocni recept (vrednosti gredo v Settings kontrole prek <Input> bindinga na Station1RecipeApply), nato echo Type/Program = "recept nalozen".
+	Station1RecipeApply
+	(
+		inExists: True
+		inFile: inFile
+	)
+
+	parameters write
+	{
+		inputs: CommunicationStation1TypeNoAck
+	}
+	(
+		inCommunicationStation1TypeNoAck: inType
+	)
+
+	parameters write
+	{
+		inputs: CommunicationStation1ProgramNoAck
+	}
+	(
+		inCommunicationStation1ProgramNoAck: inProgram
+	)
+
+	parameters write
+	{
+		inputs: Station1RecipeError
+	}
+	(
+		inStation1RecipeError: False
+	)
+}
+
+public Station1Update() step
+{
+	//Vse, kar postaja 1 potrebuje vsak prehod glavne zanke (Main): trigger cikla iz PLC zahteve (CommunicationStation1Trigger) ali gumba Trigger -> queue Station1, osvezitev grafa, receptov in stevcev. Generator AVG to funkcijo klonira za vsako postajo.
+	parameters read
+	{
+		outputs: CommunicationStation1Trigger
+	}
+	(
+		outCommunicationStation1Trigger: con_30a30c01_4467_4328_bb13_c01f2d303bfc
+	)
+
+	//Trigger from PLC Result request changed. 0 in 255 sta reset/idle vrednosti (protokol iz C# reference) - NE prozita cikla, CommunicationMain ju samo takoj echo-a v response.
+	expression
+	{
+		Integer inValue
+		Integer outPrev = "inValue"
+		Bool outPulse = "inValue <> prev(outPrev, inValue) and inValue <> 0 and inValue <> 255"
+	}
+	(
+		inValue: con_30a30c01_4467_4328_bb13_c01f2d303bfc
+		outPrev: Nil
+		outPulse: con_c02a7ade_7fbc_44c6_b5bf_7eded0a4036a
+	)
+
+	//Trigger button from HMI or trigger from PLC to start the sequence
+	//:HIDDENPORT[inValue3] TRUE
+	//:HIDDENPORT[inValue4] TRUE
+	//:HIDDENPORT[inValue5] TRUE
+	//:HIDDENPORT[inValue6] TRUE
+	//:HIDDENPORT[inValue7] TRUE
+	//:HIDDENPORT[inValue8] TRUE
+	//:LABELDATASOURCE[outValue] outStation1Or
+	Or
+	(
+		inValue1: Station1TriggerButtonClick
+		inValue2: con_c02a7ade_7fbc_44c6_b5bf_7eded0a4036a
+		inValue3: False
+		inValue4: False
+		inValue5: False
+		inValue6: False
+		inValue7: False
+		inValue8: False
+		outValue: con_debc96d5_bc3f_4b81_912a_06b3fe240531
+	)
+
+	//:HIDDENPORT[inTimeout] TRUE
+	//:HIDDENPORT[outSuccess] TRUE
+	//:LABELDATASOURCE[outSuccess.Not] outStation1Not
+	queue Peek_Timeout
+	{
+		port: Station1
+	}
+	(
+		inTimeout: 0
+		outValue: Nil
+		outSuccess: Nil
+		outSuccess.Not: con_900947e6_b876_4ef6_8310_db1087bbd85e
+	)
+
+	//Graf postaje: osvezitev vsak prehod (takoj po Pocisti ali spremembi nastavitev).
+	Station1UpdateGraph
+	(
+	)
+
+	Station1RecipeUpdate
+	(
+	)
+
+	//Station1 trigger
+	//:HIDDENPORT[inValue4] TRUE
+	//:HIDDENPORT[inValue5] TRUE
+	//:HIDDENPORT[inValue6] TRUE
+	//:HIDDENPORT[inValue7] TRUE
+	//:HIDDENPORT[inValue8] TRUE
+	//:LABELDATASOURCE[outValue] outStation1And
+	And
+	(
+		inValue1: con_900947e6_b876_4ef6_8310_db1087bbd85e
+		inValue2: con_debc96d5_bc3f_4b81_912a_06b3fe240531
+		inValue3: True
+		inValue4: True
+		inValue5: True
+		inValue6: True
+		inValue7: True
+		inValue8: True
+		outValue: con_b751c4d1_7caa_4623_84d2_532261092f85
+	)
+
+	Station1Trigger
+	(
+		inRun: con_b751c4d1_7caa_4623_84d2_532261092f85
+	)
+
+	Station1UpdateProductivity
+	(
+	)
+}
+
+public Station1Trigger(Bool inRun) step(inRun)
+{
+False:
+
+True:
+	//:HIDDENPORT[inOverflowControl] TRUE
+	queue Push
+	{
+		port: Station1
+	}
+	(
+		inOverflowControl: Nil
+		inValue: True
+		outOverflow: Nil
+	)
+
+	StartClock
+	(
+		outStartTime: Nil
+	)
+
+	parameters write
+	{
+		inputs: Station1StartTime
+	}
+	(
+		inStation1StartTime: 0L
+	)
+}
+
+//:USETYPE WORKERTASK
+public Station1Task()
+{
+	Station1MainLoop
+	(
+	)
+
+	//:HIDDENPORT[inDelay] TRUE
+	Loop
+	(
+		inShouldLoop: True
+		inDelay: 0
+	)
+
+catch IO_ERROR:
+	//Napake kamere/IO v ciklu postaje (kot C# Camera01_GrabError/timeout logi). catch na WORKERTASK je edini potrjeno delujoc kontekst (Gotcha 12) - vseeno preveri ob prvem dejanskem izpadu kamere.
+	parameters write
+	{
+		inputs: Station1Error
+	}
+	(
+		inStation1Error: True
+	)
+
+	LogEvent
+	(
+		inSeverity: "Error"
+		inStation: "Station1"
+		inMessage: "Camera/IO error in station cycle"
+		inDetails: "GigE grab or file IO failed - check camera connection"
+	)
+}
+
+public Station1MainLoop()
+{
+
+section ACQUIRE:
+	queue Peek
+	{
+		port: Station1
+	}
+	(
+		outValue: Nil
+	)
+
+section PROCESS:
+	StartClock
+	(
+		outStartTime: con_1124c1de_a888_494d_8c94_f8393ce5e3f6
+	)
+
+	Station1Acquire
+	(
+		inAcquisitionMode: Station1AcquisitionMode
+		outImage: con_95e1ba07_48fd_4209_b939_9af93d649666
+	)
+
+	//Zajem uspel -> pocisti napako postaje (kot C# clear Camera01Error ob uspesnem zajemu). Ce zgoraj vrze, ta vrstica se ne izvede in catch v tasku postavi Error na True.
+	parameters write
+	{
+		inputs: Station1Error
+	}
+	(
+		inStation1Error: False
+	)
+
+	Station1Measure
+	(
+		inImage: con_95e1ba07_48fd_4209_b939_9af93d649666
+		outDistance: con_4f308293_824c_45b3_b05a_50e4b7a93f58
+		outResult2: con_s1_result2
+		outImage: con_aafb00eb_1b8c_4069_9b63_a49da0ed71af
+		outConnectingSegment: con_4afb573e_0e68_48c5_9b23_638d2b084571
+		outArray: con_08d4a580_cd49_4eaf_80f6_1b467e8b292f
+	)
+
+	Station1Draw
+	(
+		inImage: con_aafb00eb_1b8c_4069_9b63_a49da0ed71af
+		inSegments: con_4afb573e_0e68_48c5_9b23_638d2b084571
+		inSegments2: con_08d4a580_cd49_4eaf_80f6_1b467e8b292f
+		outImageStation1: con_61848f23_4d79_47d4_a950_c8af90fd830c
+	)
+
+	Station1ProcessResult
+	(
+		inStartTime: con_1124c1de_a888_494d_8c94_f8393ce5e3f6
+		inResult: con_4f308293_824c_45b3_b05a_50e4b7a93f58
+		inResult2: con_s1_result2
+		inImage: con_95e1ba07_48fd_4209_b939_9af93d649666
+	)
+
+	Station1UpdateTable
+	(
+	)
+
+	//Konec cikla: echo requesta v response (kot C# EndStep: Trigger_Ack = Trigger) - PLC s tem ve, da je cikel koncan.
+	//Tu se nastavi SAMO global; v PLC (WRITE DB@3) ga zapise CommunicationMain v glavni niti. Snap7 odjemalec v PLCFilters.cpp je en sam globalen in ni varen za socasno rabo iz vec niti (pisanje iz te niti je rusilo povezavo ob vsakem triggerju).
+	parameters read
+	{
+		outputs: CommunicationStation1Trigger
+	}
+	(
+		outCommunicationStation1Trigger: con_a1b2c3d4_0144_4144_8144_000000000144
+	)
+
+	parameters write
+	{
+		inputs: CommunicationStation1TriggerAck
+	}
+	(
+		inCommunicationStation1TriggerAck: con_a1b2c3d4_0144_4144_8144_000000000144
+	)
+
+	queue Pop
+	{
+		port: Station1
+	}
+	(
+		outValue: Nil
+	)
+}
+
+public Station1Acquire(String inAcquisitionMode, Image outImage) step(inAcquisitionMode)
+{
+"GigE Camera":
+	//:HIDDENPORT[inPixelFormat] TRUE
+	//:HIDDENPORT[inInputQueueSize] TRUE
+	//:HIDDENPORT[outFrameID] TRUE
+	//:HIDDENPORT[outTimestamp] TRUE
+	GigEVision_GrabImage
+	(
+		inAddress: Station1CameraAddress
+		inPixelFormat: "Mono8"
+		inInputQueueSize: 1
+		outFrame: con_a1b2c3d4_0037_4037_8037_000000000037
+		outFrameID: Nil
+		outTimestamp: Nil
+	)
+
+	outImage = con_a1b2c3d4_0037_4037_8037_000000000037
+
+default:
+	//:HIDDENPORT[inFileType] TRUE
+	//:HIDDENPORT[inSortingOrder] TRUE
+	//:HIDDENPORT[inRepeat] TRUE
+	//:HIDDENPORT[inProcessSubdirectories] TRUE
+	//:HIDDENPORT[inInvert] TRUE
+	//:HIDDENPORT[inLoadAlphaChannel] TRUE
+	//:HIDDENPORT[inDelay] TRUE
+	//:HIDDENPORT[outIsFirst] TRUE
+	//:HIDDENPORT[outIsLast] TRUE
+	EnumerateImages
+	(
+		inDirectory: Station1ImageFolder
+		inFileType: Nil
+		inSortingOrder: Name
+		inRepeat: True
+		inProcessSubdirectories: False
+		inInvert: False
+		inLoadAlphaChannel: False
+		inDelay: 0
+		outImage: con_5e14b760_7c88_468f_8cc8_22595cd1fb2a
+		outFilePath: Nil
+		outFileName: Nil
+		outIsFirst: Nil
+		outIsLast: Nil
+	)
+
+	outImage = con_5e14b760_7c88_468f_8cc8_22595cd1fb2a
+}
+
+public Station1Measure(Image inImage, Real? outDistance, Real? outResult2, Image outImage, Segment2D? outConnectingSegment, Segment2DArray? outArray) step
+{
+	//:BGIMAGE[inFittingField] @input:inImage
+	//:COORDINATESYSTEM[inFittingField] @input:inFittingFieldAlignment
+	//:HIDDENPORT[inFittingField] TRUE
+	//:HIDDENPORT[inFittingFieldAlignment] TRUE
+	//:HIDDENPORT[inScanCount] TRUE
+	//:HIDDENPORT[inScanWidth] TRUE
+	//:HIDDENPORT[inSamplingParams] TRUE
+	//:HIDDENPORT[inEdgeSelection] TRUE
+	//:HIDDENPORT[inLocalBlindness] TRUE
+	//:HIDDENPORT[inMaxIncompleteness] TRUE
+	//:HIDDENPORT[inOutlierSuppression] TRUE
+	//:HIDDENPORT[outEdges] TRUE
+	//:HIDDENPORT[outDeviationProfile] TRUE
+	//:HIDDENPORT[outInliers] TRUE
+	//:HIDDENPORT[diagSamplingAreas] TRUE
+	//:HIDDENPORT[outSegment.IsNil] TRUE
+	//:HIDDENPORT[outEdges.Position] TRUE
+	FitSegmentToEdges
+	(
+		inImage: inImage
+		inFittingField:
+			SegmentFittingField
+			(
+				Axis:
+					Segment2D
+					(
+						Point1:
+							Point2D
+							(
+								X: 296.268616
+								Y: 608.955139
+							)
+						Point2:
+							Point2D
+							(
+								X: 603.482483
+								Y: 609.950195
+							)
+					)
+				Width: 980.723999
+			)
+		inFittingFieldAlignment: Nil
+		inScanCount: 10
+		inScanWidth: 5
+		inSamplingParams: SamplingParams()
+		inEdgeScanParams:
+			EdgeScanParams
+			(
+				ProfileInterpolation: Quadratic3
+				SmoothingStdDev: 1.000000
+				MinMagnitude: 5.000000
+				EdgeTransition: BrightToDark
+			)
+		inEdgeSelection: Last
+		inLocalBlindness: Nil
+		inMaxIncompleteness: 0.100000
+		inOutlierSuppression: Nil
+		outSegment: con_971df31f_9d1f_4cb9_9b0d_9f077add2548
+		outEdges: Nil
+		outDeviationProfile: Nil
+		outAlignedFittingField: Nil
+		outInliers: Nil
+		outBrightnessProfiles: Nil
+		outResponseProfiles: Nil
+		diagScanSegments: Nil
+		diagSamplingAreas: Nil
+		outSegment.IsNil: Nil
+		outEdges.Point: Nil
+		outEdges.Position: Nil
+	)
+
+	//inSegment2 (merilna crta) zgrajen iz globala Station1MeasureLineY (Y = druga komponenta, X fiksen) - cel Segment2D prek expression, ker Aurora NE dovoli globala v pod-port koordinati (Point2D.Y). Isti segment gre v meritev IN v risanje (CreateArray).
+	expression
+	{
+		Real inY
+		Segment2D outSeg = "Segment2D(Point2D(285.074585, inY), Point2D(609.701355, inY))"
+	}
+	(
+		inY: Station1MeasureLineY
+		outSeg: con_a1b2c3d4_0250_4250_8250_000000000250
+	)
+
+	//:HIDDENPORT[inResolution] TRUE
+	SegmentToSegmentDistance
+	(
+		inSegment1: con_971df31f_9d1f_4cb9_9b0d_9f077add2548
+		inSegment2: con_a1b2c3d4_0250_4250_8250_000000000250
+		inResolution: 1.000000
+		outDistance: con_1e22cc7f_2469_4ffe_b80b_addcabbed7a7
+		outConnectingSegment: con_7f85d22e_fc1e_4fbf_80ab_652e315e6b5a
+	)
+
+	//:HIDDENPORT[inValue3] TRUE
+	//:HIDDENPORT[inValue4] TRUE
+	//:HIDDENPORT[inValue5] TRUE
+	//:HIDDENPORT[inValue6] TRUE
+	//:HIDDENPORT[inValue7] TRUE
+	//:HIDDENPORT[inValue8] TRUE
+	CreateArray<Segment2D>
+	(
+		inValue1: con_971df31f_9d1f_4cb9_9b0d_9f077add2548
+		inValue2: con_a1b2c3d4_0250_4250_8250_000000000250
+		inValue3: Nil
+		inValue4: Nil
+		inValue5: Nil
+		inValue6: Nil
+		inValue7: Nil
+		inValue8: Nil
+		outArray: con_5d33c817_5d4d_44b1_b7e3_19ebc99b7953
+	)
+
+	//AngleFound prikaz na nastavljivo st. decimalk (Station1Result1Decimals); surova meritev outDistance ostane Real za pass/fail in graf.
+	FormatRealToString
+	(
+		inReal: con_1e22cc7f_2469_4ffe_b80b_addcabbed7a7
+		inIntegerDigitCount: 0
+		inFractionalDigitCount: Station1Result1Decimals
+		inDecimalMark: "."
+		inTrailingCharacter: "0"
+		inForceSignPrinting: False
+		inSuffix: ""
+		outString: con_a1b2c3d4_0220_4220_8220_000000000220
+	)
+
+	//Result2 (primer): kot najdene robne crte v stopinjah (0-180). Generirane postaje imajo tu svoje rezultate - algoritem je odvisen od aplikacije.
+	SegmentOrientation
+	(
+		inSegment: con_971df31f_9d1f_4cb9_9b0d_9f077add2548
+		inAngleRange: _0_180
+		outOrientationAngle: con_s1_result2meas
+	)
+
+	outDistance = con_1e22cc7f_2469_4ffe_b80b_addcabbed7a7
+
+	outResult2 = con_s1_result2meas
+
+	outImage = inImage
+
+	outConnectingSegment = con_7f85d22e_fc1e_4fbf_80ab_652e315e6b5a
+
+	outArray = con_5d33c817_5d4d_44b1_b7e3_19ebc99b7953
+}
+
+public Station1Draw(Image inImage, Segment2D? inSegments, Segment2DArray? inSegments2, Image outImageStation1) step
+{
+	//:HIDDENPORT[inColor] TRUE
+	//:HIDDENPORT[inDrawingStyle] TRUE
+	//:HIDDENPORT[inMarkerType] TRUE
+	//:HIDDENPORT[inMarkerSize] TRUE
+	//:HIDDENPORT[inForceRgb] TRUE
+	DrawSegments_SingleColor
+	(
+		inImage: inImage
+		inSegments: inSegments
+		inSegmentAlignment: Nil
+		inColor:
+			Pixel
+			(
+				X: 0.000000
+				Y: 199.000000
+				Z: 248.000000
+				W: 0.000000
+			)
+		inDrawingStyle:
+			DrawingStyle
+			(
+				DrawingMode: HighQuality
+				Opacity: 1.000000
+				Thickness: 5.000000
+				Filled: True
+				PointShape: Square
+				PointSize: 7.000000
+			)
+		inMarkerType: TwoArrows
+		inMarkerSize: 50.000000
+		inForceRgb: True
+		outImage: con_49829d2e_f8c6_4603_9651_ad9e385a901c
+	)
+
+	//:HIDDENPORT[inColor] TRUE
+	//:HIDDENPORT[inDrawingStyle] TRUE
+	//:HIDDENPORT[inMarkerType] TRUE
+	//:HIDDENPORT[inMarkerSize] TRUE
+	//:HIDDENPORT[inForceRgb] TRUE
+	DrawSegments_SingleColor
+	(
+		inImage: con_49829d2e_f8c6_4603_9651_ad9e385a901c
+		inSegments: inSegments2
+		inSegmentAlignment: Nil
+		inColor:
+			Pixel
+			(
+				X: 0.000000
+				Y: 192.000000
+				Z: 251.000000
+				W: 0.000000
+			)
+		inDrawingStyle:
+			DrawingStyle
+			(
+				DrawingMode: HighQuality
+				Opacity: 1.000000
+				Thickness: 5.000000
+				Filled: False
+				PointShape: Nil
+				PointSize: 1.000000
+			)
+		inMarkerType: Arrow
+		inMarkerSize: 5.000000
+		inForceRgb: True
+		outImage: con_0d8cf092_61b2_478b_96f2_71c3a6c69e12
+	)
+
+	outImageStation1 = con_0d8cf092_61b2_478b_96f2_71c3a6c69e12
+}
+
+public Station1ProcessResult(ClockTime inStartTime, Real? inResult, Real? inResult2, Image inImage) step
+{
+	GetClockTime
+	(
+		inStartTime: inStartTime
+		outElapsedTime: con_549979d7_9cf1_48d3_bd6b_4267034e280e
+	)
+
+	RealToInteger
+	(
+		inReal: con_549979d7_9cf1_48d3_bd6b_4267034e280e
+		outInteger: con_279b67b6_22b5_415c_9096_b53cef29022b
+	)
+
+	IntegerToString
+	(
+		inInteger: con_279b67b6_22b5_415c_9096_b53cef29022b
+		outString: con_c534360e_11f3_4abe_bcbf_64141f99d0da
+	)
+
+	//Start ID = casovni zig zacetka cikla (yyyyMMdd_HHmmss), kot vsi realni projekti (BMWL1/071A: CycleStartId). Prej je bil zgolj stevec (EnumerateIntegers).
+	//:HIDDENPORT[inDecimalPlaces] TRUE
+	//:HIDDENPORT[inLocale] TRUE
+	//:HIDDENPORT[outTimestamp] TRUE
+	//:HIDDENPORT[outDateTime] TRUE
+	CurrentDateTime
+	(
+		inTimezone: UTC
+		inFormat: "%Y%m%d_%H%M%S"
+		inDecimalPlaces: 0
+		inLocale: ""
+		outTimestamp: Nil
+		outDateTime: Nil
+		outString: con_e1300518_ae8c_4944_8257_cf201ee68267
+	)
+
+	parameters read
+	{
+		outputs: Station1Results
+	}
+	(
+		outStation1Results: con_f854369e_a0bd_4746_9be6_807c2ccb9e35
+	)
+
+	//Če ni meritve (Nil), uporabimo vrednost daleč izven meja, da primerjava spodaj naravno da "FAIL".
+	MergeDefault<Real>
+	(
+		inConditionalObject: inResult
+		inDefaultObject: -1000000000.000000
+		outObject: con_a1b2c3d4_0027_4027_8027_000000000027
+	)
+
+	//Result2 (primer): ni meritve (Nil) -> vrednost dalec izven mej, da je NOK.
+	MergeDefault<Real>
+	(
+		inConditionalObject: inResult2
+		inDefaultObject: -1000000000.000000
+		outObject: con_s1_result2val
+	)
+
+	//OK/NOK po rezultatih (vsak rezultat ima svoje meje Station1Result<k>Lower/Upper). PartBad = katerikoli NOK;
+	expression
+	{
+		Real inResult1
+		Real inLower1
+		Real inUpper1
+		Real inResult2
+		Real inLower2
+		Real inUpper2
+		Bool outBad1 = "inResult1 < inLower1 or inResult1 > inUpper1"
+		Bool outBad2 = "inResult2 < inLower2 or inResult2 > inUpper2"
+		Bool outIsBad = "(inResult1 < inLower1 or inResult1 > inUpper1) or (inResult2 < inLower2 or inResult2 > inUpper2)"
+		String outStatus = "((inResult1 < inLower1 or inResult1 > inUpper1) or (inResult2 < inLower2 or inResult2 > inUpper2)) ? \"FAIL\" : \"OK\""
+	}
+	(
+		inResult1: con_a1b2c3d4_0027_4027_8027_000000000027
+		inLower1: Station1Result1Lower
+		inUpper1: Station1Result1Upper
+		inResult2: con_s1_result2val
+		inLower2: Station1Result2Lower
+		inUpper2: Station1Result2Upper
+		outBad1: Nil
+		outBad2: Nil
+		outIsBad: con_a1b2c3d4_0033_4033_8033_000000000033
+		outStatus: con_a1b2c3d4_0030_4030_8030_000000000030
+	)
+
+	//PART BAD -> global Station1PartBad; skupni ERROR+PART BAD board se gna zvezno v HmiMain (da PART BAD sledi zadnji meritvi tudi med cikli).
+	parameters write
+	{
+		inputs: Station1PartBad
+	}
+	(
+		inStation1PartBad: con_a1b2c3d4_0033_4033_8033_000000000033
+	)
+
+	//Result1 za PLC (WRITE DB@4, Real) - v PLC ga zapise CommunicationMain PRED ack-om (PREDLOG_PLC_STRUKTURA pogl. 5). Ni meritve -> -1e9 (in PartBad = 1).
+	parameters write
+	{
+		inputs: Station1Result1
+	}
+	(
+		inStation1Result1: con_a1b2c3d4_0027_4027_8027_000000000027
+	)
+
+	parameters write
+	{
+		inputs: Station1Result2
+	}
+	(
+		inStation1Result2: con_s1_result2val
+	)
+
+	//Števca OK/NOK (kot C# ProductivityControl, brez pie charta) - inkrement po rezultatu, nato branje za HMI prikaz.
+	parameters read
+	{
+		outputs: Station1CountingEnabled
+	}
+	(
+		outStation1CountingEnabled: con_a1b2c3d4_0194_4194_8194_000000000194
+	)
+
+	Station1CountResult
+	(
+		inEnabled: con_a1b2c3d4_0194_4194_8194_000000000194
+		inIsBad: con_a1b2c3d4_0033_4033_8033_000000000033
+	)
+
+	parameters read
+	{
+		outputs: Station1OKCount
+	}
+	(
+		outStation1OKCount: con_a1b2c3d4_0123_4123_8123_000000000123
+	)
+
+	parameters read
+	{
+		outputs: Station1NOKCount
+	}
+	(
+		outStation1NOKCount: con_a1b2c3d4_0124_4124_8124_000000000124
+	)
+
+	IntegerToString
+	(
+		inInteger: con_a1b2c3d4_0123_4123_8123_000000000123
+		outString: Nil
+	)
+
+	IntegerToString
+	(
+		inInteger: con_a1b2c3d4_0124_4124_8124_000000000124
+		outString: Nil
+	)
+
+	//Slika se shrani šele zdaj, ko je rezultat (OK/NOK) znan - v mapo Station1ImagesFolderOK ali Station1ImagesFolderNOK (nastavljivo v Settings). outSubfolder ("OK"/"NOK") izbere mejo stevila pri ciscenju.
+	expression
+	{
+		Bool inIsBad
+		Directory inFolderOK
+		Directory inFolderNOK
+		String outSubfolder = "inIsBad ? \"NOK\" : \"OK\""
+		Directory outFolder = "inIsBad ? inFolderNOK : inFolderOK"
+	}
+	(
+		inIsBad: con_a1b2c3d4_0033_4033_8033_000000000033
+		inFolderOK: Station1ImagesFolderOK
+		inFolderNOK: Station1ImagesFolderNOK
+		outSubfolder: con_a1b2c3d4_0100_4100_8100_000000000100
+		outFolder: con_folder_s1
+	)
+
+	//Nacin shranjevanja slik (ImagesSaveMode): "Oboje" / "Samo OK" / "Samo NOK" / "Ne shranjuj" (vsaka druga vrednost = ne shrani). Ce se slika ne shrani, gre v tabelo prazna pot.
+	expression
+	{
+		Bool inIsBad
+		String inMode
+		Bool outShouldSave = "(inMode == \"Oboje\") or (inMode == \"Samo OK\" and not inIsBad) or (inMode == \"Samo NOK\" and inIsBad)"
+	}
+	(
+		inIsBad: con_a1b2c3d4_0033_4033_8033_000000000033
+		inMode: ImagesSaveMode
+		outShouldSave: con_savemode_s1
+	)
+
+	ImagesSaveIfEnabled
+	(
+		inShouldSave: con_savemode_s1
+		inNamingMode: ImagesNamingMode
+		inBaseDir: con_folder_s1
+		inSubfolder: con_a1b2c3d4_0100_4100_8100_000000000100
+		inImage: inImage
+		inStation: "Station1"
+		inDmc: CommunicationStation1DMCCode
+		outSavedFile: con_a1b2c3d4_0101_4101_8101_000000000101
+	)
+
+	//Meritev v tabeli formatirana z ISTO globalo kot HMI AngleFound (Station1Result1Decimals) - privzeto 3 decimalke.
+	FormatRealToString
+	(
+		inReal: inResult
+		inIntegerDigitCount: 0
+		inFractionalDigitCount: Station1Result1Decimals
+		inDecimalMark: "."
+		inTrailingCharacter: "0"
+		inForceSignPrinting: False
+		inSuffix: ""
+		outString: con_a1b2c3d4_0222_4222_8222_000000000222
+	)
+
+	FormatRealToString
+	(
+		inReal: inResult2
+		inIntegerDigitCount: 0
+		inFractionalDigitCount: Station1Result2Decimals
+		inDecimalMark: "."
+		inTrailingCharacter: "0"
+		inForceSignPrinting: False
+		inSuffix: ""
+		outString: con_s1_result2str
+	)
+
+	//Create piece array with resoults and other informations
+	expression
+	{
+		String inClear
+		String inTypeID
+		String inStartID
+		String inClockTime
+		File inImagePath
+		String inPartPresent
+		String inResult
+		String inResult2
+		String inVar2
+		StringArray outResultsRow = "{inClear, inTypeID,inStartID,inClockTime,inImagePath,inPartPresent, inResult, inVar2, inResult2}"
+	}
+	(
+		inClear: ""
+		inTypeID: "1"
+		inStartID: con_e1300518_ae8c_4944_8257_cf201ee68267
+		inClockTime: con_c534360e_11f3_4abe_bcbf_64141f99d0da
+		inImagePath: con_a1b2c3d4_0101_4101_8101_000000000101
+		inPartPresent: con_a1b2c3d4_0030_4030_8030_000000000030
+		inResult: con_a1b2c3d4_0222_4222_8222_000000000222
+		inResult2: con_s1_result2str
+		inVar2: CommunicationStation1DMCCode
+		outResultsRow: con_43582581_14cc_4675_8016_ab29bbee4e95
+	)
+
+	//:HIDDENPORT[inIndex] TRUE
+	//:HIDDENPORT[inInverse] TRUE
+	InsertToArray<StringArray>
+	(
+		inArray: con_f854369e_a0bd_4746_9be6_807c2ccb9e35
+		inValue: con_43582581_14cc_4675_8016_ab29bbee4e95
+		inIndex: 0
+		inInverse: False
+		outArray: con_962008e6_6567_4625_b9b8_9a822b917ea7
+	)
+
+	parameters write
+	{
+		inputs: Station1Results
+	}
+	(
+		inStation1Results: con_962008e6_6567_4625_b9b8_9a822b917ea7
+	)
+
+	parameters read
+	{
+		outputs: Station1Result1Graph
+	}
+	(
+		outStation1Result1Graph: con_1ba57e7a_f923_443c_8855_3af4b8d29dfa
+	)
+
+	//:LABELDATASOURCE[outArray] outGraphResults
+	AppendToArray<Real>
+	(
+		inArray: con_1ba57e7a_f923_443c_8855_3af4b8d29dfa
+		inValue: inResult
+		outArray: con_a1b2c3d4_0001_4001_8001_000000000001
+	)
+
+	UtilLimitGraphHistory
+	(
+		inArray: con_a1b2c3d4_0001_4001_8001_000000000001
+		inMaxCount: Station1GraphPointCount
+		outArray: con_828d2739_8339_484b_ad3c_b242d4e29d88
+	)
+
+	parameters write
+	{
+		inputs: Station1Result1Graph
+	}
+	(
+		inStation1Result1Graph: con_828d2739_8339_484b_ad3c_b242d4e29d88
+	)
+
+	parameters read
+	{
+		outputs: Station1Result2Graph
+	}
+	(
+		outStation1Result2Graph: con_s1_result2gold
+	)
+
+	AppendToArray<Real>
+	(
+		inArray: con_s1_result2gold
+		inValue: inResult2
+		outArray: con_s1_result2gapp
+	)
+
+	UtilLimitGraphHistory
+	(
+		inArray: con_s1_result2gapp
+		inMaxCount: Station1GraphPointCount
+		outArray: con_s1_result2gnew
+	)
+
+	parameters write
+	{
+		inputs: Station1Result2Graph
+	}
+	(
+		inStation1Result2Graph: con_s1_result2gnew
+	)
+}
+
+public Station1UpdateTable() step
+{
+	parameters read
+	{
+		outputs: Station1Results
+	}
+	(
+		outStation1Results: con_1cafe7bf_54e3_4bfc_9374_4a2f911329f6
+	)
+
+	expression
+	{
+		StringArrayArray inStation1Results
+		StringArray out1stColumn = "inStation1Results[][0]"
+		StringArray out2ndColumn = "inStation1Results[][1]"
+		StringArray out3rdColumn = "inStation1Results[][2]"
+		StringArray out4rdColumn = "inStation1Results[][3]"
+		StringArray out5rdColumn = "inStation1Results[][4]"
+		StringArray out6rdColumn = "inStation1Results[][5]"
+		StringArray out7rdColumn = "inStation1Results[][6]"
+		StringArray out8thColumn = "inStation1Results[][7]"
+		StringArray out9thColumn = "inStation1Results[][8]"
+	}
+	(
+		inStation1Results: con_1cafe7bf_54e3_4bfc_9374_4a2f911329f6
+		out1stColumn: con_a3f5bae4_a104_457c_8ee8_3b2b86360571
+		out2ndColumn: con_37a1a3a9_5291_4cef_9e07_7ce1ba6794f1
+		out3rdColumn: con_94bada37_c4e2_4d4c_abfc_f91fb48106ed
+		out4rdColumn: con_314efe5b_1330_4d18_b0b3_c4421cd70101
+		out5rdColumn: con_e8505936_3273_42b5_88a3_590d41e55ab2
+		out6rdColumn: con_c99052e5_43f9_4624_acc6_a4e663ddc879
+		out7rdColumn: con_1cf0c336_99f2_41c4_bb0b_c6ecf539a741
+		out8thColumn: con_a1b2c3d4_0150_4150_8150_000000000150
+		out9thColumn: con_s1_result2col
+	)
+}
+
+//:USETYPE EVENTHANDLER
+public Station1ClearResults()
+{
+	parameters read
+	{
+		outputs: UtilEmptyArray
+	}
+	(
+		outUtilEmptyArray: con_1f1e74e4_0f1b_4269_8eca_ebab80a4f84c
+	)
+
+	parameters write
+	{
+		inputs: Station1Results
+	}
+	(
+		inStation1Results: con_1f1e74e4_0f1b_4269_8eca_ebab80a4f84c
+	)
+
+	//Pocisti tudi zgodovino grafa (vsi rezultati).
+	parameters write
+	{
+		inputs: Station1Result1Graph
+	}
+	(
+		inStation1Result1Graph:
+			{
+			}
+	)
+
+	parameters write
+	{
+		inputs: Station1Result2Graph
+	}
+	(
+		inStation1Result2Graph:
+			{
+			}
+	)
+
+	Station1UpdateTable
+	(
+	)
+}
+
+//:USETYPE EVENTHANDLER
+public Station1ExportResults_Click()
+{
+	//Izvoz tabele rezultatov: vsak klik ustvari NOVO datoteko Files/Station1_Rezultati_<datum_cas>.csv (UTC, kot ostali casovni zigi) z glavo stolpcev; potrditev v Log. Prej se je vse dodajalo na konec Files/Parameters.csv brez glave (vsak klik je podvojil tabelo).
+	parameters read
+	{
+		outputs: Station1Results
+	}
+	(
+		outStation1Results: con_cda5506f_09d5_40db_8681_acd721584d97
+	)
+
+	ConcatenateStrings_OfArray
+	(
+		inStringArray: con_cda5506f_09d5_40db_8681_acd721584d97
+		inPadString: ";"
+		inPadAtBegin: False
+		inPadAtEnd: False
+		outString: con_2a671430_5dcc_47d4_8bef_554e12c94a56
+	)
+
+	//Glava: prvi stolpec tabele je prazen (enako kot v vrsticah).
+	//:HIDDENPORT[inIndex] TRUE
+	//:HIDDENPORT[inInverse] TRUE
+	InsertToArray<String>
+	(
+		inArray: con_2a671430_5dcc_47d4_8bef_554e12c94a56
+		inValue: ";Tip;Start ID;Čas cikla [ms];Slika;OK/NOK;Razdalja [mm];DMC;Kot [°]"
+		inIndex: 0
+		inInverse: False
+		outArray: con_exp_lines
+	)
+
+	//:HIDDENPORT[inDecimalPlaces] TRUE
+	//:HIDDENPORT[inLocale] TRUE
+	//:HIDDENPORT[outTimestamp] TRUE
+	//:HIDDENPORT[outDateTime] TRUE
+	CurrentDateTime
+	(
+		inTimezone: UTC
+		inFormat: "%Y%m%d_%H%M%S"
+		inDecimalPlaces: 0
+		inLocale: ""
+		outTimestamp: Nil
+		outDateTime: Nil
+		outString: con_exp_ts
+	)
+
+	expression
+	{
+		String inTs
+		String outPath = "\"Files/Station1_Rezultati_\" + inTs + \".csv\""
+	}
+	(
+		inTs: con_exp_ts
+		outPath: con_exp_path
+	)
+
+	StringToFile
+	(
+		inString: con_exp_path
+		outFile: con_exp_file
+	)
+
+	//:HIDDENPORT[inFileAccessMode] TRUE
+	//:HIDDENPORT[inLineDelimiter] TRUE
+	//:HIDDENPORT[inIgnoreErrors] TRUE
+	SaveTextLines
+	(
+		inTextLines: con_exp_lines
+		inFileAccessMode: CreateOrErase
+		inFile: con_exp_file
+		inLineDelimiter: "\\r\\n"
+		inIgnoreErrors: False
+	)
+
+	LogEvent
+	(
+		inSeverity: "Info"
+		inStation: "Station1"
+		inMessage: "Izvoz podatkov"
+		inDetails: con_exp_path
+	)
+}
+
+public HmiMain() step
+{
+	parameters read
+	{
+		outputs: HmiActiveStation
+	}
+	(
+		outHmiActiveStation: con_447181fb_db40_4ae2_9a03_c38e83ad20ed
+	)
+
+	//HmiActiveStation sledi stranem (postaje 1..N = Station1..StationN, 98 = Log, 99 = Settings), da se osvetli aktivni nav gumb.
+	expression
+	{
+		Integer inHmiActiveStation
+		Bool inStation1Click
+		Bool inLogClick
+		Bool inSettingsClick
+		Bool inStation1ClickC
+		Bool inLogClickC
+		Bool inSettingsClickC
+		Integer outStation = "(inStation1Click or inStation1ClickC) ? 1 : ((inLogClick or inLogClickC) ? 98 : ((inSettingsClick or inSettingsClickC) ? 99 : inHmiActiveStation))"
+	}
+	(
+		inHmiActiveStation: con_447181fb_db40_4ae2_9a03_c38e83ad20ed
+		inStation1Click: HmiStation1ButtonClick
+		inLogClick: HmiLogButtonClick
+		inSettingsClick: HmiSettingsButtonClick
+		inStation1ClickC: HmiStation1ButtonClickClassic
+		inLogClickC: HmiLogButtonClickClassic
+		inSettingsClickC: HmiSettingsButtonClickClassic
+		outStation: con_83631363_82fb_4e6b_8451_2987d3f94dde
+	)
+
+	parameters write
+	{
+		inputs: HmiActiveStation
+	}
+	(
+		inHmiActiveStation: con_83631363_82fb_4e6b_8451_2987d3f94dde
+	)
+
+	parameters read
+	{
+		outputs: HmiActiveStation
+	}
+	(
+		outHmiActiveStation: con_3012860c_dd31_4380_aea7_d5fcca3f7056
+	)
+
+	//Utripanje ~1 Hz: Main() zanka teče vsakih 100 ms; števec 0..9, faza se obrne vsakih 5 iteracij (~500 ms) -> poln utrip ~1 s (kot C# errorTimer).
+	parameters read
+	{
+		outputs: HmiBlinkCounter
+	}
+	(
+		outHmiBlinkCounter: con_a1b2c3d4_0160_4160_8160_000000000160
+	)
+
+	parameters read
+	{
+		outputs: HmiBlinkPhase
+	}
+	(
+		outHmiBlinkPhase: con_a1b2c3d4_0161_4161_8161_000000000161
+	)
+
+	expression
+	{
+		Integer inCounter
+		Bool inPhase
+		Integer outNextCounter = "(inCounter >= 4) ? 0 : inCounter + 1"
+		Bool outNextPhase = "(inCounter >= 4) ? (not inPhase) : inPhase"
+	}
+	(
+		inCounter: con_a1b2c3d4_0160_4160_8160_000000000160
+		inPhase: con_a1b2c3d4_0161_4161_8161_000000000161
+		outNextCounter: con_a1b2c3d4_0162_4162_8162_000000000162
+		outNextPhase: con_a1b2c3d4_0163_4163_8163_000000000163
+	)
+
+	parameters write
+	{
+		inputs: HmiBlinkCounter
+	}
+	(
+		inHmiBlinkCounter: con_a1b2c3d4_0162_4162_8162_000000000162
+	)
+
+	parameters write
+	{
+		inputs: HmiBlinkPhase
+	}
+	(
+		inHmiBlinkPhase: con_a1b2c3d4_0163_4163_8163_000000000163
+	)
+
+	//Nav napis strani Log in Settings (aktivna temno modra / bela, neaktivna siva). Napis postaje racuna Station<N>HmiUpdate.
+	//:EXPLICITTYPE[outForeColorLog] true
+	//:EXPLICITTYPE[outForeColorSettings] true
+	expression
+	{
+		String inTheme
+		Integer inHmiActiveStation
+		Bool inPhase
+		Pixel outForeColorLog = "(inHmiActiveStation == 98) ? ((inTheme == \"Hidria temna\") ? Pixel(255,255,255,0) : ((inTheme == \"Prvotna (črna)\") ? Pixel(255,255,255,0) : Pixel(4,62,135,0))) : ((inTheme == \"Hidria temna\") ? Pixel(184,199,216,0) : ((inTheme == \"Prvotna (črna)\") ? Pixel(128,128,128,0) : Pixel(107,124,144,0)))"
+		Pixel outForeColorSettings = "(inHmiActiveStation == 99) ? ((inTheme == \"Hidria temna\") ? Pixel(255,255,255,0) : ((inTheme == \"Prvotna (črna)\") ? Pixel(255,255,255,0) : Pixel(4,62,135,0))) : ((inTheme == \"Hidria temna\") ? Pixel(184,199,216,0) : ((inTheme == \"Prvotna (črna)\") ? Pixel(128,128,128,0) : Pixel(107,124,144,0)))"
+	}
+	(
+		inTheme: HmiTheme
+		inHmiActiveStation: con_3012860c_dd31_4380_aea7_d5fcca3f7056
+		inPhase: con_a1b2c3d4_0163_4163_8163_000000000163
+		outForeColorLog: con_a1b2c3d4_0166_4166_8166_000000000166
+		outForeColorSettings: con_a1b2c3d4_0167_4167_8167_000000000167
+	)
+
+	//Postaja 1: napis in ploscica v navigaciji, status plosci, skrij/pokazi tabelo. Generator AVG doda klic za vsako postajo (inStationIndex = k).
+	Station1HmiUpdate
+	(
+		inStationIndex: 1
+		inActive: con_3012860c_dd31_4380_aea7_d5fcca3f7056
+		inPhase: con_a1b2c3d4_0163_4163_8163_000000000163
+	)
+}
+
+public Station1HmiUpdate(Integer inStationIndex, Integer inActive, Bool inPhase)
+{
+	//HMI postaje 1 (klic iz HmiMain vsak prehod): napis v navigaciji (napaka postaje -> utripa rdece), ploscica aktivne strani, status plosci READY / ERROR + PART BAD, skrij/pokazi tabelo. inStationIndex = stevilka postaje (HmiActiveStation). Generator AVG to funkcijo klonira za vsako postajo.
+	parameters read
+	{
+		outputs: Station1Error
+	}
+	(
+		outStation1Error: con_a1b2c3d4_0164_4164_8164_000000000164
+	)
+
+	//:EXPLICITTYPE[outForeColor] true
+	//:EXPLICITTYPE[outNav] true
+	expression
+	{
+		String inTheme
+		Integer inActive
+		Integer inIndex
+		Bool inError
+		Bool inPhase
+		Pixel outForeColor = "inError ? (inPhase ? Pixel(220,0,0,0) : ((inTheme == \"Hidria temna\") ? Pixel(255,255,255,0) : ((inTheme == \"Prvotna (črna)\") ? Pixel(255,255,255,0) : Pixel(4,62,135,0)))) : (inActive == inIndex ? ((inTheme == \"Hidria temna\") ? Pixel(255,255,255,0) : ((inTheme == \"Prvotna (črna)\") ? Pixel(255,255,255,0) : Pixel(4,62,135,0))) : ((inTheme == \"Hidria temna\") ? Pixel(184,199,216,0) : ((inTheme == \"Prvotna (črna)\") ? Pixel(128,128,128,0) : Pixel(107,124,144,0))))"
+		Pixel outNav = "(inActive == inIndex) ? ((inTheme == \"Hidria temna\") ? Pixel(30,52,78,0) : ((inTheme == \"Prvotna (črna)\") ? Pixel(60,64,70,0) : Pixel(214,224,236,0))) : ((inTheme == \"Hidria temna\") ? Pixel(14,20,28,0) : ((inTheme == \"Prvotna (črna)\") ? Pixel(21,23,27,0) : Pixel(240,240,240,0)))"
+	}
+	(
+		inTheme: HmiTheme
+		inActive: inActive
+		inIndex: inStationIndex
+		inError: con_a1b2c3d4_0164_4164_8164_000000000164
+		inPhase: inPhase
+		outForeColor: con_6910760d_536c_48a2_ac38_d4f27d39b619
+		outNav: con_thm_navstation1
+	)
+
+	//Zvezno gnanje status boardov (vsak Main cikel): READY (locen board, zelena paleta) = not Station<N>Error; skupni ERROR+PART BAD board (ColorOn=Red/ColorOff=DarkGray) = [Station<N>Error, Station<N>PartBad]. Gnano tu (ne v Station<N>ProcessResult), da ERROR in PART BAD sledita stanju tudi ko cikel ne stece do konca.
+	parameters read
+	{
+		outputs: Station1PartBad
+	}
+	(
+		outStation1PartBad: con_a1b2c3d4_0182_4182_8182_000000000182
+	)
+
+	HmiComputeStationBoards
+	(
+		inError: con_a1b2c3d4_0164_4164_8164_000000000164
+		inPartBad: con_a1b2c3d4_0182_4182_8182_000000000182
+		outReadyBoard: con_a1b2c3d4_0171_4171_8171_000000000171
+		outErrorPartBadBoard: con_a1b2c3d4_0184_4184_8184_000000000184
+	)
+
+	//Skrij/pokazi tabelo+graf: beri Station1ShowTable/2 (interna globala, ki ju flipa ToggleTableStation<N>) -> Visible za TabControl + normalni VideoBox; negacija -> Visible za razsirjeni VideoBox.
+	parameters read
+	{
+		outputs: Station1ShowTable
+	}
+	(
+		outStation1ShowTable: con_a1b2c3d4_0190_4190_8190_000000000190
+	)
+
+	expression
+	{
+		Bool inShow
+		Bool outHidden = "not inShow"
+	}
+	(
+		inShow: con_a1b2c3d4_0190_4190_8190_000000000190
+		outHidden: con_a1b2c3d4_0191_4191_8191_000000000191
+	)
+}
+
+public HmiComputeStationBoards(Bool inError, Bool inPartBad, BoolArray outReadyBoard, BoolArray outErrorPartBadBoard)
+{
+	//Deljena gradnja status boardov (klicano per postaja iz HmiMain): READY board = [not inError] (1 stanje, zelena paleta); skupni ERROR+PART BAD board = [inError, inPartBad] (ColorOn=Red/ColorOff=DarkGray). Izhodna arraya se vezeta na HMI Values.
+	expression
+	{
+		Bool inError
+		Bool outReady = "not inError"
+	}
+	(
+		inError: inError
+		outReady: con_a1b2c3d4_0236_4236_8236_000000000236
+	)
+
+	//:HIDDENPORT[inValue2] TRUE
+	//:HIDDENPORT[inValue3] TRUE
+	//:HIDDENPORT[inValue4] TRUE
+	//:HIDDENPORT[inValue5] TRUE
+	//:HIDDENPORT[inValue6] TRUE
+	//:HIDDENPORT[inValue7] TRUE
+	//:HIDDENPORT[inValue8] TRUE
+	CreateArray<Bool>
+	(
+		inValue1: con_a1b2c3d4_0236_4236_8236_000000000236
+		inValue2: Nil
+		inValue3: Nil
+		inValue4: Nil
+		inValue5: Nil
+		inValue6: Nil
+		inValue7: Nil
+		inValue8: Nil
+		outArray: con_a1b2c3d4_0237_4237_8237_000000000237
+	)
+
+	//:HIDDENPORT[inValue3] TRUE
+	//:HIDDENPORT[inValue4] TRUE
+	//:HIDDENPORT[inValue5] TRUE
+	//:HIDDENPORT[inValue6] TRUE
+	//:HIDDENPORT[inValue7] TRUE
+	//:HIDDENPORT[inValue8] TRUE
+	CreateArray<Bool>
+	(
+		inValue1: inError
+		inValue2: inPartBad
+		inValue3: Nil
+		inValue4: Nil
+		inValue5: Nil
+		inValue6: Nil
+		inValue7: Nil
+		inValue8: Nil
+		outArray: con_a1b2c3d4_0238_4238_8238_000000000238
+	)
+
+	outReadyBoard = con_a1b2c3d4_0237_4237_8237_000000000237
+
+	outErrorPartBadBoard = con_a1b2c3d4_0238_4238_8238_000000000238
+}
+
+//:USETYPE EVENTHANDLER
+public Station1ToggleTable()
+{
+	//Preklopi Station1ShowTable (skrij/pokazi tabelo+graf). Interni global brez HMI Output vezave -> parameters read/write deluje (Gotcha 9 izjema).
+	parameters read
+	{
+		outputs: Station1ShowTable
+	}
+	(
+		outStation1ShowTable: con_a1b2c3d4_0186_4186_8186_000000000186
+	)
+
+	expression
+	{
+		Bool inShow
+		Bool outToggled = "not inShow"
+	}
+	(
+		inShow: con_a1b2c3d4_0186_4186_8186_000000000186
+		outToggled: con_a1b2c3d4_0187_4187_8187_000000000187
+	)
+
+	parameters write
+	{
+		inputs: Station1ShowTable
+	}
+	(
+		inStation1ShowTable: con_a1b2c3d4_0187_4187_8187_000000000187
+	)
+}
+
+public Station1CountResult(Bool inEnabled, Bool inIsBad) step(inEnabled)
+{
+False:
+	//Stetje ustavljeno (Start/Stop) - ne pristej.
+
+True:
+	Station1IncrementCounters
+	(
+		inIsBad: inIsBad
+	)
+}
+
+public Station1UpdateProductivity()
+{
+	//Produktivnost (klicano vsak Main cikel): prebere OK/NOK stevce obeh postaj in ju obdela prek DELJENE subrutine HmiComputeProductivity (ena definicija, klicana per postaja). Izhodne zice ostanejo v tem (HmiUpdateProductivity) scope-u, zato HMI vezave Macro="HmiUpdateProductivity" se naprej veljajo.
+	parameters read
+	{
+		outputs: Station1OKCount
+	}
+	(
+		outStation1OKCount: con_a1b2c3d4_0196_4196_8196_000000000196
+	)
+
+	parameters read
+	{
+		outputs: Station1NOKCount
+	}
+	(
+		outStation1NOKCount: con_a1b2c3d4_0197_4197_8197_000000000197
+	)
+
+	HmiComputeProductivity
+	(
+		inOk: con_a1b2c3d4_0196_4196_8196_000000000196
+		inNok: con_a1b2c3d4_0197_4197_8197_000000000197
+		outOkCountStr: con_a1b2c3d4_0216_4216_8216_000000000216
+		outNokCountStr: con_a1b2c3d4_0217_4217_8217_000000000217
+		outOkPct: con_a1b2c3d4_0198_4198_8198_000000000198
+		outNokPct: con_a1b2c3d4_0199_4199_8199_000000000199
+	)
+}
+
+public HmiComputeProductivity(Integer inOk, Integer inNok, String outOkCountStr, String outNokCountStr, String outOkPct, String outNokPct)
+{
+	//Deljena per-postaja produktivnost (klicano enkrat na postajo iz HmiUpdateProductivity): count-stringi (IntegerToString) + OK/NOK odstotki brez decimalk (Real -> FormatRealToString z 0 fract. mesti; Aurorin "/" v expression je realno deljenje).
+	IntegerToString
+	(
+		inInteger: inOk
+		outString: con_a1b2c3d4_0230_4230_8230_000000000230
+	)
+
+	IntegerToString
+	(
+		inInteger: inNok
+		outString: con_a1b2c3d4_0231_4231_8231_000000000231
+	)
+
+	expression
+	{
+		Integer inOk
+		Integer inNok
+		Real outOkPct = "(inOk + inNok) > 0 ? inOk * 100.0 / (inOk + inNok) : 0.0"
+		Real outNokPct = "(inOk + inNok) > 0 ? inNok * 100.0 / (inOk + inNok) : 0.0"
+	}
+	(
+		inOk: inOk
+		inNok: inNok
+		outOkPct: con_a1b2c3d4_0232_4232_8232_000000000232
+		outNokPct: con_a1b2c3d4_0233_4233_8233_000000000233
+	)
+
+	FormatRealToString
+	(
+		inReal: con_a1b2c3d4_0232_4232_8232_000000000232
+		inIntegerDigitCount: 0
+		inFractionalDigitCount: 0
+		inDecimalMark: "."
+		inTrailingCharacter: "0"
+		inForceSignPrinting: False
+		inSuffix: " %"
+		outString: con_a1b2c3d4_0234_4234_8234_000000000234
+	)
+
+	FormatRealToString
+	(
+		inReal: con_a1b2c3d4_0233_4233_8233_000000000233
+		inIntegerDigitCount: 0
+		inFractionalDigitCount: 0
+		inDecimalMark: "."
+		inTrailingCharacter: "0"
+		inForceSignPrinting: False
+		inSuffix: " %"
+		outString: con_a1b2c3d4_0235_4235_8235_000000000235
+	)
+
+	outOkCountStr = con_a1b2c3d4_0230_4230_8230_000000000230
+
+	outNokCountStr = con_a1b2c3d4_0231_4231_8231_000000000231
+
+	outOkPct = con_a1b2c3d4_0234_4234_8234_000000000234
+
+	outNokPct = con_a1b2c3d4_0235_4235_8235_000000000235
+}
+
+//:USETYPE EVENTHANDLER
+public Station1ToggleCounting()
+{
+	//Start/Stop stetja postaje 1 - preklopi Station1CountingEnabled.
+	parameters read
+	{
+		outputs: Station1CountingEnabled
+	}
+	(
+		outStation1CountingEnabled: con_a1b2c3d4_0208_4208_8208_000000000208
+	)
+
+	expression
+	{
+		Bool inEnabled
+		Bool outToggled = "not inEnabled"
+	}
+	(
+		inEnabled: con_a1b2c3d4_0208_4208_8208_000000000208
+		outToggled: con_a1b2c3d4_0209_4209_8209_000000000209
+	)
+
+	parameters write
+	{
+		inputs: Station1CountingEnabled
+	}
+	(
+		inStation1CountingEnabled: con_a1b2c3d4_0209_4209_8209_000000000209
+	)
+}
+
+public Station1UpdateGraph() step
+{
+	parameters read
+	{
+		outputs: Station1Result1Graph
+	}
+	(
+		outStation1Result1Graph: con_s1_ga1
+	)
+
+	parameters read
+	{
+		outputs: Station1Result2Graph
+	}
+	(
+		outStation1Result2Graph: con_s1_result2graph
+	)
+
+	//Rezultat v grafu izbere operater nad grafom na strani postaje (ComboBox Station1GraphSelect: Selection = indeks 0..n-1) -> rezultat 1..n.
+	expression
+	{
+		Integer inIdx
+		Integer outSel = "inIdx + 1"
+	}
+	(
+		inIdx: Station1GraphResult
+		outSel: con_s1_graphsel
+	)
+
+	//Graf prikaze izbrani rezultat z mejami in osjo Y tega rezultata.
+	expression
+	{
+		Integer inSel
+		RealArray inA1
+		RealArray inA2
+		RealArray outArr = "(inSel == 2) ? inA2 : inA1"
+	}
+	(
+		inSel: con_s1_graphsel
+		inA1: con_s1_ga1
+		inA2: con_s1_result2graph
+		outArr: con_s1_gsel
+	)
+
+	//Prikaz takoj upostevaj trenutno stevilo tock v grafu (shranjena zgodovina se skrajsa ob naslednji meritvi).
+	UtilLimitGraphHistory
+	(
+		inArray: con_s1_gsel
+		inMaxCount: Station1GraphPointCount
+		outArray: con_35f22a6f_9a09_442d_8e6c_fe706d432659
+	)
+
+	RealArrayToProfile
+	(
+		inArray: con_35f22a6f_9a09_442d_8e6c_fe706d432659
+		outProfile: con_130e360f_200d_4e79_bc60_8693b515f5e4
+	)
+
+	//Build flat lower/upper limit lines the same length as the measurement history, so they overlay as reference lines on the graph.
+	expression
+	{
+		RealArray inArr
+		Integer inSel
+		Real inLower1
+		Real inUpper1
+		Real inLower2
+		Real inUpper2
+		Real inYMin1
+		Real inYMax1
+		Real inYMin2
+		Real inYMax2
+		RealArray outLowerLine = "inArr * 0.0 + ((inSel == 2) ? inLower2 : inLower1)"
+		RealArray outUpperLine = "inArr * 0.0 + ((inSel == 2) ? inUpper2 : inUpper1)"
+		Real outYMin = "(inSel == 2) ? inYMin2 : inYMin1"
+		Real outYMax = "(inSel == 2) ? inYMax2 : inYMax1"
+	}
+	(
+		inArr: con_35f22a6f_9a09_442d_8e6c_fe706d432659
+		inSel: con_s1_graphsel
+		inLower1: Station1Result1Lower
+		inUpper1: Station1Result1Upper
+		inLower2: Station1Result2Lower
+		inUpper2: Station1Result2Upper
+		inYMin1: Station1Result1YMin
+		inYMax1: Station1Result1YMax
+		inYMin2: Station1Result2YMin
+		inYMax2: Station1Result2YMax
+		outLowerLine: con_a1b2c3d4_0011_4011_8011_000000000011
+		outUpperLine: con_a1b2c3d4_0012_4012_8012_000000000012
+		outYMin: con_a1b2c3d4_001b_401b_801b_00000000001b
+		outYMax: con_a1b2c3d4_001c_401c_801c_00000000001c
+	)
+
+	RealArrayToProfile
+	(
+		inArray: con_a1b2c3d4_0011_4011_8011_000000000011
+		outProfile: con_a1b2c3d4_0013_4013_8013_000000000013
+	)
+
+	RealArrayToProfile
+	(
+		inArray: con_a1b2c3d4_0012_4012_8012_000000000012
+		outProfile: con_a1b2c3d4_0014_4014_8014_000000000014
+	)
+}
+
+public UtilLimitGraphHistory(RealArray inArray, Integer inMaxCount, RealArray outArray)
+{
+	//Obdrzi samo zadnjih inMaxCount vrednosti (najnovejsa je na koncu = desno v grafu). Odreze vse odvecne naenkrat - tudi ko se inMaxCount zmanjsa.
+	expression
+	{
+		RealArray inArr
+		Integer inMax
+		Integer outStart = "(inArr.Count > inMax) ? (inArr.Count - inMax) : 0"
+		Integer outLength = "(inArr.Count > inMax) ? inMax : inArr.Count"
+	}
+	(
+		inArr: inArray
+		inMax: inMaxCount
+		outStart: con_a1b2c3d4_0002_4002_8002_000000000002
+		outLength: con_util_croplen
+	)
+
+	CropArray<Real>
+	(
+		inArray: inArray
+		inStart: con_a1b2c3d4_0002_4002_8002_000000000002
+		inLength: con_util_croplen
+		inInverse: False
+		outCroppedArray: con_a1b2c3d4_0003_4003_8003_000000000003
+	)
+
+	outArray = con_a1b2c3d4_0003_4003_8003_000000000003
+}
+
+public ImagesSaveSafe(Image inImage, File inFile, Bool outSaveOk)
+{
+	//:HIDDENPORT[inImageFileFormat] TRUE
+	//:HIDDENPORT[inIgnoreErrors] TRUE
+	SaveImage
+	(
+		inImage: inImage
+		inImageFileFormat: Nil
+		inFile: inFile
+		inIgnoreErrors: False
+	)
+
+	outSaveOk = True
+
+catch IO_ERROR:
+
+	outSaveOk = False
+}
+
+public ImagesSaveIfEnabled(Bool inShouldSave, String inNamingMode, Directory inBaseDir, String inSubfolder, Image inImage, String inStation, String inDmc, File outSavedFile) step(inShouldSave)
+{
+False:
+	StringToFile
+	(
+		inString: ""
+		outFile: con_sie_empty
+	)
+
+	outSavedFile = con_sie_empty
+
+True:
+	ImagesNextPath
+	(
+		inNamingMode: inNamingMode
+		inBaseDir: inBaseDir
+		inDmc: inDmc
+		outFile: con_sie_path
+	)
+
+	ImagesSaveSafe
+	(
+		inImage: inImage
+		inFile: con_sie_path
+		outSaveOk: con_sie_ok
+	)
+
+	ImagesLogSaveFailure
+	(
+		inSaveOk: con_sie_ok
+		inStation: inStation
+		inImagePath: con_sie_path
+	)
+
+	//Retencija na disku (deluje cez restart): pocisti mapo, v katero je slika sla (OK ali NOK), po stevilu in starosti. (Stari skupni in-memory prune, ki je brisal OK slike ob NOK, je odstranjen.)
+	ImagesPruneFolder
+	(
+		inBaseDir: inBaseDir
+		inSubfolder: inSubfolder
+	)
+
+	outSavedFile = con_sie_path
+}
+
+public ImagesPruneFolder(Directory inBaseDir, String inSubfolder)
+{
+	//inBaseDir = koncna mapa slik (Station<N>ImagesFolderOK ali ...NOK); inSubfolder ("OK"/"NOK") izbere mejo stevila (ImagesMaxCountOK/NOK), starost iz ImagesMaxAgeDays. 0 = brez omejitve.
+	expression
+	{
+		Directory inBaseDir
+		String inSubfolder
+		Integer inMaxOK
+		Integer inMaxNOK
+		Integer inMaxAgeDays
+		Directory outDir = "inBaseDir"
+		Integer outMaxCount = "(inSubfolder == \"OK\") ? inMaxOK : inMaxNOK"
+		Bool outCountEnabled = "((inSubfolder == \"OK\") ? inMaxOK : inMaxNOK) > 0"
+		Bool outAgeEnabled = "inMaxAgeDays > 0"
+	}
+	(
+		inBaseDir: inBaseDir
+		inSubfolder: inSubfolder
+		inMaxOK: ImagesMaxCountOK
+		inMaxNOK: ImagesMaxCountNOK
+		inMaxAgeDays: ImagesMaxAgeDays
+		outDir: con_pif_dir
+		outMaxCount: con_pif_max
+		outCountEnabled: con_pif_cnten
+		outAgeEnabled: con_pif_ageen
+	)
+
+	//FindFiles/RemoveFile_ByTime vrzeta napako, ce mape ni - zato najprej preverimo (glej Gotcha 12: ne zanasaj se na catch).
+	TestDirectoryExists
+	(
+		inDirectory: con_pif_dir
+		outExists: con_pif_exists
+	)
+
+	ImagesPruneFolderIfExists
+	(
+		inExists: con_pif_exists
+		inDirectory: con_pif_dir
+		inCountEnabled: con_pif_cnten
+		inMaxCount: con_pif_max
+		inAgeEnabled: con_pif_ageen
+		inMaxAgeDays: ImagesMaxAgeDays
+	)
+}
+
+public ImagesPruneFolderIfExists(Bool inExists, Directory inDirectory, Bool inCountEnabled, Integer inMaxCount, Bool inAgeEnabled, Integer inMaxAgeDays) step(inExists)
+{
+False:
+
+True:
+	ImagesPruneByAge
+	(
+		inEnabled: inAgeEnabled
+		inDirectory: inDirectory
+		inMaxAgeDays: inMaxAgeDays
+	)
+
+	ImagesPruneByCount
+	(
+		inEnabled: inCountEnabled
+		inDirectory: inDirectory
+		inMaxCount: inMaxCount
+	)
+}
+
+public ImagesPruneByAge(Bool inEnabled, Directory inDirectory, Integer inMaxAgeDays) step(inEnabled)
+{
+False:
+
+True:
+	//Meja = zdaj - N dni; RemoveFile_ByTime izbrise vse *.bmp, starejse od meje (cas spremembe datoteke).
+	//:HIDDENPORT[inDecimalPlaces] TRUE
+	//:HIDDENPORT[inLocale] TRUE
+	CurrentDateTime
+	(
+		inTimezone: UTC
+		inFormat: "%Y"
+		inDecimalPlaces: 0
+		inLocale: ""
+		outTimestamp: con_pba_now
+		outDateTime: Nil
+		outString: Nil
+	)
+
+	//Racun prek Unix casa (Long sekunde): CreateDuration ima porte tipa Double (ne Real), zato se mu izognemo.
+	TimestampToUnixTime
+	(
+		inTimestamp: con_pba_now
+		outUnixTime: con_pba_unix
+		outNanoseconds: Nil
+	)
+
+	expression
+	{
+		Long inNow
+		Integer inDays
+		Long outCut = "inNow - inDays * 86400"
+	}
+	(
+		inNow: con_pba_unix
+		inDays: inMaxAgeDays
+		outCut: con_pba_cutunix
+	)
+
+	UnixTimeToTimestamp
+	(
+		inUnixTime: con_pba_cutunix
+		inNanoseconds: 0
+		outTimestamp: con_pba_cut
+	)
+
+	RemoveFile_ByTime
+	(
+		inDirectory: inDirectory
+		inTimestamp: con_pba_cut
+		inMask: "*.bmp"
+		inTimeVariant: ModificationTime
+		inMaskType: Wildcard
+		inRecursive: False
+		inRemoveDirectories: False
+		outRemoved: Nil
+		outRemovedSize: Nil
+	)
+}
+
+public ImagesPruneByCount(Bool inEnabled, Directory inDirectory, Integer inMaxCount) step(inEnabled)
+{
+False:
+
+True:
+	//FindFiles po datumu (najstarejse prve) -> prvih (Count - MaxCount) so odvecne najstarejse -> RemoveFile_Single (array nacin; prazen seznam = nic).
+	FindFiles
+	(
+		inStartDirectory: inDirectory
+		inMask: "*.bmp"
+		inSubdirs: False
+		inSortingOrder: Date
+		outFilePaths: con_pbc_files
+		outFileNames: Nil
+		outFound: Nil
+	)
+
+	expression
+	{
+		FileArray inFiles
+		Integer inMax
+		Integer outRemoveCount = "(inFiles.Count > inMax) ? (inFiles.Count - inMax) : 0"
+	}
+	(
+		inFiles: con_pbc_files
+		inMax: inMaxCount
+		outRemoveCount: con_pbc_n
+	)
+
+	ResizeArray<File>
+	(
+		inArray: con_pbc_files
+		inNewSize: con_pbc_n
+		inValue: ""
+		outArray: con_pbc_remove
+	)
+
+	RemoveFile_Single
+	(
+		inFile: con_pbc_remove
+		outSuccess: Nil
+	)
+}
+
+public ImagesNextPath(String inNamingMode, Directory inBaseDir, String inDmc, File outFile) step(inNamingMode)
+{
+"DMC":
+	//Ime po DMC/serijski kodi postaje (vhod inDmc). Ce je DMC prazen, fallback na timestamp. Stevec na koncu za unikatnost.
+	//:HIDDENPORT[inDecimalPlaces] TRUE
+	//:HIDDENPORT[inLocale] TRUE
+	//:HIDDENPORT[outTimestamp] TRUE
+	//:HIDDENPORT[outDateTime] TRUE
+	CurrentDateTime
+	(
+		inTimezone: UTC
+		inFormat: "%Y-%m-%d_%H-%M-%S"
+		inDecimalPlaces: 0
+		inLocale: ""
+		outTimestamp: Nil
+		outDateTime: Nil
+		outString: con_a1b2c3d4_0149_4149_8149_000000000149
+	)
+
+	parameters read
+	{
+		outputs: ImagesCounter
+	}
+	(
+		outImagesCounter: con_a1b2c3d4_014a_414a_814a_00000000014a
+	)
+
+	expression
+	{
+		Integer inCounter
+		Integer outNextCounter = "inCounter + 1"
+	}
+	(
+		inCounter: con_a1b2c3d4_014a_414a_814a_00000000014a
+		outNextCounter: con_a1b2c3d4_014b_414b_814b_00000000014b
+	)
+
+	parameters write
+	{
+		inputs: ImagesCounter
+	}
+	(
+		inImagesCounter: con_a1b2c3d4_014b_414b_814b_00000000014b
+	)
+
+	FormatIntegerToString
+	(
+		inInteger: con_a1b2c3d4_014a_414a_814a_00000000014a
+		inDigitCount: 4
+		inTrailingCharacter: "0"
+		inForceSignPrinting: False
+		inSuffix: ""
+		inSystemBase: 10
+		outString: con_a1b2c3d4_014c_414c_814c_00000000014c
+	)
+
+	expression
+	{
+		Directory inBaseDir
+		String inDMC
+		String inTimestamp
+		String inCounterStr
+		String outPath = "inBaseDir + \"/file_\" + ((inDMC == \"\") ? inTimestamp : inDMC) + \"_\" + inCounterStr + \".bmp\""
+	}
+	(
+		inBaseDir: inBaseDir
+		inDMC: inDmc
+		inTimestamp: con_a1b2c3d4_0149_4149_8149_000000000149
+		inCounterStr: con_a1b2c3d4_014c_414c_814c_00000000014c
+		outPath: con_a1b2c3d4_014d_414d_814d_00000000014d
+	)
+
+	StringToFile
+	(
+		inString: con_a1b2c3d4_014d_414d_814d_00000000014d
+		outFile: con_a1b2c3d4_014e_414e_814e_00000000014e
+	)
+
+	outFile = con_a1b2c3d4_014e_414e_814e_00000000014e
+
+"Timestamp":
+	CurrentDateTime
+	(
+		inTimezone: UTC
+		inFormat: "%Y-%m-%d_%H-%M-%S"
+		inDecimalPlaces: 0
+		inLocale: ""
+		outTimestamp: Nil
+		outDateTime: Nil
+		outString: con_a1b2c3d4_00d3_40d3_80d3_0000000000d3
+	)
+
+	parameters read
+	{
+		outputs: ImagesCounter
+	}
+	(
+		outImagesCounter: con_a1b2c3d4_00c0_40c0_80c0_0000000000c0
+	)
+
+	expression
+	{
+		Integer inCounter
+		Integer outNextCounter = "inCounter + 1"
+	}
+	(
+		inCounter: con_a1b2c3d4_00c0_40c0_80c0_0000000000c0
+		outNextCounter: con_a1b2c3d4_00c2_40c2_80c2_0000000000c2
+	)
+
+	parameters write
+	{
+		inputs: ImagesCounter
+	}
+	(
+		inImagesCounter: con_a1b2c3d4_00c2_40c2_80c2_0000000000c2
+	)
+
+	//Isti "sekunda" lahko dobi 2 sliki (npr. obe postaji hkrati) - števec na koncu poskrbi da se imena ne prekrijeta.
+	FormatIntegerToString
+	(
+		inInteger: con_a1b2c3d4_00c0_40c0_80c0_0000000000c0
+		inDigitCount: 4
+		inTrailingCharacter: "0"
+		inForceSignPrinting: False
+		inSuffix: ""
+		inSystemBase: 10
+		outString: con_a1b2c3d4_00d4_40d4_80d4_0000000000d4
+	)
+
+	expression
+	{
+		Directory inBaseDir
+		String inTimestamp
+		String inCounterStr
+		Directory outPath = "inBaseDir + \"\\\\file_\" + inTimestamp + \"_\" + inCounterStr + \".bmp\""
+	}
+	(
+		inBaseDir: inBaseDir
+		inTimestamp: con_a1b2c3d4_00d3_40d3_80d3_0000000000d3
+		inCounterStr: con_a1b2c3d4_00d4_40d4_80d4_0000000000d4
+		outPath: con_a1b2c3d4_00d5_40d5_80d5_0000000000d5
+	)
+
+	StringToFile
+	(
+		inString: con_a1b2c3d4_00d5_40d5_80d5_0000000000d5
+		outFile: con_a1b2c3d4_00d6_40d6_80d6_0000000000d6
+	)
+
+	outFile = con_a1b2c3d4_00d6_40d6_80d6_0000000000d6
+
+default:
+	//"Index" - preprost naraščajoč števec, edinstvenost imena; omejitev števila slik gre prek ImagesPruneFolder (na disku, po mapi), zato tu ni več potreben Modulo/wrap. Ločene žice od zgornje "Timestamp" veje - ni potrjeno da je varno isto ime žice uporabiti v dveh različnih step() vejah.
+	parameters read
+	{
+		outputs: ImagesCounter
+	}
+	(
+		outImagesCounter: con_a1b2c3d4_00f0_40f0_80f0_0000000000f0
+	)
+
+	expression
+	{
+		Integer inCounter
+		Integer outNextCounter = "inCounter + 1"
+	}
+	(
+		inCounter: con_a1b2c3d4_00f0_40f0_80f0_0000000000f0
+		outNextCounter: con_a1b2c3d4_00f1_40f1_80f1_0000000000f1
+	)
+
+	parameters write
+	{
+		inputs: ImagesCounter
+	}
+	(
+		inImagesCounter: con_a1b2c3d4_00f1_40f1_80f1_0000000000f1
+	)
+
+	FormatIntegerToString
+	(
+		inInteger: con_a1b2c3d4_00f0_40f0_80f0_0000000000f0
+		inDigitCount: 6
+		inTrailingCharacter: "0"
+		inForceSignPrinting: False
+		inSuffix: ""
+		inSystemBase: 10
+		outString: con_a1b2c3d4_00f2_40f2_80f2_0000000000f2
+	)
+
+	//GenerateFileName zahteva natanko eno vrsto "#" znakov v pattern (lasten avtomatski števec, brez porta za vsiljen indeks) - zato pot zgradimo z expression{} + StringToFile (potrjen vzorec: Examples\Heater Control (Thermal Imaging), ki tudi potrjuje da expression{} podpira string concat z "+").
+	expression
+	{
+		Directory inBaseDir
+		String inIndexStr
+		String outPath = "inBaseDir + \"/file_\" + inIndexStr + \".bmp\""
+	}
+	(
+		inBaseDir: inBaseDir
+		inIndexStr: con_a1b2c3d4_00f2_40f2_80f2_0000000000f2
+		outPath: con_a1b2c3d4_00f3_40f3_80f3_0000000000f3
+	)
+
+	StringToFile
+	(
+		inString: con_a1b2c3d4_00f3_40f3_80f3_0000000000f3
+		outFile: con_a1b2c3d4_00f4_40f4_80f4_0000000000f4
+	)
+
+	outFile = con_a1b2c3d4_00f4_40f4_80f4_0000000000f4
+}
+
+public Station1IncrementCounters(Bool inIsBad) step(inIsBad)
+{
+False:
+	//OK rezultat - povečaj OK števec (auto-reset pri 999999, kot C# ProductivityControl).
+	parameters read
+	{
+		outputs: Station1OKCount
+	}
+	(
+		outStation1OKCount: con_a1b2c3d4_012b_412b_812b_00000000012b
+	)
+
+	expression
+	{
+		Integer inCount
+		Integer outNext = "(inCount >= 999999) ? 1 : inCount + 1"
+	}
+	(
+		inCount: con_a1b2c3d4_012b_412b_812b_00000000012b
+		outNext: con_a1b2c3d4_012c_412c_812c_00000000012c
+	)
+
+	parameters write
+	{
+		inputs: Station1OKCount
+	}
+	(
+		inStation1OKCount: con_a1b2c3d4_012c_412c_812c_00000000012c
+	)
+
+True:
+	parameters read
+	{
+		outputs: Station1NOKCount
+	}
+	(
+		outStation1NOKCount: con_a1b2c3d4_012d_412d_812d_00000000012d
+	)
+
+	expression
+	{
+		Integer inCount
+		Integer outNext = "(inCount >= 999999) ? 1 : inCount + 1"
+	}
+	(
+		inCount: con_a1b2c3d4_012d_412d_812d_00000000012d
+		outNext: con_a1b2c3d4_012e_412e_812e_00000000012e
+	)
+
+	parameters write
+	{
+		inputs: Station1NOKCount
+	}
+	(
+		inStation1NOKCount: con_a1b2c3d4_012e_412e_812e_00000000012e
+	)
+}
+
+public ImagesLogSaveFailure(Bool inSaveOk, String inStation, File inImagePath) step(inSaveOk)
+{
+False:
+	LogEvent
+	(
+		inSeverity: "Warning"
+		inStation: inStation
+		inMessage: "Failed to save inspection image"
+		inDetails: inImagePath
+	)
+
+True:
+}
+
+public CommunicationLogErrorTransition(Bool inChanged, String inSeverity, String inMessage, String inDetails) step(inChanged)
+{
+False:
+
+True:
+	LogEvent
+	(
+		inSeverity: inSeverity
+		inStation: "PLC"
+		inMessage: inMessage
+		inDetails: inDetails
+	)
+}
+
+public LogLimitHistory(StringArrayArray inArray, Integer inMaxCount, StringArrayArray outArray)
+{
+	expression
+	{
+		StringArrayArray inArr
+		Integer inMaxCount
+		Bool outNeedsTrim = "inArr.Count > inMaxCount"
+	}
+	(
+		inArr: inArray
+		inMaxCount: inMaxCount
+		outNeedsTrim: con_a1b2c3d4_0040_4040_8040_000000000040
+	)
+
+	LogTrimOldestRow
+	(
+		inTrim: con_a1b2c3d4_0040_4040_8040_000000000040
+		inArray: inArray
+		outArray: outArray
+	)
+
+	outArray = outArray
+}
+
+public LogTrimOldestRow(Bool inTrim, StringArrayArray inArray, StringArrayArray outArray) step(inTrim)
+{
+False:
+
+	outArray = inArray
+
+True:
+	expression
+	{
+		StringArrayArray inArr
+		Integer outLastIndex = "inArr.Count - 1"
+	}
+	(
+		inArr: inArray
+		outLastIndex: con_a1b2c3d4_0041_4041_8041_000000000041
+	)
+
+	//:HIDDENPORT[inInverse] TRUE
+	RemoveArrayElement<StringArray>
+	(
+		inArray: inArray
+		inIndex: con_a1b2c3d4_0041_4041_8041_000000000041
+		inInverse: False
+		outRemovedValue: Nil
+		outArray: con_a1b2c3d4_0042_4042_8042_000000000042
+	)
+
+	outArray = con_a1b2c3d4_0042_4042_8042_000000000042
+}
+
+public LogEvent(String inSeverity, String inStation, String inMessage, String inDetails)
+{
+	//:HIDDENPORT[inDecimalPlaces] TRUE
+	//:HIDDENPORT[inLocale] TRUE
+	//:HIDDENPORT[outTimestamp] TRUE
+	//:HIDDENPORT[outDateTime] TRUE
+	CurrentDateTime
+	(
+		inTimezone: UTC
+		inFormat: "%Y-%m-%d %H:%M:%S"
+		inDecimalPlaces: 0
+		inLocale: ""
+		outTimestamp: Nil
+		outDateTime: Nil
+		outString: con_a1b2c3d4_0050_4050_8050_000000000050
+	)
+
+	expression
+	{
+		String inTimestamp
+		String inSeverity
+		String inStation
+		String inMessage
+		String inDetails
+		StringArray outRow = "{inTimestamp, inSeverity, inStation, inMessage, inDetails}"
+	}
+	(
+		inTimestamp: con_a1b2c3d4_0050_4050_8050_000000000050
+		inSeverity: inSeverity
+		inStation: inStation
+		inMessage: inMessage
+		inDetails: inDetails
+		outRow: con_a1b2c3d4_0051_4051_8051_000000000051
+	)
+
+	//Status vrstica (zadnji dogodek na HMI): kratko "resnost: sporocilo" (brez timestampa - ta je v Log tabeli/ChangeLogger) -> HmiLastStatusMessage (interni global, prikazan v spodnji status Label).
+	expression
+	{
+		String inSeverity
+		String inMessage
+		String outStatus = "inSeverity + \": \" + inMessage"
+	}
+	(
+		inSeverity: inSeverity
+		inMessage: inMessage
+		outStatus: con_a1b2c3d4_0260_4260_8260_000000000260
+	)
+
+	parameters write
+	{
+		inputs: HmiLastStatusMessage
+	}
+	(
+		inHmiLastStatusMessage: con_a1b2c3d4_0260_4260_8260_000000000260
+	)
+
+	parameters read
+	{
+		outputs: LogRows
+	}
+	(
+		outLogRows: con_a1b2c3d4_0052_4052_8052_000000000052
+	)
+
+	//:HIDDENPORT[inInverse] TRUE
+	InsertToArray<StringArray>
+	(
+		inArray: con_a1b2c3d4_0052_4052_8052_000000000052
+		inValue: con_a1b2c3d4_0051_4051_8051_000000000051
+		inIndex: 0
+		inInverse: False
+		outArray: con_a1b2c3d4_0053_4053_8053_000000000053
+	)
+
+	LogLimitHistory
+	(
+		inArray: con_a1b2c3d4_0053_4053_8053_000000000053
+		inMaxCount: LogMaxRows
+		outArray: con_a1b2c3d4_0054_4054_8054_000000000054
+	)
+
+	parameters write
+	{
+		inputs: LogRows
+	}
+	(
+		inLogRows: con_a1b2c3d4_0054_4054_8054_000000000054
+	)
+
+	//Takoj dopiši eno CSV vrstico, da log preživi tudi zrušitev aplikacije pred naslednjim osveževanjem HMI tabele.
+	//:HIDDENPORT[inPadString] TRUE
+	//:HIDDENPORT[inPadAtBegin] TRUE
+	//:HIDDENPORT[inPadAtEnd] TRUE
+	ConcatenateStrings_OfArray
+	(
+		inStringArray: con_a1b2c3d4_0051_4051_8051_000000000051
+		inPadString: ";"
+		inPadAtBegin: False
+		inPadAtEnd: False
+		outString: con_a1b2c3d4_0055_4055_8055_000000000055
+	)
+
+	//SaveTextLines.inTextLines ne sprejme "singleton" (skalarne) povezave - en sam String je treba zaviti v enoelementno polje.
+	//:HIDDENPORT[inValue2] TRUE
+	//:HIDDENPORT[inValue3] TRUE
+	//:HIDDENPORT[inValue4] TRUE
+	//:HIDDENPORT[inValue5] TRUE
+	//:HIDDENPORT[inValue6] TRUE
+	//:HIDDENPORT[inValue7] TRUE
+	//:HIDDENPORT[inValue8] TRUE
+	CreateArray<String>
+	(
+		inValue1: con_a1b2c3d4_0055_4055_8055_000000000055
+		inValue2: Nil
+		inValue3: Nil
+		inValue4: Nil
+		inValue5: Nil
+		inValue6: Nil
+		inValue7: Nil
+		inValue8: Nil
+		outArray: con_a1b2c3d4_0065_4065_8065_000000000065
+	)
+
+	//Dnevne log datoteke (kot C# referenca, a brez rotacije po vrsticah): Files\Log\YYYY_MM_DD.csv. Mapa Files\Log mora obstajati vnaprej (ni mkdir filtra - Gotcha 12).
+	//:HIDDENPORT[inDecimalPlaces] TRUE
+	//:HIDDENPORT[inLocale] TRUE
+	//:HIDDENPORT[outTimestamp] TRUE
+	//:HIDDENPORT[outDateTime] TRUE
+	CurrentDateTime
+	(
+		inTimezone: UTC
+		inFormat: "%Y_%m_%d"
+		inDecimalPlaces: 0
+		inLocale: ""
+		outTimestamp: Nil
+		outDateTime: Nil
+		outString: con_a1b2c3d4_0120_4120_8120_000000000120
+	)
+
+	expression
+	{
+		String inDateStr
+		String outPath = "\"Files/Log/\" + inDateStr + \".csv\""
+	}
+	(
+		inDateStr: con_a1b2c3d4_0120_4120_8120_000000000120
+		outPath: con_a1b2c3d4_0121_4121_8121_000000000121
+	)
+
+	StringToFile
+	(
+		inString: con_a1b2c3d4_0121_4121_8121_000000000121
+		outFile: con_a1b2c3d4_0122_4122_8122_000000000122
+	)
+
+	//:HIDDENPORT[inFileAccessMode] TRUE
+	//:HIDDENPORT[inLineDelimiter] TRUE
+	//:HIDDENPORT[inIgnoreErrors] TRUE
+	SaveTextLines
+	(
+		inTextLines: con_a1b2c3d4_0065_4065_8065_000000000065
+		inFileAccessMode: CreateOrAppend
+		inFile: con_a1b2c3d4_0122_4122_8122_000000000122
+		inLineDelimiter: "\\r\\n"
+		inIgnoreErrors: True
+	)
+}
+
+public LogUpdateTable() step
+{
+	//Zadnji dogodek za spodnjo status vrstico (Label bere to zico vsak cikel).
+	parameters read
+	{
+		outputs: HmiLastStatusMessage
+	}
+	(
+		outHmiLastStatusMessage: con_a1b2c3d4_0261_4261_8261_000000000261
+	)
+
+	parameters read
+	{
+		outputs: LogRows
+	}
+	(
+		outLogRows: con_a1b2c3d4_0056_4056_8056_000000000056
+	)
+
+	expression
+	{
+		StringArrayArray inLogRows
+		StringArray out1stColumn = "inLogRows[][0]"
+		StringArray out2ndColumn = "inLogRows[][1]"
+		StringArray out3rdColumn = "inLogRows[][2]"
+		StringArray out4rdColumn = "inLogRows[][3]"
+		StringArray out5rdColumn = "inLogRows[][4]"
+	}
+	(
+		inLogRows: con_a1b2c3d4_0056_4056_8056_000000000056
+		out1stColumn: con_a1b2c3d4_0060_4060_8060_000000000060
+		out2ndColumn: con_a1b2c3d4_0061_4061_8061_000000000061
+		out3rdColumn: con_a1b2c3d4_0062_4062_8062_000000000062
+		out4rdColumn: con_a1b2c3d4_0063_4063_8063_000000000063
+		out5rdColumn: con_a1b2c3d4_0064_4064_8064_000000000064
+	)
+}
+
+//:USETYPE EVENTHANDLER
+public LogClear()
+{
+	parameters read
+	{
+		outputs: UtilEmptyArray
+	}
+	(
+		outUtilEmptyArray: con_a1b2c3d4_0057_4057_8057_000000000057
+	)
+
+	parameters write
+	{
+		inputs: LogRows
+	}
+	(
+		inLogRows: con_a1b2c3d4_0057_4057_8057_000000000057
+	)
+
+	LogUpdateTable
+	(
+	)
+}
+
+//:USETYPE EVENTHANDLER
+public LogExport_Click()
+{
+	//Izvoz dnevnika: vsak klik ustvari NOVO datoteko Files/Dnevnik_<datum_cas>.csv (UTC) z glavo stolpcev; potrditev v Log. Prej se je vse dodajalo na konec Files/ErrorLog_Export.csv brez glave.
+	parameters read
+	{
+		outputs: LogRows
+	}
+	(
+		outLogRows: con_a1b2c3d4_0058_4058_8058_000000000058
+	)
+
+	ConcatenateStrings_OfArray
+	(
+		inStringArray: con_a1b2c3d4_0058_4058_8058_000000000058
+		inPadString: ";"
+		inPadAtBegin: False
+		inPadAtEnd: False
+		outString: con_a1b2c3d4_0059_4059_8059_000000000059
+	)
+
+	//:HIDDENPORT[inIndex] TRUE
+	//:HIDDENPORT[inInverse] TRUE
+	InsertToArray<String>
+	(
+		inArray: con_a1b2c3d4_0059_4059_8059_000000000059
+		inValue: "Čas (UTC);Resnost;Postaja;Sporočilo;Podrobnosti"
+		inIndex: 0
+		inInverse: False
+		outArray: con_lexp_lines
+	)
+
+	//:HIDDENPORT[inDecimalPlaces] TRUE
+	//:HIDDENPORT[inLocale] TRUE
+	//:HIDDENPORT[outTimestamp] TRUE
+	//:HIDDENPORT[outDateTime] TRUE
+	CurrentDateTime
+	(
+		inTimezone: UTC
+		inFormat: "%Y%m%d_%H%M%S"
+		inDecimalPlaces: 0
+		inLocale: ""
+		outTimestamp: Nil
+		outDateTime: Nil
+		outString: con_lexp_ts
+	)
+
+	expression
+	{
+		String inTs
+		String outPath = "\"Files/Dnevnik_\" + inTs + \".csv\""
+	}
+	(
+		inTs: con_lexp_ts
+		outPath: con_lexp_path
+	)
+
+	StringToFile
+	(
+		inString: con_lexp_path
+		outFile: con_lexp_file
+	)
+
+	//:HIDDENPORT[inFileAccessMode] TRUE
+	//:HIDDENPORT[inLineDelimiter] TRUE
+	//:HIDDENPORT[inIgnoreErrors] TRUE
+	SaveTextLines
+	(
+		inTextLines: con_lexp_lines
+		inFileAccessMode: CreateOrErase
+		inFile: con_lexp_file
+		inLineDelimiter: "\r\n"
+		inIgnoreErrors: False
+	)
+
+	LogEvent
+	(
+		inSeverity: "Info"
+		inStation: "Log"
+		inMessage: "Izvoz dnevnika"
+		inDetails: con_lexp_path
+	)
+}
+
+//:USETYPE EVENTHANDLER
+public Station1ResetCounters()
+{
+	expression
+	{
+		Integer outZero = "0"
+	}
+	(
+		outZero: con_a1b2c3d4_0133_4133_8133_000000000133
+	)
+
+	parameters write
+	{
+		inputs: Station1OKCount
+	}
+	(
+		inStation1OKCount: con_a1b2c3d4_0133_4133_8133_000000000133
+	)
+
+	parameters write
+	{
+		inputs: Station1NOKCount
+	}
+	(
+		inStation1NOKCount: con_a1b2c3d4_0133_4133_8133_000000000133
+	)
+}
+
+//:USETYPE EVENTHANDLER
+public Station1OpenSelectedImage()
+{
+	//Klik na vrstico tabele odpre shranjeno sliko (kolona Image = indeks 4) - kot C# ResultsGridView (Process.Start na pot). GetArrayElement_OrNil vrne Nil pri neveljavnem indeksu (prazna tabela / brez izbire) in preskoci odpiranje.
+	parameters read
+	{
+		outputs: Station1Results
+	}
+	(
+		outStation1Results: con_a1b2c3d4_0152_4152_8152_000000000152
+	)
+
+	//:HIDDENPORT[inInverse] TRUE
+	GetArrayElement_OrNil<StringArray>
+	(
+		inArray: con_a1b2c3d4_0152_4152_8152_000000000152
+		inIndex: Station1SelectedRow
+		inInverse: False
+		outConditionalValue: con_a1b2c3d4_0153_4153_8153_000000000153
+	)
+
+	//:HIDDENPORT[inInverse] TRUE
+	GetArrayElement<String>
+	(
+		inArray: con_a1b2c3d4_0153_4153_8153_000000000153
+		inIndex: 4
+		inInverse: False
+		outValue: con_a1b2c3d4_0154_4154_8154_000000000154
+	)
+
+	//Execute_StartOnly argumenta ne obda z narekovaji - pot s presledki se razbije. Narekovaj vgradimo sami (podan kot vhod, da se izognemo escapanju znotraj formule).
+	expression
+	{
+		String inPath
+		String inQuote
+		String outQuoted = "inQuote + inPath + inQuote"
+	}
+	(
+		inPath: con_a1b2c3d4_0154_4154_8154_000000000154
+		inQuote: "\""
+		outQuoted: con_a1b2c3d4_015a_415a_815a_00000000015a
+	)
+
+	//:HIDDENPORT[inValue2] TRUE
+	//:HIDDENPORT[inValue3] TRUE
+	//:HIDDENPORT[inValue4] TRUE
+	//:HIDDENPORT[inValue5] TRUE
+	//:HIDDENPORT[inValue6] TRUE
+	//:HIDDENPORT[inValue7] TRUE
+	//:HIDDENPORT[inValue8] TRUE
+	CreateArray<String>
+	(
+		inValue1: con_a1b2c3d4_015a_415a_815a_00000000015a
+		inValue2: Nil
+		inValue3: Nil
+		inValue4: Nil
+		inValue5: Nil
+		inValue6: Nil
+		inValue7: Nil
+		inValue8: Nil
+		outArray: con_a1b2c3d4_0155_4155_8155_000000000155
+	)
+
+	//inWorkingDirectory: "." = projektna mapa - relativna pot slike (SavedFiles/...) se razresi pravilno.
+	Execute_StartOnly
+	(
+		inCommand: "C:\\Windows\\System32\\mspaint.exe"
+		inArguments: con_a1b2c3d4_0155_4155_8155_000000000155
+		inWorkingDirectory: ""
+	)
+}
+
+public Station1SettingsLoad(XmlNode inRoot)
+{
+	//Skupina /Settings/Station1/ iz AppSettings.xml (klic iz SettingsLoadAll). Izhodi gredo v HMI kontrole zavihka postaje. Generator AVG to funkcijo klonira za vsako postajo.
+	//:HIDDENPORT[inXPath] TRUE
+	Xml_SelectSingleNodeValue_AsInteger
+	(
+		inNode: inRoot
+		inXPath: "/Settings/Station1/ReadDB"
+		inDefault: CommunicationStation1ReadDB
+		outNode: Nil
+		outNodeValue: con_ld1_ReadDB
+	)
+
+	//:HIDDENPORT[inXPath] TRUE
+	Xml_SelectSingleNodeValue_AsInteger
+	(
+		inNode: inRoot
+		inXPath: "/Settings/Station1/WriteDB"
+		inDefault: CommunicationStation1WriteDB
+		outNode: Nil
+		outNodeValue: con_ld1_WriteDB
+	)
+
+	expression
+	{
+		Directory inDir
+		String outText = "inDir"
+	}
+	(
+		inDir: Station1ImageFolder
+		outText: con_ld1_d_ImageFolder
+	)
+
+	//:HIDDENPORT[inXPath] TRUE
+	Xml_SelectSingleNodeValue_AsString
+	(
+		inNode: inRoot
+		inXPath: "/Settings/Station1/ImageFolder"
+		inDefault: con_ld1_d_ImageFolder
+		outNode: Nil
+		outNodeValue: con_ld1_ImageFolder
+	)
+
+	//:HIDDENPORT[inXPath] TRUE
+	Xml_SelectSingleNodeValue_AsString
+	(
+		inNode: inRoot
+		inXPath: "/Settings/Station1/AcquisitionMode"
+		inDefault: Station1AcquisitionMode
+		outNode: Nil
+		outNodeValue: con_ld1_AcquisitionMode
+	)
+
+	expression
+	{
+		GevAddress inAddr
+		String outText = "inAddr"
+	}
+	(
+		inAddr: Station1CameraAddress
+		outText: con_ld1_d_CameraAddress
+	)
+
+	//:HIDDENPORT[inXPath] TRUE
+	Xml_SelectSingleNodeValue_AsString
+	(
+		inNode: inRoot
+		inXPath: "/Settings/Station1/CameraAddress"
+		inDefault: con_ld1_d_CameraAddress
+		outNode: Nil
+		outNodeValue: con_ld1_CameraAddress
+	)
+
+	//:HIDDENPORT[inXPath] TRUE
+	Xml_SelectSingleNodeValue_AsReal
+	(
+		inNode: inRoot
+		inXPath: "/Settings/Station1/Result1Lower"
+		inDefault: Station1Result1Lower
+		outNode: Nil
+		outNodeValue: con_ld1_Result1Lower
+	)
+
+	//:HIDDENPORT[inXPath] TRUE
+	Xml_SelectSingleNodeValue_AsReal
+	(
+		inNode: inRoot
+		inXPath: "/Settings/Station1/Result1Upper"
+		inDefault: Station1Result1Upper
+		outNode: Nil
+		outNodeValue: con_ld1_Result1Upper
+	)
+
+	//:HIDDENPORT[inXPath] TRUE
+	Xml_SelectSingleNodeValue_AsInteger
+	(
+		inNode: inRoot
+		inXPath: "/Settings/Station1/Result1Decimals"
+		inDefault: Station1Result1Decimals
+		outNode: Nil
+		outNodeValue: con_ld1_Result1Decimals
+	)
+
+	//:HIDDENPORT[inXPath] TRUE
+	Xml_SelectSingleNodeValue_AsReal
+	(
+		inNode: inRoot
+		inXPath: "/Settings/Station1/Result1YMin"
+		inDefault: Station1Result1YMin
+		outNode: Nil
+		outNodeValue: con_ld1_Result1YMin
+	)
+
+	//:HIDDENPORT[inXPath] TRUE
+	Xml_SelectSingleNodeValue_AsReal
+	(
+		inNode: inRoot
+		inXPath: "/Settings/Station1/Result1YMax"
+		inDefault: Station1Result1YMax
+		outNode: Nil
+		outNodeValue: con_ld1_Result1YMax
+	)
+
+	//:HIDDENPORT[inXPath] TRUE
+	Xml_SelectSingleNodeValue_AsReal
+	(
+		inNode: inRoot
+		inXPath: "/Settings/Station1/Result2Lower"
+		inDefault: Station1Result2Lower
+		outNode: Nil
+		outNodeValue: con_ld1_Result2Lower
+	)
+
+	//:HIDDENPORT[inXPath] TRUE
+	Xml_SelectSingleNodeValue_AsReal
+	(
+		inNode: inRoot
+		inXPath: "/Settings/Station1/Result2Upper"
+		inDefault: Station1Result2Upper
+		outNode: Nil
+		outNodeValue: con_ld1_Result2Upper
+	)
+
+	//:HIDDENPORT[inXPath] TRUE
+	Xml_SelectSingleNodeValue_AsInteger
+	(
+		inNode: inRoot
+		inXPath: "/Settings/Station1/Result2Decimals"
+		inDefault: Station1Result2Decimals
+		outNode: Nil
+		outNodeValue: con_ld1_Result2Decimals
+	)
+
+	//:HIDDENPORT[inXPath] TRUE
+	Xml_SelectSingleNodeValue_AsReal
+	(
+		inNode: inRoot
+		inXPath: "/Settings/Station1/Result2YMin"
+		inDefault: Station1Result2YMin
+		outNode: Nil
+		outNodeValue: con_ld1_Result2YMin
+	)
+
+	//:HIDDENPORT[inXPath] TRUE
+	Xml_SelectSingleNodeValue_AsReal
+	(
+		inNode: inRoot
+		inXPath: "/Settings/Station1/Result2YMax"
+		inDefault: Station1Result2YMax
+		outNode: Nil
+		outNodeValue: con_ld1_Result2YMax
+	)
+
+	//:HIDDENPORT[inXPath] TRUE
+	Xml_SelectSingleNodeValue_AsInteger
+	(
+		inNode: inRoot
+		inXPath: "/Settings/Station1/GraphPointCount"
+		inDefault: Station1GraphPointCount
+		outNode: Nil
+		outNodeValue: con_ld1_GraphPointCount
+	)
+
+	expression
+	{
+		Directory inDir
+		String outText = "inDir"
+	}
+	(
+		inDir: Station1ImagesFolderOK
+		outText: con_ld1_d_ImagesFolderOK
+	)
+
+	//:HIDDENPORT[inXPath] TRUE
+	Xml_SelectSingleNodeValue_AsString
+	(
+		inNode: inRoot
+		inXPath: "/Settings/Station1/ImagesFolderOK"
+		inDefault: con_ld1_d_ImagesFolderOK
+		outNode: Nil
+		outNodeValue: con_ld1_ImagesFolderOK
+	)
+
+	expression
+	{
+		Directory inDir
+		String outText = "inDir"
+	}
+	(
+		inDir: Station1ImagesFolderNOK
+		outText: con_ld1_d_ImagesFolderNOK
+	)
+
+	//:HIDDENPORT[inXPath] TRUE
+	Xml_SelectSingleNodeValue_AsString
+	(
+		inNode: inRoot
+		inXPath: "/Settings/Station1/ImagesFolderNOK"
+		inDefault: con_ld1_d_ImagesFolderNOK
+		outNode: Nil
+		outNodeValue: con_ld1_ImagesFolderNOK
+	)
+
+	//:HIDDENPORT[inXPath] TRUE
+	Xml_SelectSingleNodeValue_AsString
+	(
+		inNode: inRoot
+		inXPath: "/Settings/Station1/RecipeSource"
+		inDefault: Station1RecipeSource
+		outNode: Nil
+		outNodeValue: con_ld1_RecipeSource
+	)
+}
+
+public SettingsLoadAll()
+{
+	//Nalaganje ob zagonu (klic prek SettingsLoadIfExists, ko datoteka obstaja). inDefault = trenutna vrednost globala (Gotcha 10). Izhodi gredo v HMI kontrole prek dodatne <Input> vezave (Gotcha 9). Skupina postaje: Station<N>SettingsLoad.
+	Xml_LoadFile
+	(
+		inFile: "Files\\AppSettings.xml"
+		outNode: con_ld_root
+	)
+
+	//:HIDDENPORT[inXPath] TRUE
+	Xml_SelectSingleNodeValue_AsString
+	(
+		inNode: con_ld_root
+		inXPath: "/Settings/Communication/IpAddress"
+		inDefault: CommunicationIpAddress
+		outNode: Nil
+		outNodeValue: con_ld_communication_IpAddress
+	)
+
+	//:HIDDENPORT[inXPath] TRUE
+	Xml_SelectSingleNodeValue_AsInteger
+	(
+		inNode: con_ld_root
+		inXPath: "/Settings/Communication/Rack"
+		inDefault: CommunicationRack
+		outNode: Nil
+		outNodeValue: con_ld_communication_Rack
+	)
+
+	//:HIDDENPORT[inXPath] TRUE
+	Xml_SelectSingleNodeValue_AsInteger
+	(
+		inNode: con_ld_root
+		inXPath: "/Settings/Communication/Slot"
+		inDefault: CommunicationSlot
+		outNode: Nil
+		outNodeValue: con_ld_communication_Slot
+	)
+
+	//:HIDDENPORT[inXPath] TRUE
+	Xml_SelectSingleNodeValue_AsInteger
+	(
+		inNode: con_ld_root
+		inXPath: "/Settings/Communication/HeartbeatDB"
+		inDefault: CommunicationHeartbeatDB
+		outNode: Nil
+		outNodeValue: con_ld_communication_HeartbeatDB
+	)
+
+	//:HIDDENPORT[inXPath] TRUE
+	Xml_SelectSingleNodeValue_AsReal
+	(
+		inNode: con_ld_root
+		inXPath: "/Settings/Communication/StaleThresholdSeconds"
+		inDefault: CommunicationStaleThresholdSeconds
+		outNode: Nil
+		outNodeValue: con_ld_communication_StaleThresholdSeconds
+	)
+
+	//:HIDDENPORT[inXPath] TRUE
+	Xml_SelectSingleNodeValue_AsString
+	(
+		inNode: con_ld_root
+		inXPath: "/Settings/Images/SaveMode"
+		inDefault: ImagesSaveMode
+		outNode: Nil
+		outNodeValue: con_ld_images_SaveMode
+	)
+
+	//:HIDDENPORT[inXPath] TRUE
+	Xml_SelectSingleNodeValue_AsString
+	(
+		inNode: con_ld_root
+		inXPath: "/Settings/Images/NamingMode"
+		inDefault: ImagesNamingMode
+		outNode: Nil
+		outNodeValue: con_ld_images_NamingMode
+	)
+
+	//:HIDDENPORT[inXPath] TRUE
+	Xml_SelectSingleNodeValue_AsInteger
+	(
+		inNode: con_ld_root
+		inXPath: "/Settings/Images/MaxCountOK"
+		inDefault: ImagesMaxCountOK
+		outNode: Nil
+		outNodeValue: con_ld_images_MaxCountOK
+	)
+
+	//:HIDDENPORT[inXPath] TRUE
+	Xml_SelectSingleNodeValue_AsInteger
+	(
+		inNode: con_ld_root
+		inXPath: "/Settings/Images/MaxCountNOK"
+		inDefault: ImagesMaxCountNOK
+		outNode: Nil
+		outNodeValue: con_ld_images_MaxCountNOK
+	)
+
+	//:HIDDENPORT[inXPath] TRUE
+	Xml_SelectSingleNodeValue_AsInteger
+	(
+		inNode: con_ld_root
+		inXPath: "/Settings/Images/MaxAgeDays"
+		inDefault: ImagesMaxAgeDays
+		outNode: Nil
+		outNodeValue: con_ld_images_MaxAgeDays
+	)
+
+	//:HIDDENPORT[inXPath] TRUE
+	Xml_SelectSingleNodeValue_AsString
+	(
+		inNode: con_ld_root
+		inXPath: "/Settings/Hmi/Theme"
+		inDefault: HmiTheme
+		outNode: Nil
+		outNodeValue: con_ld_hmi_Theme
+	)
+
+	//:HIDDENPORT[inXPath] TRUE
+	Xml_SelectSingleNodeValue_AsString
+	(
+		inNode: con_ld_root
+		inXPath: "/Settings/Hmi/Language"
+		inDefault: HmiLanguage
+		outNode: Nil
+		outNodeValue: con_ld_hmi_Language
+	)
+
+	//Postaja 1 (generator AVG doda klic za vsako postajo).
+	Station1SettingsLoad
+	(
+		inRoot: con_ld_root
+	)
+
+	LogEvent
+	(
+		inSeverity: "Info"
+		inStation: "Settings"
+		inMessage: "Settings loaded at startup"
+		inDetails: "Files\\AppSettings.xml"
+	)
+
+catch IO_ERROR:
+	LogEvent
+	(
+		inSeverity: "Warning"
+		inStation: "Settings"
+		inMessage: "Settings load failed - using defaults"
+		inDetails: "Files\\AppSettings.xml"
+	)
+}
+
+public SettingsLoadIfExists(Bool inFileExists) step(inFileExists)
+{
+False:
+	//catch IO_ERROR: on SettingsLoadAll did NOT intercept a missing-file runtime error when called from Main()::INITIALIZE - guard with TestFileExists instead of relying on catch for this expected/common case.
+	LogEvent
+	(
+		inSeverity: "Info"
+		inStation: "Settings"
+		inMessage: "No saved settings file yet - using defaults"
+		inDetails: "Files\\AppSettings.xml"
+	)
+
+True:
+	SettingsLoadAll
+	(
+	)
+}
+
+//:USETYPE EVENTHANDLER
+public Station1RecipeSave()
+{
+	//"Shrani recept": trenutne nastavitve (Station1MeasureLineY) zapise v AKTIVNI recept (Station1RecipeActive = zadnji uspesno nalozen/ustvarjen). Ce aktivnega ni (npr. PLC zahteva recept, ki ne obstaja) -> le opozorilo; nov recept se naredi z "Ustvari nov".
+	expression
+	{
+		String inActive
+		Bool outHasActive = "inActive <> \"\""
+		String outPath = "\"Recipes/Station1/\" + inActive + \".xml\""
+	}
+	(
+		inActive: Station1RecipeActive
+		outHasActive: con_rcs_has
+		outPath: con_rcs_path
+	)
+
+	Station1RecipeSaveActive
+	(
+		inHasActive: con_rcs_has
+		inName: Station1RecipeActive
+		inPath: con_rcs_path
+	)
+
+catch IO_ERROR:
+	LogEvent
+	(
+		inSeverity: "Error"
+		inStation: "Recipe"
+		inMessage: "Shranjevanje recepta ni uspelo (ali Recipes\\Station1\\ mapa manjka?)"
+		inDetails: ""
+	)
+}
+
+public Station1RecipeSaveActive(Bool inHasActive, String inName, String inPath) step(inHasActive)
+{
+False:
+	LogEvent
+	(
+		inSeverity: "Warning"
+		inStation: "Recipe"
+		inMessage: "Ni aktivnega recepta - izberi recept ali ga ustvari z Ustvari nov"
+		inDetails: ""
+	)
+
+True:
+	StringToFile
+	(
+		inString: inPath
+		outFile: con_rcs_file
+	)
+
+	Station1RecipeWrite
+	(
+		inFile: con_rcs_file
+	)
+
+	LogEvent
+	(
+		inSeverity: "Info"
+		inStation: "Recipe"
+		inMessage: "Recept shranjen"
+		inDetails: inName
+	)
+
+	//Nacin PLC: ponovna obdelava Type/Program (CommunicationStation1TypeProgram) -> recept se ponovno nalozi in echo-a.
+	parameters write
+	{
+		inputs: CommunicationStation1LastTypeProgram
+	}
+	(
+		inCommunicationStation1LastTypeProgram: -1
+	)
+}
+
+public Station1RecipeWrite(File inFile)
+{
+	//Zapis vsebine recepta (Station 1) v XML: <Recipe><MeasureLineY/></Recipe>. Skupno za Shrani recept in Ustvari nov. Nova polja recepta dodaj sem (in v Station1RecipeApply).
+	FormatRealToString
+	(
+		inReal: Station1MeasureLineY
+		inIntegerDigitCount: 0
+		inFractionalDigitCount: 3
+		inDecimalMark: "."
+		inTrailingCharacter: "0"
+		inForceSignPrinting: False
+		inSuffix: ""
+		outString: con_a1b2c3d4_0240_4240_8240_000000000240
+	)
+
+	//:HIDDENPORT[inAttributeNames] TRUE
+	//:HIDDENPORT[inAttributeValues] TRUE
+	Xml_CreateNode
+	(
+		inName: "MeasureLineY"
+		inText: con_a1b2c3d4_0240_4240_8240_000000000240
+		inAttributeNames:
+			{
+			}
+		inAttributeValues:
+			{
+			}
+		outNode: con_a1b2c3d4_0241_4241_8241_000000000241
+	)
+
+	//:HIDDENPORT[inAttributeNames] TRUE
+	//:HIDDENPORT[inAttributeValues] TRUE
+	Xml_CreateNode
+	(
+		inName: "Recipe"
+		inText: ""
+		inAttributeNames:
+			{
+			}
+		inAttributeValues:
+			{
+			}
+		outNode: con_a1b2c3d4_0242_4242_8242_000000000242
+	)
+
+	//:HIDDENPORT[inChild2] TRUE
+	//:HIDDENPORT[inChild3] TRUE
+	//:HIDDENPORT[inChild4] TRUE
+	//:HIDDENPORT[inChild5] TRUE
+	//:HIDDENPORT[inChild6] TRUE
+	//:HIDDENPORT[inChild7] TRUE
+	//:HIDDENPORT[inChild8] TRUE
+	Xml_AddChildNodes
+	(
+		inParent: con_a1b2c3d4_0242_4242_8242_000000000242
+		inChild1: con_a1b2c3d4_0241_4241_8241_000000000241
+		inChild2: Nil
+		inChild3: Nil
+		inChild4: Nil
+		inChild5: Nil
+		inChild6: Nil
+		inChild7: Nil
+		inChild8: Nil
+		outNode: con_a1b2c3d4_0243_4243_8243_000000000243
+	)
+
+	Xml_SaveFile
+	(
+		inFile: inFile
+		inNode: con_a1b2c3d4_0243_4243_8243_000000000243
+	)
+}
+
+//:USETYPE EVENTHANDLER
+public Station1RecipeLoad()
+{
+	//"Nalozi recept": nacin Rocno -> nalozi recept, izbran v seznamu (zavrze neshranjene spremembe); nacin PLC -> ponovno nalozi recept, ki ga zahteva PLC.
+	Station1RecipeLoadBySource
+	(
+		inSource: Station1RecipeSource
+		inSelected: Station1RecipeSelected
+	)
+}
+
+public Station1RecipeLoadBySource(String inSource, String inSelected) step(inSource)
+{
+"PLC":
+	parameters write
+	{
+		inputs: CommunicationStation1LastTypeProgram
+	}
+	(
+		inCommunicationStation1LastTypeProgram: -1
+	)
+
+default:
+	Station1RecipeLoadByName
+	(
+		inName: inSelected
+	)
+}
+
+public Station1RecipeLoadByName(String inName)
+{
+	//Nalaganje recepta po imenu (T<TTT>_P<PPP>) - TestFileExists guard (catch nezanesljiv, Gotcha 12), nato Station1RecipeApply.
+	expression
+	{
+		String inName
+		String outPath = "\"Recipes/Station1/\" + inName + \".xml\""
+	}
+	(
+		inName: inName
+		outPath: con_a1b2c3d4_0246_4246_8246_000000000246
+	)
+
+	StringToFile
+	(
+		inString: con_a1b2c3d4_0246_4246_8246_000000000246
+		outFile: con_a1b2c3d4_0247_4247_8247_000000000247
+	)
+
+	TestFileExists
+	(
+		inFile: con_a1b2c3d4_0247_4247_8247_000000000247
+		outSuccess: con_a1b2c3d4_0248_4248_8248_000000000248
+	)
+
+	Station1RecipeApply
+	(
+		inExists: con_a1b2c3d4_0248_4248_8248_000000000248
+		inFile: con_a1b2c3d4_0247_4247_8247_000000000247
+	)
+}
+
+public Station1RecipeApply(Bool inExists, File inFile) step(inExists)
+{
+False:
+	//recept ne obstaja - obdrzi trenutno vrednost, aktivnega recepta ni vec (Shrani ne sme prepisati drugega recepta) + opozorilo v log
+	expression
+	{
+		File inFile
+		String outMsg = "inFile"
+	}
+	(
+		inFile: inFile
+		outMsg: con_a1b2c3d4_0258_4258_8258_000000000258
+	)
+
+	LogEvent
+	(
+		inSeverity: "Warning"
+		inStation: "Recipe"
+		inMessage: "Recept ne obstaja (ni shranjen?)"
+		inDetails: con_a1b2c3d4_0258_4258_8258_000000000258
+	)
+
+	parameters write
+	{
+		inputs: Station1RecipeActive
+	}
+	(
+		inStation1RecipeActive: ""
+	)
+
+True:
+	Xml_LoadFile
+	(
+		inFile: inFile
+		outNode: con_a1b2c3d4_0249_4249_8249_000000000249
+	)
+
+	//:HIDDENPORT[inXPath] TRUE
+	Xml_SelectSingleNodeValue_AsReal
+	(
+		inNode: con_a1b2c3d4_0249_4249_8249_000000000249
+		inXPath: "/Recipe/MeasureLineY"
+		inDefault: Station1MeasureLineY
+		outNode: Nil
+		outNodeValue: con_a1b2c3d4_024a_424a_824a_00000000024a
+	)
+
+	expression
+	{
+		File inFile
+		String outMsg = "inFile"
+	}
+	(
+		inFile: inFile
+		outMsg: con_a1b2c3d4_0257_4257_8257_000000000257
+	)
+
+	LogEvent
+	(
+		inSeverity: "Info"
+		inStation: "Recipe"
+		inMessage: "Recept nalozen"
+		inDetails: con_a1b2c3d4_0257_4257_8257_000000000257
+	)
+
+	//Aktivni recept = ime brez mape in koncnice ("Recipes/T001_P002.xml" -> "T001_P002").
+	ReplaceInString
+	(
+		inString: con_a1b2c3d4_0257_4257_8257_000000000257
+		inFind: "Recipes/Station1/"
+		inReplacement: ""
+		outString: con_rca_name1
+	)
+
+	ReplaceInString
+	(
+		inString: con_rca_name1
+		inFind: ".xml"
+		inReplacement: ""
+		outString: con_rca_name2
+	)
+
+	parameters write
+	{
+		inputs: Station1RecipeActive
+	}
+	(
+		inStation1RecipeActive: con_rca_name2
+	)
+}
+
+public Station1RecipeUpdate()
+{
+	//Klicano vsak Main cikel: (1) seznam obstojecih receptov Recipes/T???_P???.xml za ComboBox (SettingsStation1RecipeList, Input "List"); (2) prikaz aktivnega recepta; (3) ime novega recepta iz polj Type/Program; (4) v nacinu Rocno samodejni load ob spremembi izbire v seznamu.
+	FindFiles
+	(
+		inStartDirectory: "Recipes\\Station1"
+		inMask: "T???_P???.xml"
+		inSubdirs: False
+		inSortingOrder: Name
+		outFilePaths: Nil
+		outFileNames: con_rcl_files
+		outFound: Nil
+	)
+
+	ReplaceInString
+	(
+		inString: con_rcl_files
+		inFind: ".xml"
+		inReplacement: ""
+		outString: con_rcl_list
+	)
+
+	expression
+	{
+		String inActive
+		String outActiveDisplay = "(inActive == \"\") ? \"(ni naložen)\" : inActive"
+	}
+	(
+		inActive: Station1RecipeActive
+		outActiveDisplay: con_rcl_active
+	)
+
+	Station1RecipeName
+	(
+		inType: Station1RecipeNewType
+		inProgram: Station1RecipeNewProgram
+		outName: con_rcp_display
+		outFile: Nil
+	)
+
+	//Samodejni load ob spremembi izbire (edge-detect Station1RecipeSelected vs prejsnja). POZOR: Station1RecipeSelected ima HMI Output (ComboBox) -> parameters read zanj NE deluje (Gotcha 2/9), zato ga referenciramo DIREKTNO PO IMENU; prejsnjo vrednost hranimo v internem Station1RecipePrevious. V nacinu PLC izbira v seznamu ne nalaga (recept izbira PLC).
+	parameters read
+	{
+		outputs: Station1RecipePrevious
+	}
+	(
+		outStation1RecipePrevious: con_a1b2c3d4_0252_4252_8252_000000000252
+	)
+
+	expression
+	{
+		String inSelected
+		String inPrev
+		String inSource
+		Bool outChanged = "inSelected <> inPrev and inSelected <> \"\" and inSource <> \"PLC\""
+	}
+	(
+		inSelected: Station1RecipeSelected
+		inPrev: con_a1b2c3d4_0252_4252_8252_000000000252
+		inSource: Station1RecipeSource
+		outChanged: con_a1b2c3d4_0253_4253_8253_000000000253
+	)
+
+	Station1RecipeLoadOnChange
+	(
+		inChanged: con_a1b2c3d4_0253_4253_8253_000000000253
+		inName: Station1RecipeSelected
+	)
+
+	parameters write
+	{
+		inputs: Station1RecipePrevious
+	}
+	(
+		inStation1RecipePrevious: Station1RecipeSelected
+	)
+}
+
+public Station1RecipeLoadOnChange(Bool inChanged, String inName) step(inChanged)
+{
+False:
+	//brez spremembe - ne nalagaj (editi obstanejo)
+
+True:
+	Station1RecipeLoadByName
+	(
+		inName: inName
+	)
+}
+
+public Station1RecipeName(Integer inType, Integer inProgram, String outName, File outFile)
+{
+	//Ime recepta T<TTT>_P<PPP> (npr. Type 1, Program 2 -> T001_P002 -> Recipes/T001_P002.xml) - enako kot ga sestavi CommunicationStation1TypeProgram za PLC.
+	FormatIntegerToString
+	(
+		inInteger: inType
+		inDigitCount: 3
+		inTrailingCharacter: "0"
+		inForceSignPrinting: False
+		inSuffix: ""
+		inSystemBase: 10
+		outString: con_rcp_tstr
+	)
+
+	FormatIntegerToString
+	(
+		inInteger: inProgram
+		inDigitCount: 3
+		inTrailingCharacter: "0"
+		inForceSignPrinting: False
+		inSuffix: ""
+		inSystemBase: 10
+		outString: con_rcp_pstr
+	)
+
+	expression
+	{
+		String inTStr
+		String inPStr
+		String outName = "\"T\" + inTStr + \"_P\" + inPStr"
+		String outPath = "\"Recipes/Station1/T\" + inTStr + \"_P\" + inPStr + \".xml\""
+	}
+	(
+		inTStr: con_rcp_tstr
+		inPStr: con_rcp_pstr
+		outName: con_rcp_name
+		outPath: con_rcp_path
+	)
+
+	StringToFile
+	(
+		inString: con_rcp_path
+		outFile: con_rcp_file
+	)
+
+	outName = con_rcp_name
+
+	outFile = con_rcp_file
+}
+
+//:USETYPE EVENTHANDLER
+public Station1RecipeCreate()
+{
+	//"Ustvari nov": trenutne nastavitve shrani kot NOV recept T<TTT>_P<PPP> (polji Type/Program). Obstojecega ne prepise. Novi recept postane aktivni (kot C# 071A "Create new", le da je izhodisce trenutno stanje namesto Type000).
+	Station1RecipeName
+	(
+		inType: Station1RecipeNewType
+		inProgram: Station1RecipeNewProgram
+		outName: con_rcc_name
+		outFile: con_rcc_file
+	)
+
+	TestFileExists
+	(
+		inFile: con_rcc_file
+		outSuccess: con_rcc_exists
+	)
+
+	Station1RecipeCreateIfNew
+	(
+		inExists: con_rcc_exists
+		inName: con_rcc_name
+		inFile: con_rcc_file
+	)
+
+catch IO_ERROR:
+	LogEvent
+	(
+		inSeverity: "Error"
+		inStation: "Recipe"
+		inMessage: "Ustvarjanje recepta ni uspelo (ali Recipes\\Station1\\ mapa manjka?)"
+		inDetails: ""
+	)
+}
+
+public Station1RecipeCreateIfNew(Bool inExists, String inName, File inFile) step(inExists)
+{
+False:
+	Station1RecipeWrite
+	(
+		inFile: inFile
+	)
+
+	parameters write
+	{
+		inputs: Station1RecipeActive
+	}
+	(
+		inStation1RecipeActive: inName
+	)
+
+	LogEvent
+	(
+		inSeverity: "Info"
+		inStation: "Recipe"
+		inMessage: "Nov recept ustvarjen"
+		inDetails: inName
+	)
+
+	//Nacin PLC: ce PLC zahteva ravno ta recept, se takoj nalozi, Error se pobrise, sledi echo.
+	parameters write
+	{
+		inputs: CommunicationStation1LastTypeProgram
+	}
+	(
+		inCommunicationStation1LastTypeProgram: -1
+	)
+
+True:
+	LogEvent
+	(
+		inSeverity: "Warning"
+		inStation: "Recipe"
+		inMessage: "Recept ze obstaja - ni prepisan (za spremembo ga izberi in klikni Shrani recept)"
+		inDetails: inName
+	)
+}
+
+//:USETYPE EVENTHANDLER
+public Station1RecipeCopy()
+{
+	//"Kopiraj izbranega": recept, izbran v seznamu, kopira v nov recept T<TTT>_P<PPP> (polji Type/Program). Obstojecega ne prepise. Aktivni recept se ne spremeni (kot C# 071A "Copy to new").
+	expression
+	{
+		String inSelected
+		String outPath = "\"Recipes/Station1/\" + inSelected + \".xml\""
+	}
+	(
+		inSelected: Station1RecipeSelected
+		outPath: con_rcy_srcpath
+	)
+
+	StringToFile
+	(
+		inString: con_rcy_srcpath
+		outFile: con_rcy_src
+	)
+
+	TestFileExists
+	(
+		inFile: con_rcy_src
+		outSuccess: con_rcy_srcok
+	)
+
+	Station1RecipeName
+	(
+		inType: Station1RecipeNewType
+		inProgram: Station1RecipeNewProgram
+		outName: con_rcy_name
+		outFile: con_rcy_dst
+	)
+
+	TestFileExists
+	(
+		inFile: con_rcy_dst
+		outSuccess: con_rcy_dstexists
+	)
+
+	expression
+	{
+		Bool inSrcOk
+		Bool inDstExists
+		String outAction = "(not inSrcOk) ? \"NoSource\" : (inDstExists ? \"Exists\" : \"Copy\")"
+	}
+	(
+		inSrcOk: con_rcy_srcok
+		inDstExists: con_rcy_dstexists
+		outAction: con_rcy_action
+	)
+
+	Station1RecipeCopyAction
+	(
+		inAction: con_rcy_action
+		inSource: con_rcy_src
+		inTarget: con_rcy_dst
+		inName: con_rcy_name
+	)
+
+catch IO_ERROR:
+	LogEvent
+	(
+		inSeverity: "Error"
+		inStation: "Recipe"
+		inMessage: "Kopiranje recepta ni uspelo"
+		inDetails: ""
+	)
+}
+
+public Station1RecipeCopyAction(String inAction, File inSource, File inTarget, String inName) step(inAction)
+{
+"Copy":
+	Xml_LoadFile
+	(
+		inFile: inSource
+		outNode: con_rcy_node
+	)
+
+	Xml_SaveFile
+	(
+		inFile: inTarget
+		inNode: con_rcy_node
+	)
+
+	LogEvent
+	(
+		inSeverity: "Info"
+		inStation: "Recipe"
+		inMessage: "Recept kopiran"
+		inDetails: inName
+	)
+
+	parameters write
+	{
+		inputs: CommunicationStation1LastTypeProgram
+	}
+	(
+		inCommunicationStation1LastTypeProgram: -1
+	)
+
+"Exists":
+	LogEvent
+	(
+		inSeverity: "Warning"
+		inStation: "Recipe"
+		inMessage: "Recept ze obstaja - ni prepisan"
+		inDetails: inName
+	)
+
+default:
+	LogEvent
+	(
+		inSeverity: "Warning"
+		inStation: "Recipe"
+		inMessage: "Kopiranje: v seznamu ni izbran obstojec recept"
+		inDetails: ""
+	)
+}
+
+public HmiThemeColors()
+{
+	//Barvna tema HMI (Settings -> spodnja vrstica -> Tema; global HmiTheme, shranjen v AppSettings /Settings/Hmi/Theme). Vsak prehod Main izracuna barve vlog; kontrole v .avhmi jih berejo prek <Input Property="BackColor|ForeColor|AxisColor|Data1Color" Macro="HmiThemeColors" Variable="con_thm_<vloga>">.
+	//Teme: "Hidria svetla" (HMI Standard 2.0, privzeta), "Hidria temna", "Prvotna (crna)" - vsaka druga vrednost = Hidria svetla. Pixel(R,G,B,0).
+	expression
+	{
+		String inTheme
+		Integer inActive
+		Pixel outBg = "(inTheme == \"Hidria temna\") ? Pixel(14,20,28,0) : ((inTheme == \"Prvotna (črna)\") ? Pixel(0,0,0,0) : Pixel(240,240,240,0))"
+		Pixel outHead = "(inTheme == \"Hidria temna\") ? Pixel(29,83,131,0) : ((inTheme == \"Prvotna (črna)\") ? Pixel(0,0,0,0) : Pixel(29,83,131,0))"
+		Pixel outHeadText = "(inTheme == \"Hidria temna\") ? Pixel(255,255,255,0) : ((inTheme == \"Prvotna (črna)\") ? Pixel(255,255,255,0) : Pixel(255,255,255,0))"
+		Pixel outNav = "(inTheme == \"Hidria temna\") ? Pixel(22,50,79,0) : ((inTheme == \"Prvotna (črna)\") ? Pixel(21,23,27,0) : Pixel(29,83,131,0))"
+		Pixel outNavPanel = "((inTheme == \"Hidria temna\") ? Pixel(14,20,28,0) : ((inTheme == \"Prvotna (črna)\") ? Pixel(21,23,27,0) : Pixel(240,240,240,0)))"
+		Pixel outStatusText = "((inTheme == \"Hidria temna\") ? Pixel(184,199,216,0) : ((inTheme == \"Prvotna (črna)\") ? Pixel(255,255,255,0) : Pixel(51,71,94,0)))"
+		Pixel outCard = "(inTheme == \"Hidria temna\") ? Pixel(23,33,45,0) : ((inTheme == \"Prvotna (črna)\") ? Pixel(21,23,27,0) : Pixel(255,255,255,0))"
+		Pixel outCardHead = "(inTheme == \"Hidria temna\") ? Pixel(29,63,99,0) : ((inTheme == \"Prvotna (črna)\") ? Pixel(0,0,0,0) : Pixel(29,83,131,0))"
+		Pixel outCardHeadText = "(inTheme == \"Hidria temna\") ? Pixel(255,255,255,0) : ((inTheme == \"Prvotna (črna)\") ? Pixel(55,222,240,0) : Pixel(255,255,255,0))"
+		Pixel outText = "(inTheme == \"Hidria temna\") ? Pixel(228,236,245,0) : ((inTheme == \"Prvotna (črna)\") ? Pixel(255,255,255,0) : Pixel(30,42,56,0))"
+		Pixel outAccent = "(inTheme == \"Hidria temna\") ? Pixel(95,160,224,0) : ((inTheme == \"Prvotna (črna)\") ? Pixel(55,222,240,0) : Pixel(29,83,131,0))"
+		Pixel outInBg = "(inTheme == \"Hidria temna\") ? Pixel(4,62,135,0) : ((inTheme == \"Prvotna (črna)\") ? Pixel(255,255,255,0) : Pixel(4,62,135,0))"
+		Pixel outInText = "(inTheme == \"Hidria temna\") ? Pixel(255,255,255,0) : ((inTheme == \"Prvotna (črna)\") ? Pixel(0,0,0,0) : Pixel(255,255,255,0))"
+		Pixel outOutBg = "(inTheme == \"Hidria temna\") ? Pixel(34,56,79,0) : ((inTheme == \"Prvotna (črna)\") ? Pixel(255,255,255,0) : Pixel(220,238,245,0))"
+		Pixel outOutText = "(inTheme == \"Hidria temna\") ? Pixel(228,236,245,0) : ((inTheme == \"Prvotna (črna)\") ? Pixel(0,0,0,0) : Pixel(11,46,79,0))"
+		Pixel outBtn = "(inTheme == \"Hidria temna\") ? Pixel(29,83,131,0) : ((inTheme == \"Prvotna (črna)\") ? Pixel(225,225,225,0) : Pixel(29,83,131,0))"
+		Pixel outBtnText = "(inTheme == \"Hidria temna\") ? Pixel(255,255,255,0) : ((inTheme == \"Prvotna (črna)\") ? Pixel(0,0,0,0) : Pixel(255,255,255,0))"
+		Pixel outTableBg = "(inTheme == \"Hidria temna\") ? Pixel(15,24,34,0) : ((inTheme == \"Prvotna (črna)\") ? Pixel(0,0,0,0) : Pixel(255,255,255,0))"
+		Pixel outTableText = "(inTheme == \"Hidria temna\") ? Pixel(228,236,245,0) : ((inTheme == \"Prvotna (črna)\") ? Pixel(255,255,255,0) : Pixel(30,42,56,0))"
+		Pixel outGraphBg = "(inTheme == \"Hidria temna\") ? Pixel(15,24,34,0) : ((inTheme == \"Prvotna (črna)\") ? Pixel(0,0,0,0) : Pixel(255,255,255,0))"
+		Pixel outGraphAxis = "(inTheme == \"Hidria temna\") ? Pixel(184,199,216,0) : ((inTheme == \"Prvotna (črna)\") ? Pixel(255,255,255,0) : Pixel(51,71,94,0))"
+		Pixel outGraphLine = "(inTheme == \"Hidria temna\") ? Pixel(95,160,224,0) : ((inTheme == \"Prvotna (črna)\") ? Pixel(55,222,240,0) : Pixel(29,83,131,0))"
+		Pixel outOkBg = "(inTheme == \"Hidria temna\") ? Pixel(153,204,0,0) : ((inTheme == \"Prvotna (črna)\") ? Pixel(50,205,50,0) : Pixel(153,204,0,0))"
+		Pixel outOkText = "(inTheme == \"Hidria temna\") ? Pixel(30,42,56,0) : ((inTheme == \"Prvotna (črna)\") ? Pixel(0,0,0,0) : Pixel(30,42,56,0))"
+		Pixel outNokBg = "(inTheme == \"Hidria temna\") ? Pixel(255,153,153,0) : ((inTheme == \"Prvotna (črna)\") ? Pixel(178,34,34,0) : Pixel(255,153,153,0))"
+		Pixel outNokText = "(inTheme == \"Hidria temna\") ? Pixel(30,42,56,0) : ((inTheme == \"Prvotna (črna)\") ? Pixel(255,255,255,0) : Pixel(30,42,56,0))"
+		Bool outModernNav = "inTheme <> \"Prvotna (črna)\""
+		Bool outClassicNav = "inTheme == \"Prvotna (črna)\""
+		Pixel outNavLog = "(inActive == 98) ? ((inTheme == \"Hidria temna\") ? Pixel(30,52,78,0) : ((inTheme == \"Prvotna (črna)\") ? Pixel(60,64,70,0) : Pixel(214,224,236,0))) : ((inTheme == \"Hidria temna\") ? Pixel(14,20,28,0) : ((inTheme == \"Prvotna (črna)\") ? Pixel(21,23,27,0) : Pixel(240,240,240,0)))"
+		Pixel outNavSettings = "(inActive == 99) ? ((inTheme == \"Hidria temna\") ? Pixel(30,52,78,0) : ((inTheme == \"Prvotna (črna)\") ? Pixel(60,64,70,0) : Pixel(214,224,236,0))) : ((inTheme == \"Hidria temna\") ? Pixel(14,20,28,0) : ((inTheme == \"Prvotna (črna)\") ? Pixel(21,23,27,0) : Pixel(240,240,240,0)))"
+	}
+	(
+		inTheme: HmiTheme
+		inActive: HmiActiveStation
+		outBg: con_thm_bg
+		outHead: con_thm_head
+		outHeadText: con_thm_headtext
+		outNav: Nil
+		outNavPanel: con_thm_navpanel
+		outStatusText: con_thm_statustext
+		outCard: con_thm_card
+		outCardHead: con_thm_cardhead
+		outCardHeadText: con_thm_cardheadtext
+		outText: con_thm_text
+		outAccent: con_thm_accent
+		outInBg: con_thm_inbg
+		outInText: con_thm_intext
+		outOutBg: con_thm_outbg
+		outOutText: con_thm_outtext
+		outBtn: con_thm_btn
+		outBtnText: con_thm_btntext
+		outTableBg: con_thm_tablebg
+		outTableText: con_thm_tabletext
+		outGraphBg: con_thm_graphbg
+		outGraphAxis: con_thm_graphaxis
+		outGraphLine: con_thm_graphline
+		outOkBg: con_thm_okbg
+		outOkText: con_thm_oktext
+		outNokBg: con_thm_nokbg
+		outNokText: con_thm_noktext
+		outModernNav: con_thm_modernnav
+		outClassicNav: con_thm_classicnav
+		outNavLog: con_thm_navlog
+		outNavSettings: con_thm_navsettings
+	)
+}
+
+public HmiLanguageUpdate()
+{
+	//Vsak prehod Main: seznam jezikov za ComboBox SettingsLanguage (imena datotek Files/Lang/*.xml brez koncnice) in edge-detect izbranega jezika HmiLanguage. HmiLanguage ima HMI Output (ComboBox) -> beremo ga DIREKTNO PO IMENU (Gotcha 9); prejsnjo vrednost hranimo v internem HmiLanguagePrevious. Napisi se nalozijo samo ob menjavi (in ob zagonu), ne vsak prehod.
+	FindFiles
+	(
+		inStartDirectory: "Files\\Lang"
+		inMask: "*.xml"
+		inSubdirs: False
+		inSortingOrder: Name
+		outFilePaths: Nil
+		outFileNames: con_lng_files
+		outFound: Nil
+	)
+
+	ReplaceInString
+	(
+		inString: con_lng_files
+		inFind: ".xml"
+		inReplacement: ""
+		outString: con_lng_list
+	)
+
+	expression
+	{
+		String inLanguage
+		String outPath = "\"Files/Lang/\" + inLanguage + \".xml\""
+	}
+	(
+		inLanguage: HmiLanguage
+		outPath: con_lng_path
+	)
+
+	StringToFile
+	(
+		inString: con_lng_path
+		outFile: con_lng_file
+	)
+
+	TestFileExists
+	(
+		inFile: con_lng_file
+		outSuccess: con_lng_exists
+	)
+
+	parameters read
+	{
+		outputs: HmiLanguagePrevious
+	}
+	(
+		outHmiLanguagePrevious: con_lng_prev
+	)
+
+	expression
+	{
+		String inLanguage
+		String inPrev
+		Bool inExists
+		Bool outChanged = "inLanguage <> inPrev and inExists"
+	}
+	(
+		inLanguage: HmiLanguage
+		inPrev: con_lng_prev
+		inExists: con_lng_exists
+		outChanged: con_lng_changed
+	)
+
+	HmiLanguageLoadIfChanged
+	(
+		inChanged: con_lng_changed
+		inFile: con_lng_file
+	)
+
+	parameters write
+	{
+		inputs: HmiLanguagePrevious
+	}
+	(
+		inHmiLanguagePrevious: HmiLanguage
+	)
+}
+
+public HmiLanguageLoadIfChanged(Bool inChanged, File inFile) step(inChanged)
+{
+False:
+	//brez spremembe jezika - napisi ostanejo
+
+True:
+	HmiLanguageTexts
+	(
+		inFile: inFile
+	)
+}
+
+public Station1LanguageTexts(XmlNode inRoot)
+{
+	//Napisi kontrol postaje 1 iz jezikovne datoteke (klic iz HmiLanguageTexts). Generator AVG to funkcijo klonira za vsako postajo.
+	Xml_SelectSingleNodeValue_AsString
+	(
+		inNode: inRoot
+		inXPath: "/Language/Station1TabPage1"
+		inDefault: "Graf"
+		outNode: Nil
+		outNodeValue: con_lng_Station1TabPage1
+	)
+
+	Xml_SelectSingleNodeValue_AsString
+	(
+		inNode: inRoot
+		inXPath: "/Language/Station1TabPage2"
+		inDefault: "Tabela"
+		outNode: Nil
+		outNodeValue: con_lng_Station1TabPage2
+	)
+
+	Xml_SelectMultipleNodeValues_AsStrings
+	(
+		inNode: inRoot
+		inXPath: "/Language/Station1ResultsLogView/Col"
+		outNodes: Nil
+		outNodeValues: con_lng_Station1ResultsLogView
+	)
+
+	Xml_SelectSingleNodeValue_AsString
+	(
+		inNode: inRoot
+		inXPath: "/Language/Station1ToggleTableButton"
+		inDefault: "Skrij/pokaži tabelo"
+		outNode: Nil
+		outNodeValue: con_lng_Station1ToggleTableButton
+	)
+
+	Xml_SelectSingleNodeValue_AsString
+	(
+		inNode: inRoot
+		inXPath: "/Language/Station1ClearButton"
+		inDefault: "Počisti"
+		outNode: Nil
+		outNodeValue: con_lng_Station1ClearButton
+	)
+
+	Xml_SelectSingleNodeValue_AsString
+	(
+		inNode: inRoot
+		inXPath: "/Language/Station1ExportButton"
+		inDefault: "Izvoz podatkov"
+		outNode: Nil
+		outNodeValue: con_lng_Station1ExportButton
+	)
+
+	Xml_SelectSingleNodeValue_AsString
+	(
+		inNode: inRoot
+		inXPath: "/Language/Station1AngleFoundText"
+		inDefault: "Rezultat:"
+		outNode: Nil
+		outNodeValue: con_lng_Station1AngleFoundText
+	)
+
+	Xml_SelectSingleNodeValue_AsString
+	(
+		inNode: inRoot
+		inXPath: "/Language/Station1CycleTimeText"
+		inDefault: "Čas cikla:"
+		outNode: Nil
+		outNodeValue: con_lng_Station1CycleTimeText
+	)
+
+	Xml_SelectSingleNodeValue_AsString
+	(
+		inNode: inRoot
+		inXPath: "/Language/Station1ProdTitle"
+		inDefault: "Proizvodnja"
+		outNode: Nil
+		outNodeValue: con_lng_Station1ProdTitle
+	)
+
+	Xml_SelectSingleNodeValue_AsString
+	(
+		inNode: inRoot
+		inXPath: "/Language/Station1OkCell"
+		inDefault: "OK"
+		outNode: Nil
+		outNodeValue: con_lng_Station1OkCell
+	)
+
+	Xml_SelectSingleNodeValue_AsString
+	(
+		inNode: inRoot
+		inXPath: "/Language/Station1NokCell"
+		inDefault: "NOK"
+		outNode: Nil
+		outNodeValue: con_lng_Station1NokCell
+	)
+
+	Xml_SelectSingleNodeValue_AsString
+	(
+		inNode: inRoot
+		inXPath: "/Language/Station1StartStopButton"
+		inDefault: "Start / Stop"
+		outNode: Nil
+		outNodeValue: con_lng_Station1StartStopButton
+	)
+
+	Xml_SelectSingleNodeValue_AsString
+	(
+		inNode: inRoot
+		inXPath: "/Language/Station1ResetCountersButton"
+		inDefault: "Ponastavi"
+		outNode: Nil
+		outNodeValue: con_lng_Station1ResetCountersButton
+	)
+
+	Xml_SelectSingleNodeValue_AsString
+	(
+		inNode: inRoot
+		inXPath: "/Language/TriggerButtonStation1"
+		inDefault: "Proži"
+		outNode: Nil
+		outNodeValue: con_lng_TriggerButtonStation1
+	)
+
+	Xml_SelectSingleNodeValue_AsString
+	(
+		inNode: inRoot
+		inXPath: "/Language/SettingsStation1ReadDBLabel"
+		inDefault: "Postaja 1 READ DB (PLC →):"
+		outNode: Nil
+		outNodeValue: con_lng_SettingsStation1ReadDBLabel
+	)
+
+	Xml_SelectSingleNodeValue_AsString
+	(
+		inNode: inRoot
+		inXPath: "/Language/SettingsStation1WriteDBLabel"
+		inDefault: "Postaja 1 WRITE DB (→ PLC):"
+		outNode: Nil
+		outNodeValue: con_lng_SettingsStation1WriteDBLabel
+	)
+
+	Xml_SelectSingleNodeValue_AsString
+	(
+		inNode: inRoot
+		inXPath: "/Language/SettingsStation1DiagSignalsHeader"
+		inDefault: "  Signali v živo — Postaja 1 (vrednosti, ki jih strojni vid bere iz PLC oz. piše v PLC)"
+		outNode: Nil
+		outNodeValue: con_lng_SettingsStation1DiagSignalsHeader
+	)
+
+	Xml_SelectMultipleNodeValues_AsStrings
+	(
+		inNode: inRoot
+		inXPath: "/Language/SettingsStation1DiagSignalsView/Col"
+		outNodes: Nil
+		outNodeValues: con_lng_SettingsStation1DiagSignalsView
+	)
+
+	Xml_SelectSingleNodeValue_AsString
+	(
+		inNode: inRoot
+		inXPath: "/Language/SettingsImagesStation1Header"
+		inDefault: "  Postaja 1 - mape slik"
+		outNode: Nil
+		outNodeValue: con_lng_SettingsImagesStation1Header
+	)
+
+	Xml_SelectSingleNodeValue_AsString
+	(
+		inNode: inRoot
+		inXPath: "/Language/SettingsStation1SavedImagesFolderOKLabel"
+		inDefault: "Mapa OK slik:"
+		outNode: Nil
+		outNodeValue: con_lng_SettingsStation1SavedImagesFolderOKLabel
+	)
+
+	Xml_SelectSingleNodeValue_AsString
+	(
+		inNode: inRoot
+		inXPath: "/Language/SettingsStation1SavedImagesFolderNOKLabel"
+		inDefault: "Mapa NOK slik:"
+		outNode: Nil
+		outNodeValue: con_lng_SettingsStation1SavedImagesFolderNOKLabel
+	)
+
+	Xml_SelectSingleNodeValue_AsString
+	(
+		inNode: inRoot
+		inXPath: "/Language/SettingsTabPageStation1"
+		inDefault: "Postaja 1"
+		outNode: Nil
+		outNodeValue: con_lng_SettingsTabPageStation1
+	)
+
+	Xml_SelectSingleNodeValue_AsString
+	(
+		inNode: inRoot
+		inXPath: "/Language/SettingsStation1AcquisitionHeader"
+		inDefault: "  Zajem slike"
+		outNode: Nil
+		outNodeValue: con_lng_SettingsStation1AcquisitionHeader
+	)
+
+	Xml_SelectSingleNodeValue_AsString
+	(
+		inNode: inRoot
+		inXPath: "/Language/SettingsStation1ImageFolderLabel"
+		inDefault: "Mapa izvornih slik:"
+		outNode: Nil
+		outNodeValue: con_lng_SettingsStation1ImageFolderLabel
+	)
+
+	Xml_SelectSingleNodeValue_AsString
+	(
+		inNode: inRoot
+		inXPath: "/Language/SettingsStation1AcquisitionModeLabel"
+		inDefault: "Način zajema:"
+		outNode: Nil
+		outNodeValue: con_lng_SettingsStation1AcquisitionModeLabel
+	)
+
+	Xml_SelectSingleNodeValue_AsString
+	(
+		inNode: inRoot
+		inXPath: "/Language/SettingsStation1CameraAddressLabel"
+		inDefault: "IP naslov GigE kamere:"
+		outNode: Nil
+		outNodeValue: con_lng_SettingsStation1CameraAddressLabel
+	)
+
+	Xml_SelectSingleNodeValue_AsString
+	(
+		inNode: inRoot
+		inXPath: "/Language/SettingsStation1MeasureHeader"
+		inDefault: "  Rezultati in graf"
+		outNode: Nil
+		outNodeValue: con_lng_SettingsStation1MeasureHeader
+	)
+
+	Xml_SelectSingleNodeValue_AsString
+	(
+		inNode: inRoot
+		inXPath: "/Language/SettingsStation1Result1Label"
+		inDefault: "1 – Razdalja [mm]"
+		outNode: Nil
+		outNodeValue: con_lng_SettingsStation1Result1Label
+	)
+
+	Xml_SelectSingleNodeValue_AsString
+	(
+		inNode: inRoot
+		inXPath: "/Language/SettingsStation1ResultUpperCaption"
+		inDefault: "Zgornja meja"
+		outNode: Nil
+		outNodeValue: con_lng_SettingsStation1ResultUpperCaption
+	)
+
+	Xml_SelectSingleNodeValue_AsString
+	(
+		inNode: inRoot
+		inXPath: "/Language/SettingsStation1ResultDecimalsCaption"
+		inDefault: "Decimalke"
+		outNode: Nil
+		outNodeValue: con_lng_SettingsStation1ResultDecimalsCaption
+	)
+
+	Xml_SelectSingleNodeValue_AsString
+	(
+		inNode: inRoot
+		inXPath: "/Language/SettingsStation1ResultYMinCaption"
+		inDefault: "Graf Y min"
+		outNode: Nil
+		outNodeValue: con_lng_SettingsStation1ResultYMinCaption
+	)
+
+	Xml_SelectSingleNodeValue_AsString
+	(
+		inNode: inRoot
+		inXPath: "/Language/SettingsStation1ResultYMaxCaption"
+		inDefault: "Graf Y max"
+		outNode: Nil
+		outNodeValue: con_lng_SettingsStation1ResultYMaxCaption
+	)
+
+	Xml_SelectSingleNodeValue_AsString
+	(
+		inNode: inRoot
+		inXPath: "/Language/Station1GraphSelectLabel"
+		inDefault: "Rezultat v grafu:"
+		outNode: Nil
+		outNodeValue: con_lng_Station1GraphSelectLabel
+	)
+
+	Xml_SelectSingleNodeValue_AsString
+	(
+		inNode: inRoot
+		inXPath: "/Language/SettingsStation1ResultLowerCaption"
+		inDefault: "Spodnja meja"
+		outNode: Nil
+		outNodeValue: con_lng_SettingsStation1ResultLowerCaption
+	)
+
+	Xml_SelectSingleNodeValue_AsString
+	(
+		inNode: inRoot
+		inXPath: "/Language/SettingsStation1Result2Label"
+		inDefault: "2 – Kot [°]"
+		outNode: Nil
+		outNodeValue: con_lng_SettingsStation1Result2Label
+	)
+
+	Xml_SelectSingleNodeValue_AsString
+	(
+		inNode: inRoot
+		inXPath: "/Language/SettingsStation1GraphPointCountLabel"
+		inDefault: "Točk v grafu:"
+		outNode: Nil
+		outNodeValue: con_lng_SettingsStation1GraphPointCountLabel
+	)
+
+	Xml_SelectSingleNodeValue_AsString
+	(
+		inNode: inRoot
+		inXPath: "/Language/SettingsStation1RecipeHeader"
+		inDefault: "  Recept"
+		outNode: Nil
+		outNodeValue: con_lng_SettingsStation1RecipeHeader
+	)
+
+	Xml_SelectSingleNodeValue_AsString
+	(
+		inNode: inRoot
+		inXPath: "/Language/SettingsStation1RecipeSourceLabel"
+		inDefault: "Vir recepta:"
+		outNode: Nil
+		outNodeValue: con_lng_SettingsStation1RecipeSourceLabel
+	)
+
+	Xml_SelectSingleNodeValue_AsString
+	(
+		inNode: inRoot
+		inXPath: "/Language/SettingsStation1PlcRecipeLabel"
+		inDefault: "Recept iz PLC:"
+		outNode: Nil
+		outNodeValue: con_lng_SettingsStation1PlcRecipeLabel
+	)
+
+	Xml_SelectSingleNodeValue_AsString
+	(
+		inNode: inRoot
+		inXPath: "/Language/SettingsStation1RecipeLabel"
+		inDefault: "Recept:"
+		outNode: Nil
+		outNodeValue: con_lng_SettingsStation1RecipeLabel
+	)
+
+	Xml_SelectSingleNodeValue_AsString
+	(
+		inNode: inRoot
+		inXPath: "/Language/SettingsStation1MeasureLineYLabel"
+		inDefault: "Merilna črta Y (druga komp.):"
+		outNode: Nil
+		outNodeValue: con_lng_SettingsStation1MeasureLineYLabel
+	)
+
+	Xml_SelectSingleNodeValue_AsString
+	(
+		inNode: inRoot
+		inXPath: "/Language/SettingsStation1SaveRecipeButton"
+		inDefault: "Shrani recept"
+		outNode: Nil
+		outNodeValue: con_lng_SettingsStation1SaveRecipeButton
+	)
+
+	Xml_SelectSingleNodeValue_AsString
+	(
+		inNode: inRoot
+		inXPath: "/Language/SettingsStation1LoadRecipeButton"
+		inDefault: "Naloži recept"
+		outNode: Nil
+		outNodeValue: con_lng_SettingsStation1LoadRecipeButton
+	)
+
+	Xml_SelectSingleNodeValue_AsString
+	(
+		inNode: inRoot
+		inXPath: "/Language/SettingsStation1RecipeActiveLabel"
+		inDefault: "Aktivni recept:"
+		outNode: Nil
+		outNodeValue: con_lng_SettingsStation1RecipeActiveLabel
+	)
+
+	Xml_SelectSingleNodeValue_AsString
+	(
+		inNode: inRoot
+		inXPath: "/Language/SettingsStation1RecipeNewLabel"
+		inDefault: "Nov recept Type / Program:"
+		outNode: Nil
+		outNodeValue: con_lng_SettingsStation1RecipeNewLabel
+	)
+
+	Xml_SelectSingleNodeValue_AsString
+	(
+		inNode: inRoot
+		inXPath: "/Language/SettingsStation1CreateRecipeButton"
+		inDefault: "Ustvari nov"
+		outNode: Nil
+		outNodeValue: con_lng_SettingsStation1CreateRecipeButton
+	)
+
+	Xml_SelectSingleNodeValue_AsString
+	(
+		inNode: inRoot
+		inXPath: "/Language/SettingsStation1CopyRecipeButton"
+		inDefault: "Kopiraj izbrani"
+		outNode: Nil
+		outNodeValue: con_lng_SettingsStation1CopyRecipeButton
+	)
+
+	Xml_SelectSingleNodeValue_AsString
+	(
+		inNode: inRoot
+		inXPath: "/Language/NavStation1"
+		inDefault: "Postaja 1"
+		outNode: Nil
+		outNodeValue: con_lng_NavStation1
+	)
+
+	Xml_SelectSingleNodeValue_AsString
+	(
+		inNode: inRoot
+		inXPath: "/Language/NavStation1Classic"
+		inDefault: "Postaja 1"
+		outNode: Nil
+		outNodeValue: con_lng_NavStation1Classic
+	)
+
+	//Seznam rezultatov za izbiro grafa na strani postaje (napisi vrstic rezultatov); ob nalaganju jezika se izbere rezultat 1.
+	expression
+	{
+		String inLabel1
+		String inLabel2
+		StringArray outGraphList = "{inLabel1, inLabel2}"
+		Integer outGraphSel = "0"
+	}
+	(
+		inLabel1: con_lng_SettingsStation1Result1Label
+		inLabel2: con_lng_SettingsStation1Result2Label
+		outGraphList: con_lng_Station1GraphSelect
+		outGraphSel: con_lng_Station1GraphSelectIndex
+	)
+}
+
+public HmiLanguageTexts(File inFile)
+{
+	//Napisi HMI iz jezikovne datoteke (Files/Lang/<Jezik>.xml, element = ime kontrole). Kontrole v .avhmi berejo izhode prek <Input Property="Text|ColumnNames" Macro="HmiLanguageTexts" Variable="con_lng_<ImeKontrole>">. inDefault = slovenski napis iz .avhmi (ce kljuca v datoteki ni). Nov napis: dodaj kljuc tu, v obe datoteki v Files/Lang in vezavo v .avhmi.
+	Xml_LoadFile
+	(
+		inFile: inFile
+		outNode: con_lng_root
+	)
+
+	Xml_SelectSingleNodeValue_AsString
+	(
+		inNode: con_lng_root
+		inXPath: "/Language/ProjectName"
+		inDefault: "Project Template"
+		outNode: Nil
+		outNodeValue: con_lng_ProjectName
+	)
+
+	Xml_SelectMultipleNodeValues_AsStrings
+	(
+		inNode: con_lng_root
+		inXPath: "/Language/ErrorLogView/Col"
+		outNodes: Nil
+		outNodeValues: con_lng_ErrorLogView
+	)
+
+	Xml_SelectSingleNodeValue_AsString
+	(
+		inNode: con_lng_root
+		inXPath: "/Language/ClearErrorLogButton"
+		inDefault: "Počisti"
+		outNode: Nil
+		outNodeValue: con_lng_ClearErrorLogButton
+	)
+
+	Xml_SelectSingleNodeValue_AsString
+	(
+		inNode: con_lng_root
+		inXPath: "/Language/ExportErrorLogButton"
+		inDefault: "Izvoz podatkov"
+		outNode: Nil
+		outNodeValue: con_lng_ExportErrorLogButton
+	)
+
+	Xml_SelectSingleNodeValue_AsString
+	(
+		inNode: con_lng_root
+		inXPath: "/Language/SettingsTabPageCommunication"
+		inDefault: "Komunikacija"
+		outNode: Nil
+		outNodeValue: con_lng_SettingsTabPageCommunication
+	)
+
+	Xml_SelectSingleNodeValue_AsString
+	(
+		inNode: con_lng_root
+		inXPath: "/Language/SettingsCommConnectionHeader"
+		inDefault: "  Povezava s PLC"
+		outNode: Nil
+		outNodeValue: con_lng_SettingsCommConnectionHeader
+	)
+
+	Xml_SelectSingleNodeValue_AsString
+	(
+		inNode: con_lng_root
+		inXPath: "/Language/SettingsPLCIpAddressLabel"
+		inDefault: "IP naslov PLC:"
+		outNode: Nil
+		outNodeValue: con_lng_SettingsPLCIpAddressLabel
+	)
+
+	Xml_SelectSingleNodeValue_AsString
+	(
+		inNode: con_lng_root
+		inXPath: "/Language/SettingsPLCRackLabel"
+		inDefault: "Rack:"
+		outNode: Nil
+		outNodeValue: con_lng_SettingsPLCRackLabel
+	)
+
+	Xml_SelectSingleNodeValue_AsString
+	(
+		inNode: con_lng_root
+		inXPath: "/Language/SettingsPLCSlotLabel"
+		inDefault: "Slot:"
+		outNode: Nil
+		outNodeValue: con_lng_SettingsPLCSlotLabel
+	)
+
+	Xml_SelectSingleNodeValue_AsString
+	(
+		inNode: con_lng_root
+		inXPath: "/Language/SettingsCommDBHeader"
+		inDefault: "  Podatkovni bloki (Hidria: heartbeat 201, postaja k = WRITE 200+2k / READ 201+2k)"
+		outNode: Nil
+		outNodeValue: con_lng_SettingsCommDBHeader
+	)
+
+	Xml_SelectSingleNodeValue_AsString
+	(
+		inNode: con_lng_root
+		inXPath: "/Language/SettingsPLCHeartbeatDBLabel"
+		inDefault: "Heartbeat DB:"
+		outNode: Nil
+		outNodeValue: con_lng_SettingsPLCHeartbeatDBLabel
+	)
+
+	Xml_SelectSingleNodeValue_AsString
+	(
+		inNode: con_lng_root
+		inXPath: "/Language/SettingsCommWatchdogHeader"
+		inDefault: "  Nadzor povezave"
+		outNode: Nil
+		outNodeValue: con_lng_SettingsCommWatchdogHeader
+	)
+
+	Xml_SelectSingleNodeValue_AsString
+	(
+		inNode: con_lng_root
+		inXPath: "/Language/SettingsPLCStaleThresholdLabel"
+		inDefault: "Prag zastoja povezave (s):"
+		outNode: Nil
+		outNodeValue: con_lng_SettingsPLCStaleThresholdLabel
+	)
+
+	Xml_SelectSingleNodeValue_AsString
+	(
+		inNode: con_lng_root
+		inXPath: "/Language/SettingsTabPageDiagnostics"
+		inDefault: "Diagnostika"
+		outNode: Nil
+		outNodeValue: con_lng_SettingsTabPageDiagnostics
+	)
+
+	Xml_SelectSingleNodeValue_AsString
+	(
+		inNode: con_lng_root
+		inXPath: "/Language/SettingsPLCDiagnosticsHeader"
+		inDefault: "  Stanje povezave"
+		outNode: Nil
+		outNodeValue: con_lng_SettingsPLCDiagnosticsHeader
+	)
+
+	Xml_SelectSingleNodeValue_AsString
+	(
+		inNode: con_lng_root
+		inXPath: "/Language/SettingsPLCStatusLabel"
+		inDefault: "Stanje:"
+		outNode: Nil
+		outNodeValue: con_lng_SettingsPLCStatusLabel
+	)
+
+	Xml_SelectSingleNodeValue_AsString
+	(
+		inNode: con_lng_root
+		inXPath: "/Language/SettingsPLCLastOkLabel"
+		inDefault: "Zadnja uspešna izmenjava (s):"
+		outNode: Nil
+		outNodeValue: con_lng_SettingsPLCLastOkLabel
+	)
+
+	Xml_SelectSingleNodeValue_AsString
+	(
+		inNode: con_lng_root
+		inXPath: "/Language/SettingsTabPageImages"
+		inDefault: "Shranjevanje slik"
+		outNode: Nil
+		outNodeValue: con_lng_SettingsTabPageImages
+	)
+
+	Xml_SelectSingleNodeValue_AsString
+	(
+		inNode: con_lng_root
+		inXPath: "/Language/SettingsImagesRulesHeader"
+		inDefault: "  Pravila shranjevanja"
+		outNode: Nil
+		outNodeValue: con_lng_SettingsImagesRulesHeader
+	)
+
+	Xml_SelectSingleNodeValue_AsString
+	(
+		inNode: con_lng_root
+		inXPath: "/Language/SettingsSavedImagesSaveModeLabel"
+		inDefault: "Shranjuj slike:"
+		outNode: Nil
+		outNodeValue: con_lng_SettingsSavedImagesSaveModeLabel
+	)
+
+	Xml_SelectSingleNodeValue_AsString
+	(
+		inNode: con_lng_root
+		inXPath: "/Language/SettingsSavedImageNamingModeLabel"
+		inDefault: "Poimenovanje slik:"
+		outNode: Nil
+		outNodeValue: con_lng_SettingsSavedImageNamingModeLabel
+	)
+
+	Xml_SelectSingleNodeValue_AsString
+	(
+		inNode: con_lng_root
+		inXPath: "/Language/SettingsSavedImagesMaxCountOKLabel"
+		inDefault: "Max OK slik (0 = brez omejitve):"
+		outNode: Nil
+		outNodeValue: con_lng_SettingsSavedImagesMaxCountOKLabel
+	)
+
+	Xml_SelectSingleNodeValue_AsString
+	(
+		inNode: con_lng_root
+		inXPath: "/Language/SettingsSavedImagesMaxCountNOKLabel"
+		inDefault: "Max NOK slik (0 = brez omejitve):"
+		outNode: Nil
+		outNodeValue: con_lng_SettingsSavedImagesMaxCountNOKLabel
+	)
+
+	Xml_SelectSingleNodeValue_AsString
+	(
+		inNode: con_lng_root
+		inXPath: "/Language/SettingsSavedImagesMaxAgeDaysLabel"
+		inDefault: "Max starost slik (dni, 0 = brez):"
+		outNode: Nil
+		outNodeValue: con_lng_SettingsSavedImagesMaxAgeDaysLabel
+	)
+
+	Xml_SelectSingleNodeValue_AsString
+	(
+		inNode: con_lng_root
+		inXPath: "/Language/SettingsPersistenceLabel"
+		inDefault: "Vse nastavitve (vsi zavihki) se shranijo skupaj v Files\\AppSettings.xml in se samodejno naložijo ob zagonu. Po spremembi klikni Shrani nastavitve - potrditev je na strani Log."
+		outNode: Nil
+		outNodeValue: con_lng_SettingsPersistenceLabel
+	)
+
+	Xml_SelectSingleNodeValue_AsString
+	(
+		inNode: con_lng_root
+		inXPath: "/Language/SettingsThemeLabel"
+		inDefault: "Tema:"
+		outNode: Nil
+		outNodeValue: con_lng_SettingsThemeLabel
+	)
+
+	Xml_SelectSingleNodeValue_AsString
+	(
+		inNode: con_lng_root
+		inXPath: "/Language/SaveSettingsButton"
+		inDefault: "Shrani nastavitve"
+		outNode: Nil
+		outNodeValue: con_lng_SaveSettingsButton
+	)
+
+	Xml_SelectSingleNodeValue_AsString
+	(
+		inNode: con_lng_root
+		inXPath: "/Language/NavLog"
+		inDefault: "Dnevnik"
+		outNode: Nil
+		outNodeValue: con_lng_NavLog
+	)
+
+	Xml_SelectSingleNodeValue_AsString
+	(
+		inNode: con_lng_root
+		inXPath: "/Language/NavLogClassic"
+		inDefault: "Dnevnik"
+		outNode: Nil
+		outNodeValue: con_lng_NavLogClassic
+	)
+
+	Xml_SelectSingleNodeValue_AsString
+	(
+		inNode: con_lng_root
+		inXPath: "/Language/NavSettings"
+		inDefault: "Nastavitve"
+		outNode: Nil
+		outNodeValue: con_lng_NavSettings
+	)
+
+	Xml_SelectSingleNodeValue_AsString
+	(
+		inNode: con_lng_root
+		inXPath: "/Language/NavSettingsClassic"
+		inDefault: "Nastavitve"
+		outNode: Nil
+		outNodeValue: con_lng_NavSettingsClassic
+	)
+
+	Xml_SelectSingleNodeValue_AsString
+	(
+		inNode: con_lng_root
+		inXPath: "/Language/SettingsLanguageLabel"
+		inDefault: "Jezik:"
+		outNode: Nil
+		outNodeValue: con_lng_SettingsLanguageLabel
+	)
+
+	//Napisi postaje 1 (generator AVG doda klic za vsako postajo).
+	Station1LanguageTexts
+	(
+		inRoot: con_lng_root
+	)
+}
+
+public Station1SettingsSave(XmlNode outNode)
+{
+	//Skupina /Settings/Station1/ v AppSettings.xml (klic iz SettingsSaveAll). Generator AVG to funkcijo klonira za vsako postajo.
+	IntegerToString
+	(
+		inInteger: CommunicationStation1ReadDB
+		outString: con_sv1_s_ReadDB
+	)
+
+	//:HIDDENPORT[inAttributeNames] TRUE
+	//:HIDDENPORT[inAttributeValues] TRUE
+	Xml_CreateNode
+	(
+		inName: "ReadDB"
+		inText: con_sv1_s_ReadDB
+		inAttributeNames:
+			{
+			}
+		inAttributeValues:
+			{
+			}
+		outNode: con_sv1_n_ReadDB
+	)
+
+	IntegerToString
+	(
+		inInteger: CommunicationStation1WriteDB
+		outString: con_sv1_s_WriteDB
+	)
+
+	//:HIDDENPORT[inAttributeNames] TRUE
+	//:HIDDENPORT[inAttributeValues] TRUE
+	Xml_CreateNode
+	(
+		inName: "WriteDB"
+		inText: con_sv1_s_WriteDB
+		inAttributeNames:
+			{
+			}
+		inAttributeValues:
+			{
+			}
+		outNode: con_sv1_n_WriteDB
+	)
+
+	expression
+	{
+		Directory inDir
+		String outText = "inDir"
+	}
+	(
+		inDir: Station1ImageFolder
+		outText: con_sv1_s_ImageFolder
+	)
+
+	//:HIDDENPORT[inAttributeNames] TRUE
+	//:HIDDENPORT[inAttributeValues] TRUE
+	Xml_CreateNode
+	(
+		inName: "ImageFolder"
+		inText: con_sv1_s_ImageFolder
+		inAttributeNames:
+			{
+			}
+		inAttributeValues:
+			{
+			}
+		outNode: con_sv1_n_ImageFolder
+	)
+
+	//:HIDDENPORT[inAttributeNames] TRUE
+	//:HIDDENPORT[inAttributeValues] TRUE
+	Xml_CreateNode
+	(
+		inName: "AcquisitionMode"
+		inText: Station1AcquisitionMode
+		inAttributeNames:
+			{
+			}
+		inAttributeValues:
+			{
+			}
+		outNode: con_sv1_n_AcquisitionMode
+	)
+
+	expression
+	{
+		GevAddress inAddr
+		String outText = "inAddr"
+	}
+	(
+		inAddr: Station1CameraAddress
+		outText: con_sv1_s_CameraAddress
+	)
+
+	//:HIDDENPORT[inAttributeNames] TRUE
+	//:HIDDENPORT[inAttributeValues] TRUE
+	Xml_CreateNode
+	(
+		inName: "CameraAddress"
+		inText: con_sv1_s_CameraAddress
+		inAttributeNames:
+			{
+			}
+		inAttributeValues:
+			{
+			}
+		outNode: con_sv1_n_CameraAddress
+	)
+
+	FormatRealToString
+	(
+		inReal: Station1Result1Lower
+		inIntegerDigitCount: 0
+		inFractionalDigitCount: 6
+		inDecimalMark: "."
+		inTrailingCharacter: "0"
+		inForceSignPrinting: False
+		inSuffix: ""
+		outString: con_sv1_s_Result1Lower
+	)
+
+	//:HIDDENPORT[inAttributeNames] TRUE
+	//:HIDDENPORT[inAttributeValues] TRUE
+	Xml_CreateNode
+	(
+		inName: "Result1Lower"
+		inText: con_sv1_s_Result1Lower
+		inAttributeNames:
+			{
+			}
+		inAttributeValues:
+			{
+			}
+		outNode: con_sv1_n_Result1Lower
+	)
+
+	FormatRealToString
+	(
+		inReal: Station1Result1Upper
+		inIntegerDigitCount: 0
+		inFractionalDigitCount: 6
+		inDecimalMark: "."
+		inTrailingCharacter: "0"
+		inForceSignPrinting: False
+		inSuffix: ""
+		outString: con_sv1_s_Result1Upper
+	)
+
+	//:HIDDENPORT[inAttributeNames] TRUE
+	//:HIDDENPORT[inAttributeValues] TRUE
+	Xml_CreateNode
+	(
+		inName: "Result1Upper"
+		inText: con_sv1_s_Result1Upper
+		inAttributeNames:
+			{
+			}
+		inAttributeValues:
+			{
+			}
+		outNode: con_sv1_n_Result1Upper
+	)
+
+	IntegerToString
+	(
+		inInteger: Station1Result1Decimals
+		outString: con_sv1_s_Result1Decimals
+	)
+
+	//:HIDDENPORT[inAttributeNames] TRUE
+	//:HIDDENPORT[inAttributeValues] TRUE
+	Xml_CreateNode
+	(
+		inName: "Result1Decimals"
+		inText: con_sv1_s_Result1Decimals
+		inAttributeNames:
+			{
+			}
+		inAttributeValues:
+			{
+			}
+		outNode: con_sv1_n_Result1Decimals
+	)
+
+	FormatRealToString
+	(
+		inReal: Station1Result1YMin
+		inIntegerDigitCount: 0
+		inFractionalDigitCount: 6
+		inDecimalMark: "."
+		inTrailingCharacter: "0"
+		inForceSignPrinting: False
+		inSuffix: ""
+		outString: con_sv1_s_Result1YMin
+	)
+
+	//:HIDDENPORT[inAttributeNames] TRUE
+	//:HIDDENPORT[inAttributeValues] TRUE
+	Xml_CreateNode
+	(
+		inName: "Result1YMin"
+		inText: con_sv1_s_Result1YMin
+		inAttributeNames:
+			{
+			}
+		inAttributeValues:
+			{
+			}
+		outNode: con_sv1_n_Result1YMin
+	)
+
+	FormatRealToString
+	(
+		inReal: Station1Result1YMax
+		inIntegerDigitCount: 0
+		inFractionalDigitCount: 6
+		inDecimalMark: "."
+		inTrailingCharacter: "0"
+		inForceSignPrinting: False
+		inSuffix: ""
+		outString: con_sv1_s_Result1YMax
+	)
+
+	//:HIDDENPORT[inAttributeNames] TRUE
+	//:HIDDENPORT[inAttributeValues] TRUE
+	Xml_CreateNode
+	(
+		inName: "Result1YMax"
+		inText: con_sv1_s_Result1YMax
+		inAttributeNames:
+			{
+			}
+		inAttributeValues:
+			{
+			}
+		outNode: con_sv1_n_Result1YMax
+	)
+
+	FormatRealToString
+	(
+		inReal: Station1Result2Lower
+		inIntegerDigitCount: 0
+		inFractionalDigitCount: 6
+		inDecimalMark: "."
+		inTrailingCharacter: "0"
+		inForceSignPrinting: False
+		inSuffix: ""
+		outString: con_sv1_s_Result2Lower
+	)
+
+	//:HIDDENPORT[inAttributeNames] TRUE
+	//:HIDDENPORT[inAttributeValues] TRUE
+	Xml_CreateNode
+	(
+		inName: "Result2Lower"
+		inText: con_sv1_s_Result2Lower
+		inAttributeNames:
+			{
+			}
+		inAttributeValues:
+			{
+			}
+		outNode: con_sv1_n_Result2Lower
+	)
+
+	FormatRealToString
+	(
+		inReal: Station1Result2Upper
+		inIntegerDigitCount: 0
+		inFractionalDigitCount: 6
+		inDecimalMark: "."
+		inTrailingCharacter: "0"
+		inForceSignPrinting: False
+		inSuffix: ""
+		outString: con_sv1_s_Result2Upper
+	)
+
+	//:HIDDENPORT[inAttributeNames] TRUE
+	//:HIDDENPORT[inAttributeValues] TRUE
+	Xml_CreateNode
+	(
+		inName: "Result2Upper"
+		inText: con_sv1_s_Result2Upper
+		inAttributeNames:
+			{
+			}
+		inAttributeValues:
+			{
+			}
+		outNode: con_sv1_n_Result2Upper
+	)
+
+	IntegerToString
+	(
+		inInteger: Station1Result2Decimals
+		outString: con_sv1_s_Result2Decimals
+	)
+
+	//:HIDDENPORT[inAttributeNames] TRUE
+	//:HIDDENPORT[inAttributeValues] TRUE
+	Xml_CreateNode
+	(
+		inName: "Result2Decimals"
+		inText: con_sv1_s_Result2Decimals
+		inAttributeNames:
+			{
+			}
+		inAttributeValues:
+			{
+			}
+		outNode: con_sv1_n_Result2Decimals
+	)
+
+	FormatRealToString
+	(
+		inReal: Station1Result2YMin
+		inIntegerDigitCount: 0
+		inFractionalDigitCount: 6
+		inDecimalMark: "."
+		inTrailingCharacter: "0"
+		inForceSignPrinting: False
+		inSuffix: ""
+		outString: con_sv1_s_Result2YMin
+	)
+
+	//:HIDDENPORT[inAttributeNames] TRUE
+	//:HIDDENPORT[inAttributeValues] TRUE
+	Xml_CreateNode
+	(
+		inName: "Result2YMin"
+		inText: con_sv1_s_Result2YMin
+		inAttributeNames:
+			{
+			}
+		inAttributeValues:
+			{
+			}
+		outNode: con_sv1_n_Result2YMin
+	)
+
+	FormatRealToString
+	(
+		inReal: Station1Result2YMax
+		inIntegerDigitCount: 0
+		inFractionalDigitCount: 6
+		inDecimalMark: "."
+		inTrailingCharacter: "0"
+		inForceSignPrinting: False
+		inSuffix: ""
+		outString: con_sv1_s_Result2YMax
+	)
+
+	//:HIDDENPORT[inAttributeNames] TRUE
+	//:HIDDENPORT[inAttributeValues] TRUE
+	Xml_CreateNode
+	(
+		inName: "Result2YMax"
+		inText: con_sv1_s_Result2YMax
+		inAttributeNames:
+			{
+			}
+		inAttributeValues:
+			{
+			}
+		outNode: con_sv1_n_Result2YMax
+	)
+
+	IntegerToString
+	(
+		inInteger: Station1GraphPointCount
+		outString: con_sv1_s_GraphPointCount
+	)
+
+	//:HIDDENPORT[inAttributeNames] TRUE
+	//:HIDDENPORT[inAttributeValues] TRUE
+	Xml_CreateNode
+	(
+		inName: "GraphPointCount"
+		inText: con_sv1_s_GraphPointCount
+		inAttributeNames:
+			{
+			}
+		inAttributeValues:
+			{
+			}
+		outNode: con_sv1_n_GraphPointCount
+	)
+
+	expression
+	{
+		Directory inDir
+		String outText = "inDir"
+	}
+	(
+		inDir: Station1ImagesFolderOK
+		outText: con_sv1_s_ImagesFolderOK
+	)
+
+	//:HIDDENPORT[inAttributeNames] TRUE
+	//:HIDDENPORT[inAttributeValues] TRUE
+	Xml_CreateNode
+	(
+		inName: "ImagesFolderOK"
+		inText: con_sv1_s_ImagesFolderOK
+		inAttributeNames:
+			{
+			}
+		inAttributeValues:
+			{
+			}
+		outNode: con_sv1_n_ImagesFolderOK
+	)
+
+	expression
+	{
+		Directory inDir
+		String outText = "inDir"
+	}
+	(
+		inDir: Station1ImagesFolderNOK
+		outText: con_sv1_s_ImagesFolderNOK
+	)
+
+	//:HIDDENPORT[inAttributeNames] TRUE
+	//:HIDDENPORT[inAttributeValues] TRUE
+	Xml_CreateNode
+	(
+		inName: "ImagesFolderNOK"
+		inText: con_sv1_s_ImagesFolderNOK
+		inAttributeNames:
+			{
+			}
+		inAttributeValues:
+			{
+			}
+		outNode: con_sv1_n_ImagesFolderNOK
+	)
+
+	//:HIDDENPORT[inAttributeNames] TRUE
+	//:HIDDENPORT[inAttributeValues] TRUE
+	Xml_CreateNode
+	(
+		inName: "RecipeSource"
+		inText: Station1RecipeSource
+		inAttributeNames:
+			{
+			}
+		inAttributeValues:
+			{
+			}
+		outNode: con_sv1_n_RecipeSource
+	)
+
+	//:HIDDENPORT[inAttributeNames] TRUE
+	//:HIDDENPORT[inAttributeValues] TRUE
+	Xml_CreateNode
+	(
+		inName: "Station1"
+		inText: ""
+		inAttributeNames:
+			{
+			}
+		inAttributeValues:
+			{
+			}
+		outNode: con_sv1_group
+	)
+
+	Xml_AddChildNodes
+	(
+		inParent: con_sv1_group
+		inChild1: con_sv1_n_ReadDB
+		inChild2: con_sv1_n_WriteDB
+		inChild3: con_sv1_n_ImageFolder
+		inChild4: con_sv1_n_AcquisitionMode
+		inChild5: con_sv1_n_CameraAddress
+		inChild6: con_sv1_n_Result1Lower
+		inChild7: con_sv1_n_Result1Upper
+		inChild8: con_sv1_n_Result1Decimals
+		outNode: con_sv1_add_1
+	)
+
+	Xml_AddChildNodes
+	(
+		inParent: con_sv1_add_1
+		inChild1: con_sv1_n_Result1YMin
+		inChild2: con_sv1_n_Result1YMax
+		inChild3: con_sv1_n_Result2Lower
+		inChild4: con_sv1_n_Result2Upper
+		inChild5: con_sv1_n_Result2Decimals
+		inChild6: con_sv1_n_Result2YMin
+		inChild7: con_sv1_n_Result2YMax
+		inChild8: con_sv1_n_GraphPointCount
+		outNode: con_sv1_add_2
+	)
+
+	Xml_AddChildNodes
+	(
+		inParent: con_sv1_add_2
+		inChild1: con_sv1_n_ImagesFolderOK
+		inChild2: con_sv1_n_ImagesFolderNOK
+		inChild3: con_sv1_n_RecipeSource
+		inChild4: Nil
+		inChild5: Nil
+		inChild6: Nil
+		inChild7: Nil
+		inChild8: Nil
+		outNode: con_sv1_add_3
+	)
+
+	outNode = con_sv1_add_3
+}
+
+//:USETYPE EVENTHANDLER
+public SettingsSaveAll()
+{
+	//AppSettings.xml po skupinah: /Settings/<Skupina>/<Polje>. Skupne skupine (Communication, Images, Hmi) tu; vsaka postaja svojo skupino /Settings/Station<N>/ prek Station<N>SettingsSave. Xml_CreateNode.inText sprejme samo String - Integer/Real/Directory/GevAddress najprej pretvorimo (Gotcha 11). Generirano za AVG 2b.
+	//:HIDDENPORT[inAttributeNames] TRUE
+	//:HIDDENPORT[inAttributeValues] TRUE
+	Xml_CreateNode
+	(
+		inName: "IpAddress"
+		inText: CommunicationIpAddress
+		inAttributeNames:
+			{
+			}
+		inAttributeValues:
+			{
+			}
+		outNode: con_svcommunication_n_IpAddress
+	)
+
+	IntegerToString
+	(
+		inInteger: CommunicationRack
+		outString: con_svcommunication_s_Rack
+	)
+
+	//:HIDDENPORT[inAttributeNames] TRUE
+	//:HIDDENPORT[inAttributeValues] TRUE
+	Xml_CreateNode
+	(
+		inName: "Rack"
+		inText: con_svcommunication_s_Rack
+		inAttributeNames:
+			{
+			}
+		inAttributeValues:
+			{
+			}
+		outNode: con_svcommunication_n_Rack
+	)
+
+	IntegerToString
+	(
+		inInteger: CommunicationSlot
+		outString: con_svcommunication_s_Slot
+	)
+
+	//:HIDDENPORT[inAttributeNames] TRUE
+	//:HIDDENPORT[inAttributeValues] TRUE
+	Xml_CreateNode
+	(
+		inName: "Slot"
+		inText: con_svcommunication_s_Slot
+		inAttributeNames:
+			{
+			}
+		inAttributeValues:
+			{
+			}
+		outNode: con_svcommunication_n_Slot
+	)
+
+	IntegerToString
+	(
+		inInteger: CommunicationHeartbeatDB
+		outString: con_svcommunication_s_HeartbeatDB
+	)
+
+	//:HIDDENPORT[inAttributeNames] TRUE
+	//:HIDDENPORT[inAttributeValues] TRUE
+	Xml_CreateNode
+	(
+		inName: "HeartbeatDB"
+		inText: con_svcommunication_s_HeartbeatDB
+		inAttributeNames:
+			{
+			}
+		inAttributeValues:
+			{
+			}
+		outNode: con_svcommunication_n_HeartbeatDB
+	)
+
+	FormatRealToString
+	(
+		inReal: CommunicationStaleThresholdSeconds
+		inIntegerDigitCount: 0
+		inFractionalDigitCount: 6
+		inDecimalMark: "."
+		inTrailingCharacter: "0"
+		inForceSignPrinting: False
+		inSuffix: ""
+		outString: con_svcommunication_s_StaleThresholdSeconds
+	)
+
+	//:HIDDENPORT[inAttributeNames] TRUE
+	//:HIDDENPORT[inAttributeValues] TRUE
+	Xml_CreateNode
+	(
+		inName: "StaleThresholdSeconds"
+		inText: con_svcommunication_s_StaleThresholdSeconds
+		inAttributeNames:
+			{
+			}
+		inAttributeValues:
+			{
+			}
+		outNode: con_svcommunication_n_StaleThresholdSeconds
+	)
+
+	//:HIDDENPORT[inAttributeNames] TRUE
+	//:HIDDENPORT[inAttributeValues] TRUE
+	Xml_CreateNode
+	(
+		inName: "Communication"
+		inText: ""
+		inAttributeNames:
+			{
+			}
+		inAttributeValues:
+			{
+			}
+		outNode: con_svcommunication_group
+	)
+
+	Xml_AddChildNodes
+	(
+		inParent: con_svcommunication_group
+		inChild1: con_svcommunication_n_IpAddress
+		inChild2: con_svcommunication_n_Rack
+		inChild3: con_svcommunication_n_Slot
+		inChild4: con_svcommunication_n_HeartbeatDB
+		inChild5: con_svcommunication_n_StaleThresholdSeconds
+		inChild6: Nil
+		inChild7: Nil
+		inChild8: Nil
+		outNode: con_svcommunication_add_1
+	)
+
+	//:HIDDENPORT[inAttributeNames] TRUE
+	//:HIDDENPORT[inAttributeValues] TRUE
+	Xml_CreateNode
+	(
+		inName: "SaveMode"
+		inText: ImagesSaveMode
+		inAttributeNames:
+			{
+			}
+		inAttributeValues:
+			{
+			}
+		outNode: con_svimages_n_SaveMode
+	)
+
+	//:HIDDENPORT[inAttributeNames] TRUE
+	//:HIDDENPORT[inAttributeValues] TRUE
+	Xml_CreateNode
+	(
+		inName: "NamingMode"
+		inText: ImagesNamingMode
+		inAttributeNames:
+			{
+			}
+		inAttributeValues:
+			{
+			}
+		outNode: con_svimages_n_NamingMode
+	)
+
+	IntegerToString
+	(
+		inInteger: ImagesMaxCountOK
+		outString: con_svimages_s_MaxCountOK
+	)
+
+	//:HIDDENPORT[inAttributeNames] TRUE
+	//:HIDDENPORT[inAttributeValues] TRUE
+	Xml_CreateNode
+	(
+		inName: "MaxCountOK"
+		inText: con_svimages_s_MaxCountOK
+		inAttributeNames:
+			{
+			}
+		inAttributeValues:
+			{
+			}
+		outNode: con_svimages_n_MaxCountOK
+	)
+
+	IntegerToString
+	(
+		inInteger: ImagesMaxCountNOK
+		outString: con_svimages_s_MaxCountNOK
+	)
+
+	//:HIDDENPORT[inAttributeNames] TRUE
+	//:HIDDENPORT[inAttributeValues] TRUE
+	Xml_CreateNode
+	(
+		inName: "MaxCountNOK"
+		inText: con_svimages_s_MaxCountNOK
+		inAttributeNames:
+			{
+			}
+		inAttributeValues:
+			{
+			}
+		outNode: con_svimages_n_MaxCountNOK
+	)
+
+	IntegerToString
+	(
+		inInteger: ImagesMaxAgeDays
+		outString: con_svimages_s_MaxAgeDays
+	)
+
+	//:HIDDENPORT[inAttributeNames] TRUE
+	//:HIDDENPORT[inAttributeValues] TRUE
+	Xml_CreateNode
+	(
+		inName: "MaxAgeDays"
+		inText: con_svimages_s_MaxAgeDays
+		inAttributeNames:
+			{
+			}
+		inAttributeValues:
+			{
+			}
+		outNode: con_svimages_n_MaxAgeDays
+	)
+
+	//:HIDDENPORT[inAttributeNames] TRUE
+	//:HIDDENPORT[inAttributeValues] TRUE
+	Xml_CreateNode
+	(
+		inName: "Images"
+		inText: ""
+		inAttributeNames:
+			{
+			}
+		inAttributeValues:
+			{
+			}
+		outNode: con_svimages_group
+	)
+
+	Xml_AddChildNodes
+	(
+		inParent: con_svimages_group
+		inChild1: con_svimages_n_SaveMode
+		inChild2: con_svimages_n_NamingMode
+		inChild3: con_svimages_n_MaxCountOK
+		inChild4: con_svimages_n_MaxCountNOK
+		inChild5: con_svimages_n_MaxAgeDays
+		inChild6: Nil
+		inChild7: Nil
+		inChild8: Nil
+		outNode: con_svimages_add_1
+	)
+
+	//:HIDDENPORT[inAttributeNames] TRUE
+	//:HIDDENPORT[inAttributeValues] TRUE
+	Xml_CreateNode
+	(
+		inName: "Theme"
+		inText: HmiTheme
+		inAttributeNames:
+			{
+			}
+		inAttributeValues:
+			{
+			}
+		outNode: con_svhmi_n_Theme
+	)
+
+	//:HIDDENPORT[inAttributeNames] TRUE
+	//:HIDDENPORT[inAttributeValues] TRUE
+	Xml_CreateNode
+	(
+		inName: "Language"
+		inText: HmiLanguage
+		inAttributeNames:
+			{
+			}
+		inAttributeValues:
+			{
+			}
+		outNode: con_svhmi_n_Language
+	)
+
+	//:HIDDENPORT[inAttributeNames] TRUE
+	//:HIDDENPORT[inAttributeValues] TRUE
+	Xml_CreateNode
+	(
+		inName: "Hmi"
+		inText: ""
+		inAttributeNames:
+			{
+			}
+		inAttributeValues:
+			{
+			}
+		outNode: con_svhmi_group
+	)
+
+	Xml_AddChildNodes
+	(
+		inParent: con_svhmi_group
+		inChild1: con_svhmi_n_Theme
+		inChild2: con_svhmi_n_Language
+		inChild3: Nil
+		inChild4: Nil
+		inChild5: Nil
+		inChild6: Nil
+		inChild7: Nil
+		inChild8: Nil
+		outNode: con_svhmi_add_1
+	)
+
+	//Postaja 1 (generator AVG doda klic za vsako postajo in njen izhod v korenski seznam spodaj).
+	Station1SettingsSave
+	(
+		outNode: con_sv_station1
+	)
+
+	//:HIDDENPORT[inAttributeNames] TRUE
+	//:HIDDENPORT[inAttributeValues] TRUE
+	Xml_CreateNode
+	(
+		inName: "Settings"
+		inText: ""
+		inAttributeNames:
+			{
+			}
+		inAttributeValues:
+			{
+			}
+		outNode: con_sv_root
+	)
+
+	//Korenski seznam skupin (generator AVG ga sestavi za vse postaje; po 8 otrok na klic).
+	Xml_AddChildNodes
+	(
+		inParent: con_sv_root
+		inChild1: con_svcommunication_add_1
+		inChild2: con_svimages_add_1
+		inChild3: con_svhmi_add_1
+		inChild4: con_sv_station1
+		inChild5: Nil
+		inChild6: Nil
+		inChild7: Nil
+		inChild8: Nil
+		outNode: con_sv_rootadd_1
+	)
+
+	Xml_SaveFile
+	(
+		inFile: "Files\\AppSettings.xml"
+		inNode: con_sv_rootadd_1
+	)
+
+	LogEvent
+	(
+		inSeverity: "Info"
+		inStation: "Settings"
+		inMessage: "Settings saved"
+		inDetails: "Files\\AppSettings.xml"
+	)
+
+catch IO_ERROR:
+	LogEvent
+	(
+		inSeverity: "Error"
+		inStation: "Settings"
+		inMessage: "Settings save failed"
+		inDetails: "Files\\AppSettings.xml"
+	)
+}
+

@@ -1,0 +1,205 @@
+using System.Text.RegularExpressions;
+using AuroraVisionGenerator.Core.Avcode;
+using AuroraVisionGenerator.Core.Avhmi;
+using AuroraVisionGenerator.Core.Generation;
+using AuroraVisionGenerator.Core.Model;
+using AuroraVisionGenerator.Core.Validation;
+using Xunit.Abstractions;
+
+namespace AuroraVisionGenerator.Tests;
+
+public class GeneratorTests
+{
+    private readonly ITestOutputHelper _out;
+    public GeneratorTests(ITestOutputHelper output) { _out = output; }
+
+    /// <summary>Model, ki ustreza predlogi (1 postaja, razdalja + kot, privzeti PLC).</summary>
+    public static VisionProject TemplateModel(int stations = 1)
+    {
+        var p = new VisionProject();
+        for (var i = 0; i < stations; i++)
+        {
+            var s = p.CreateStation();
+            s.Results.Clear();
+            s.Results.Add(new ResultModel { Name = "Razdalja", Unit = "mm", Decimals = 3, Lower = 0, Upper = 300 });
+            s.Results.Add(new ResultModel { Name = "Kot", Unit = "°", Decimals = 2, Lower = 0, Upper = 180 });
+            p.Stations.Add(s);
+        }
+        return p;
+    }
+
+    private static string NewOutputDir(string name)
+    {
+        var d = Path.Combine(Path.GetTempPath(), "AVG_tests", Guid.NewGuid().ToString("N")[..8], name);
+        Directory.CreateDirectory(d);
+        return d;
+    }
+
+    [Fact]
+    public void OneStation_TemplateModel_ReproducesTemplate()
+    {
+        var outDir = NewOutputDir("Golden");
+        var r = ProjectGenerator.Generate(TemplateModel(), outDir, TemplatePaths.Dir);
+        Assert.False(r.HasErrors, string.Join("\n", r.Issues));
+        Assert.Equal(File.ReadAllBytes(TemplatePaths.Avcode), File.ReadAllBytes(Path.Combine(outDir, "Golden.avcode")));
+        Assert.Equal(File.ReadAllBytes(TemplatePaths.Avhmi), File.ReadAllBytes(Path.Combine(outDir, "Golden.avhmi")));
+        Assert.Contains("Path=\"Golden.avcode\"", File.ReadAllText(Path.Combine(outDir, "Golden.avproj")));
+    }
+
+    [Fact]
+    public void ThreeStations_ValidAndComplete()
+    {
+        var model = TemplateModel(3);
+        model.Name = "Test stroj";
+        model.Stations[1].DisplayName = "Luknja";
+        model.Stations[2].Results[0] = new ResultModel { Name = "Premer", Unit = "mm", Decimals = 2, Lower = 9.9, Upper = 10.1 };
+        var outDir = NewOutputDir("Tri");
+        var r = ProjectGenerator.Generate(model, outDir, TemplatePaths.Dir);
+        foreach (var i in r.Issues) _out.WriteLine(i.ToString());
+        Assert.False(r.HasErrors);
+
+        var code = AvcodeDocument.Load(Path.Combine(outDir, "Tri.avcode"));
+        var hmi = AvhmiDocument.Load(Path.Combine(outDir, "Tri.avhmi"));
+        foreach (var fn in new[] { "Station2Task", "Station3MainLoop", "CommunicationStation3", "Station2HmiUpdate", "Station3SettingsLoad", "Station2LanguageTexts" })
+            Assert.NotNull(code.FindFunction(fn));
+        Assert.True(code.FindGlobal("Station3")!.IsQueue);
+        Assert.Equal("207", code.FindGlobal("CommunicationStation3ReadDB")!.Value);
+        Assert.Equal("10.100000", code.FindGlobal("Station3Result1Upper")!.Value);
+        var main = string.Join("\n", code.FindFunction("Main")!.Body);
+        Assert.Contains("Station3Update", main);
+        var hmiMain = string.Join("\n", code.FindFunction("HmiMain")!.Body);
+        Assert.Contains("inStationIndex: 3", hmiMain);
+        Assert.Contains("(inStation3Click or inStation3ClickC) ? 3", hmiMain);
+        var save = string.Join("\n", code.FindFunction("SettingsSaveAll")!.Body);
+        Assert.Contains("con_sv_station1_s3", save);
+
+        foreach (var c in new[] { "Station2View", "Station3View", "NavStation3", "NavStation2Classic", "SettingsTabPageStation3", "SettingsCardImagesStation2", "SettingsCardStation3DiagSignals", "SettingsStation3ReadDB" })
+            Assert.NotNull(hmi.FindControl(c));
+        // nav: Station2 pred Station1 v XML (Dock=Top → nižje na zaslonu)
+        Assert.True(hmi.GetControl("NavStation2").Start < hmi.GetControl("NavStation1").Start);
+        Assert.True(hmi.GetControl("NavStation3").Start < hmi.GetControl("NavStation2").Start);
+        Assert.Equal("Luknja", hmi.GetControl("NavStation2").GetProperty("Text"));
+
+        var slo = File.ReadAllText(Path.Combine(outDir, "Files", "Lang", "Slovensko.xml"));
+        Assert.Contains("<NavStation2>Luknja</NavStation2>", slo);
+        Assert.Contains("<NavStation3>Postaja 3</NavStation3>", slo);
+        Assert.Contains("<SettingsStation3Result1Label>1 – Premer [mm]</SettingsStation3Result1Label>", slo);
+        Assert.Contains("<ProjectName>Test stroj</ProjectName>", slo);
+        Assert.True(Directory.Exists(Path.Combine(outDir, "Recipes", "Station3")));
+        Assert.True(Directory.Exists(Path.Combine(outDir, "SavedFiles", "Station2", "NOK")));
+        _out.WriteLine(r.OutputDirectory);
+    }
+
+    [Fact]
+    public void ResultCountOutOfRange_IsRejected()
+    {
+        var m = TemplateModel(1);
+        m.Stations[0].Results.Clear();
+        Assert.Throws<InvalidDataException>(() => ProjectGenerator.Generate(m, NewOutputDir("X"), TemplatePaths.Dir));
+        for (var r = 0; r < 17; r++) m.Stations[0].Results.Add(new ResultModel { Name = $"R{r + 1}", Unit = "mm" });
+        Assert.Throws<InvalidDataException>(() => ProjectGenerator.Generate(m, NewOutputDir("Y"), TemplatePaths.Dir));
+    }
+
+    /// <summary>Postaja 1: 1 rezultat, postaja 2: 3 rezultati, postaja 3: 16 rezultatov.</summary>
+    [Fact]
+    public void ResultCounts_1_3_16_ValidAndComplete()
+    {
+        var model = TemplateModel(3);
+        model.Stations[0].Results.RemoveAt(1);
+        model.Stations[1].Results.Add(new ResultModel { Name = "Višina", Unit = "mm", Decimals = 1, Lower = 1, Upper = 2 });
+        model.Stations[2].Results.Clear();
+        for (var r = 1; r <= 16; r++) model.Stations[2].Results.Add(new ResultModel { Name = $"Mera {r}", Unit = "mm", Decimals = 2, Lower = r, Upper = 10 * r });
+        var outDir = NewOutputDir("Rez");
+        var res = ProjectGenerator.Generate(model, outDir, TemplatePaths.Dir);
+        foreach (var i in res.Issues) _out.WriteLine(i.ToString());
+        Assert.False(res.HasErrors);
+
+        var code = AvcodeDocument.Load(Path.Combine(outDir, "Rez.avcode"));
+        var hmi = AvhmiDocument.Load(Path.Combine(outDir, "Rez.avhmi"));
+        string Body(string fn) => string.Join("\n", code.FindFunction(fn)!.Body);
+
+        // postaja 1: brez rezultata 2
+        Assert.Null(code.FindGlobal("Station1Result2Lower"));
+        Assert.DoesNotContain("Result2", code.FindFunction("Station1Measure")!.Parameters);
+        foreach (var f in code.Functions.Where(f => Regex.IsMatch(f.Name, @"Station1(?!\d)")))
+            Assert.DoesNotContain(f.Body, l => !l.TrimStart().StartsWith("//") && Regex.IsMatch(l, @"[Rr]esult2(?!\d)"));
+        Assert.Contains("Bool outIsBad = \"(inResult1 < inLower1 or inResult1 > inUpper1)\"", Body("Station1ProcessResult"));
+        Assert.Null(hmi.FindControl("SettingsStation1Result2Lower"));
+        Assert.Contains("StringArray outGraphList = \"{inLabel1}\"", Body("Station1LanguageTexts"));
+
+        // postaja 2: rezultat 3
+        Assert.Equal("2.000000", code.FindGlobal("Station2Result3Upper")!.Value);
+        Assert.Contains("Real? outResult3", code.FindFunction("Station2Measure")!.Parameters);
+        Assert.Contains("inOffset: 12", Body("CommunicationStation2"));
+        Assert.Contains("(inSel == 3) ? inA3 : ((inSel == 2) ? inA2 : inA1)", Body("Station2UpdateGraph"));
+        Assert.Contains("out10thColumn: con_s1_result3col", Body("Station2UpdateTable"));
+        Assert.Contains("\"/Settings/Station2/Result3Decimals\"", Body("Station2SettingsLoad"));
+        Assert.Contains("inChild", Body("Station2SettingsSave"));
+        Assert.Contains(";Kot [°];Višina [mm]\"", Body("Station2ExportResults_Click"));
+        Assert.NotNull(hmi.FindControl("SettingsStation2Result3Decimals"));
+        Assert.Equal("3 – Višina [mm]", hmi.GetControl("SettingsStation2Result3Label").GetProperty("Text"));
+
+        // postaja 3: 16 rezultatov (PLC @64, tabela do 16 stolpcev = rezultat 9)
+        Assert.Contains("inOffset: 64", Body("CommunicationStation3"));
+        Assert.Contains(".DBD64", Body("CommunicationStation3"));
+        Assert.Contains("out16thColumn: con_s1_result9col", Body("Station3UpdateTable"));
+        Assert.DoesNotContain("out17thColumn", Body("Station3UpdateTable"));
+        var saveChildren = Regex.Matches(Body("Station3SettingsSave"), @"inChild\d: con_sv1_n_Result\d+(Lower|Upper|Decimals)").Count;
+        Assert.Equal(48, saveChildren);
+        Assert.NotNull(hmi.FindControl("SettingsStation3Result16Upper"));
+        var grid = hmi.GetControl("Station3ResultsLogView");
+        Assert.Equal(16, grid.BlockLines.Count(l => l.Contains("DetailedListViewColumn")));
+        Assert.Contains(grid.BlockLines, l => l.Contains("Column16Items") && l.Contains("con_s1_result9col"));
+        Assert.Contains("inLabel16: con_lng_SettingsStation3Result16Label", Body("Station3LanguageTexts"));
+        Assert.Contains("(inSel == 16) ? inYMin16 : (", Body("Station3UpdateGraph"));
+        Assert.Equal("152.6", hmi.GetControl("SettingsStation3Result14YMax").GetProperty("Value"));
+        Assert.Equal("152.600000", code.FindGlobal("Station3Result14YMax")!.Value);
+        Assert.Equal("False", hmi.GetControl("ButtonsPanel").GetProperty("AutoSize"));
+        Assert.Equal("1730, 548", hmi.GetControl("SettingsCardStation3Measure").GetProperty("Size"));
+        Assert.Equal("10, 716", hmi.GetControl("SettingsCardStation3Recipe").GetProperty("Location"));
+        Assert.Equal("True", hmi.GetControl("SettingsTabPageStation3").GetProperty("AutoScroll"));
+
+        // faza 3: PLC + navodila
+        var scl = File.ReadAllText(Path.Combine(outDir, "PLC", "Rez_PLC.scl"));
+        Assert.Contains("DATA_BLOCK \"VISION_Station1_Write\"", scl);
+        Assert.Contains("Result : Array[1..1] of Real;", scl);
+        Assert.Contains("Result : Array[1..3] of Real;", scl);
+        Assert.Contains("Result : Array[1..16] of Real;", scl);
+        Assert.Contains("\"FB_Vision_Station3_DB\"(Start := \"VISION_Station3_HMI\".Start,", scl);
+        Assert.Equal(3, Regex.Matches(scl, "\"VISION_Heartbeat\".Heartbeat.%X1").Count);
+        Assert.True(scl.All(c => c < 128 || c == '﻿'), "SCL mora biti ASCII");
+        Assert.Equal(Regex.Matches(scl, @"^DATA_BLOCK", RegexOptions.Multiline).Count, Regex.Matches(scl, @"^END_DATA_BLOCK", RegexOptions.Multiline).Count);
+        var csv = File.ReadAllLines(Path.Combine(outDir, "PLC", "Rez_Signali.csv"));
+        Assert.Contains(csv, l => l.StartsWith("Station3;") && l.Contains("DB206.DBD64;Real;Result[16];Mera 16 [mm]"));
+        Assert.Equal(1 + 3 + 3 * 11 + (1 + 3 + 16), csv.Length);
+        var plcDoc = File.ReadAllText(Path.Combine(outDir, "Navodila", "Rez_PLC_navodila.html"));
+        Assert.Contains("DB204.DBD12", plcDoc);
+        Assert.True(File.Exists(Path.Combine(outDir, "Navodila", "Rez_HMI_navodila.md")));
+
+        var slo = File.ReadAllText(Path.Combine(outDir, "Files", "Lang", "Slovensko.xml"));
+        Assert.DoesNotContain("SettingsStation1Result2Label", slo);
+        Assert.Contains("<SettingsStation3Result16Label>16 – Mera 16 [mm]</SettingsStation3Result16Label>", slo);
+        Assert.Equal(16, Regex.Matches(Regex.Match(slo, "<Station3ResultsLogView>.*</Station3ResultsLogView>").Value, "<Col>").Count);
+        _out.WriteLine(res.OutputDirectory);
+    }
+
+    /// <summary>Aurora zahteva izvor žice pred porabnikom (napaka iz testa 1. 12. 2026: izraz z napisi pred Xml_Select… napisa rezultata 2).</summary>
+    [Fact]
+    public void Validator_ReportsWireUsedBeforeProducer()
+    {
+        var code = AvcodeDocument.Parse(new AuroraVisionGenerator.Core.Text.TextFile { Lines = {
+            "public F()", "{", "	expression", "	{", "		String inA", "		String outB = \"inA\"", "	}", "	(", "		inA: con_x", "		outB: Nil", "	)", "",
+            "	Foo", "	(", "		outV: con_x", "	)", "}" } });
+        var hmi = AvhmiDocument.Parse(new AuroraVisionGenerator.Core.Text.TextFile { Lines = { "<HMI>", "</HMI>" } });
+        Assert.Contains(ProjectValidator.Validate(code, hmi), i => i.Message.Contains("con_x je uporabljena pred svojim izvorom"));
+    }
+
+    [Fact]
+    public void Validator_ReportsPrevInNonStepFunction()
+    {
+        var code = AvcodeDocument.Parse(new AuroraVisionGenerator.Core.Text.TextFile { Lines = {
+            "public F()", "{", "	expression", "	{", "		Integer inA", "		Bool outB = \"inA <> prev(inA, 0)\"", "	}", "	(", "		inA: 1", "		outB: Nil", "	)", "}" } });
+        var hmi = AvhmiDocument.Parse(new AuroraVisionGenerator.Core.Text.TextFile { Lines = { "<HMI>", "</HMI>" } });
+        Assert.Contains(ProjectValidator.Validate(code, hmi), i => i.Message.Contains("prev() v funkciji brez"));
+    }
+}

@@ -1,0 +1,35 @@
+{
+  "Name": "Primer rezultati",
+  "Plc": { "Ip": "192.168.0.10", "Rack": 0, "Slot": 1, "HeartbeatDb": 201 },
+  "Stations": [
+    { "DisplayName": "Postaja 1", "WriteDb": 202, "ReadDb": 203, "AcquisitionMode": "Directory", "ImageFolder": "", "CameraAddress": "",
+      "Results": [
+        { "Name": "Razdalja", "Unit": "mm", "Decimals": 3, "Lower": 0, "Upper": 300 }
+      ] },
+    { "DisplayName": "Luknja", "WriteDb": 204, "ReadDb": 205, "AcquisitionMode": "Directory", "ImageFolder": "", "CameraAddress": "",
+      "Results": [
+        { "Name": "Razdalja", "Unit": "mm", "Decimals": 3, "Lower": 0, "Upper": 300 },
+        { "Name": "Kot", "Unit": "\u00B0", "Decimals": 2, "Lower": 0, "Upper": 180 },
+        { "Name": "Vi\u0161ina", "Unit": "mm", "Decimals": 1, "Lower": 0, "Upper": 50 }
+      ] },
+    { "DisplayName": "Sestav", "WriteDb": 206, "ReadDb": 207, "AcquisitionMode": "Directory", "ImageFolder": "", "CameraAddress": "",
+      "Results": [
+        { "Name": "Mera 1", "Unit": "mm", "Decimals": 2, "Lower": 0, "Upper": 100 },
+        { "Name": "Mera 2", "Unit": "mm", "Decimals": 2, "Lower": 0, "Upper": 200 },
+        { "Name": "Mera 3", "Unit": "mm", "Decimals": 2, "Lower": 0, "Upper": 300 },
+        { "Name": "Mera 4", "Unit": "mm", "Decimals": 2, "Lower": 0, "Upper": 400 },
+        { "Name": "Mera 5", "Unit": "mm", "Decimals": 2, "Lower": 0, "Upper": 500 },
+        { "Name": "Mera 6", "Unit": "mm", "Decimals": 2, "Lower": 0, "Upper": 600 },
+        { "Name": "Mera 7", "Unit": "mm", "Decimals": 2, "Lower": 0, "Upper": 700 },
+        { "Name": "Mera 8", "Unit": "mm", "Decimals": 2, "Lower": 0, "Upper": 800 },
+        { "Name": "Mera 9", "Unit": "mm", "Decimals": 2, "Lower": 0, "Upper": 900 },
+        { "Name": "Mera 10", "Unit": "mm", "Decimals": 2, "Lower": 0, "Upper": 1000 },
+        { "Name": "Mera 11", "Unit": "mm", "Decimals": 2, "Lower": 0, "Upper": 1100 },
+        { "Name": "Mera 12", "Unit": "mm", "Decimals": 2, "Lower": 0, "Upper": 1200 },
+        { "Name": "Mera 13", "Unit": "mm", "Decimals": 2, "Lower": 0, "Upper": 1300 },
+        { "Name": "Mera 14", "Unit": "mm", "Decimals": 2, "Lower": 0, "Upper": 1400 },
+        { "Name": "Mera 15", "Unit": "mm", "Decimals": 2, "Lower": 0, "Upper": 1500 },
+        { "Name": "Mera 16", "Unit": "mm", "Decimals": 2, "Lower": 0, "Upper": 1600 }
+      ] }
+  ]
+}

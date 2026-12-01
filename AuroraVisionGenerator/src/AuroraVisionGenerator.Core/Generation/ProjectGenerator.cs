@@ -1,0 +1,128 @@
+using System.Text.RegularExpressions;
+using AuroraVisionGenerator.Core.Avcode;
+using AuroraVisionGenerator.Core.Avhmi;
+using AuroraVisionGenerator.Core.Model;
+using AuroraVisionGenerator.Core.Text;
+using AuroraVisionGenerator.Core.Validation;
+
+namespace AuroraVisionGenerator.Core.Generation;
+
+public sealed class GenerationResult
+{
+    public string OutputDirectory { get; init; } = "";
+    public string ProjectFile { get; init; } = "";
+    public List<ValidationIssue> Issues { get; } = new();
+    public List<string> Messages { get; } = new();
+    public bool HasErrors => Issues.Any(i => i.Severity == IssueSeverity.Error);
+}
+
+/// <summary>
+/// Iz modela in predloge (Template\HidriaVisionTemplate) zgenerira Aurora projekt v izhodno mapo:
+/// .avproj/.avcode/.avhmi/.avview, Files\Lang, mape Files\Log, Recipes\&lt;Postaja&gt;, SavedFiles\&lt;Postaja&gt;\OK|NOK, Images.
+/// </summary>
+public static class ProjectGenerator
+{
+    public const string TemplateName = "HidriaVisionTemplate";
+
+    /// <summary>Mapa predloge: ob .exe (Template\…) ali navzgor po drevesu (razvoj).</summary>
+    public static string FindTemplateDirectory()
+    {
+        var d = new DirectoryInfo(AppContext.BaseDirectory);
+        while (d != null)
+        {
+            var t = Path.Combine(d.FullName, "Template", TemplateName);
+            if (File.Exists(Path.Combine(t, TemplateName + ".avcode"))) return t;
+            d = d.Parent;
+        }
+        throw new DirectoryNotFoundException($"Predloga Template\\{TemplateName} ni najdena.");
+    }
+
+    public static GenerationResult Generate(VisionProject model, string outputDirectory, string? templateDirectory = null)
+    {
+        model.ApplyDefaults();
+        var errors = model.Check();
+        if (errors.Count > 0) throw new InvalidDataException(string.Join(Environment.NewLine, errors));
+
+        var tpl = templateDirectory ?? FindTemplateDirectory();
+        var name = SafeFileName(Path.GetFileName(Path.TrimEndingDirectorySeparator(Path.GetFullPath(outputDirectory))));
+        Directory.CreateDirectory(outputDirectory);
+        var code = AvcodeDocument.Load(Path.Combine(tpl, TemplateName + ".avcode"));
+        AvcodeGenerator.Generate(code, model);
+        var hmi = AvhmiDocument.Load(Path.Combine(tpl, TemplateName + ".avhmi"));
+        AvhmiGenerator.Generate(hmi, model);
+        var view = File.ReadAllText(Path.Combine(tpl, TemplateName + ".avview"));
+
+        var result = new GenerationResult { OutputDirectory = Path.GetFullPath(outputDirectory), ProjectFile = Path.Combine(Path.GetFullPath(outputDirectory), name + ".avproj") };
+        result.Issues.AddRange(ProjectValidator.Validate(code, hmi, view));
+        hmi.EnsureWellFormedXml();
+
+        code.Save(Path.Combine(outputDirectory, name + ".avcode"));
+        hmi.Save(Path.Combine(outputDirectory, name + ".avhmi"));
+        CopyText(Path.Combine(tpl, TemplateName + ".avview"), Path.Combine(outputDirectory, name + ".avview"), s => s);
+        CopyText(Path.Combine(tpl, TemplateName + ".avproj"), result.ProjectFile, s => s
+            .Replace($"Name=\"{TemplateName}\"", $"Name=\"{name}\"")
+            .Replace($"Path=\"{TemplateName}.", $"Path=\"{name}."));
+
+        foreach (var lang in Directory.GetFiles(Path.Combine(tpl, "Files", "Lang"), "*.xml"))
+            LanguageFileGenerator.Generate(TextFile.Load(lang), model).Save(Path.Combine(outputDirectory, "Files", "Lang", Path.GetFileName(lang)));
+
+        Directory.CreateDirectory(Path.Combine(outputDirectory, "Files", "Log"));
+        var recipeTemplate = Directory.GetFiles(Path.Combine(tpl, "Recipes", "Station1"), "*.xml");
+        for (var k = 1; k <= model.Stations.Count; k++)
+        {
+            var rd = Path.Combine(outputDirectory, "Recipes", $"Station{k}");
+            Directory.CreateDirectory(rd);
+            foreach (var r in recipeTemplate)
+            {
+                var target = Path.Combine(rd, Path.GetFileName(r));
+                if (!File.Exists(target)) File.Copy(r, target);
+            }
+            Directory.CreateDirectory(Path.Combine(outputDirectory, "SavedFiles", $"Station{k}", "OK"));
+            Directory.CreateDirectory(Path.Combine(outputDirectory, "SavedFiles", $"Station{k}", "NOK"));
+        }
+        CopyDirectory(Path.Combine(tpl, "Images"), Path.Combine(outputDirectory, "Images"));
+
+        // faza 3: PLC (SCL + seznam signalov) in navodila
+        var plcDir = Path.Combine(outputDirectory, "PLC");
+        var docDir = Path.Combine(outputDirectory, "Navodila");
+        Directory.CreateDirectory(plcDir);
+        Directory.CreateDirectory(docDir);
+        var scl = Path.Combine(plcDir, name + "_PLC.scl");
+        var csv = Path.Combine(plcDir, name + "_Signali.csv");
+        WriteUtf8Bom(scl, Plc.PlcSclGenerator.Generate(model));
+        WriteUtf8Bom(csv, Plc.SignalListGenerator.Generate(model));
+        string Rel(string p) => Path.GetRelativePath(result.OutputDirectory, p);
+        foreach (var (doc, file) in new[] { (Docs.ProjectDocsGenerator.PlcGuide(model, Rel(result.ProjectFile), Rel(scl), Rel(csv)), "PLC_navodila"), (Docs.ProjectDocsGenerator.HmiGuide(model, Rel(result.ProjectFile)), "HMI_navodila") })
+        {
+            WriteUtf8Bom(Path.Combine(docDir, $"{name}_{file}.md"), doc.ToMarkdown());
+            WriteUtf8Bom(Path.Combine(docDir, $"{name}_{file}.html"), doc.ToHtml());
+        }
+
+        result.Messages.Add($"Projekt: {result.ProjectFile}");
+        result.Messages.Add($"Postaj: {model.Stations.Count}, rezultatov: {model.Stations.Sum(s => s.Results.Count)}; mape Files\\Log, Recipes\\StationN, SavedFiles\\StationN\\OK|NOK ustvarjene.");
+        result.Messages.Add($"PLC: {Rel(scl)}, {Rel(csv)}; navodila: Navodila\\{name}_PLC_navodila.html, {name}_HMI_navodila.html (+ .md)");
+        return result;
+    }
+
+    private static void WriteUtf8Bom(string path, string text) => File.WriteAllText(path, text, new System.Text.UTF8Encoding(true));
+
+    private static void CopyText(string from, string to, Func<string, string> transform)
+    {
+        var f = TextFile.Load(from);
+        f.Lines = transform(f.Text).Split(f.NewLine).ToList();
+        f.Save(to);
+    }
+
+    private static void CopyDirectory(string from, string to)
+    {
+        if (!Directory.Exists(from)) return;
+        Directory.CreateDirectory(to);
+        foreach (var f in Directory.GetFiles(from)) File.Copy(f, Path.Combine(to, Path.GetFileName(f)), overwrite: true);
+    }
+
+    public static string SafeFileName(string name)
+    {
+        var s = Regex.Replace(name.Trim(), @"[^A-Za-z0-9_\-]", "_");
+        return s.Length == 0 ? "AuroraProject" : s;
+    }
+}

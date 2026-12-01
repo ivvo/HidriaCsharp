@@ -1,0 +1,7 @@
+﻿<AuroraVisionProject Name="HidriaVisionTemplate" Version="5.7.4" Revision="80418" Product="Professional" StartUpProgramName="Main">
+  <Files>
+    <Program Path="HidriaVisionTemplate.avcode" />
+    <View Path="HidriaVisionTemplate.avview" />
+    <HMI Path="HidriaVisionTemplate.avhmi" />
+  </Files>
+</AuroraVisionProject>

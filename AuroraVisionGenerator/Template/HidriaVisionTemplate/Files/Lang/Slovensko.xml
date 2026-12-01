@@ -1,0 +1,85 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<!-- HidriaVisionTemplate - napisi HMI: Slovensko. Element = ime kontrole v .avhmi; prevedi samo besedilo. Nov jezik = kopija te datoteke z novim imenom (ime datoteke = ime v izbiri Jezik). -->
+<Language>
+  <ProjectName>Project Template</ProjectName>
+  <Station1TabPage1>Graf</Station1TabPage1>
+  <Station1TabPage2>Tabela</Station1TabPage2>
+  <Station1GraphSelectLabel>Rezultat v grafu:</Station1GraphSelectLabel>
+  <Station1ResultsLogView><Col></Col><Col>Tip</Col><Col>Start ID</Col><Col>Čas cikla [ms]</Col><Col>Slika</Col><Col>OK/NOK</Col><Col>Razdalja [mm]</Col><Col>DMC</Col><Col>Kot [°]</Col></Station1ResultsLogView>
+  <Station1ToggleTableButton>Skrij/pokaži tabelo</Station1ToggleTableButton>
+  <Station1ClearButton>Počisti</Station1ClearButton>
+  <Station1ExportButton>Izvoz podatkov</Station1ExportButton>
+  <Station1AngleFoundText>Rezultat:</Station1AngleFoundText>
+  <Station1CycleTimeText>Čas cikla:</Station1CycleTimeText>
+  <Station1ProdTitle>Proizvodnja</Station1ProdTitle>
+  <Station1OkCell>OK</Station1OkCell>
+  <Station1NokCell>NOK</Station1NokCell>
+  <Station1StartStopButton>Start / Stop</Station1StartStopButton>
+  <Station1ResetCountersButton>Ponastavi</Station1ResetCountersButton>
+  <TriggerButtonStation1>Proži</TriggerButtonStation1>
+  <ErrorLogView><Col>Čas (UTC)</Col><Col>Resnost</Col><Col>Postaja</Col><Col>Sporočilo</Col><Col>Podrobnosti</Col></ErrorLogView>
+  <ClearErrorLogButton>Počisti</ClearErrorLogButton>
+  <ExportErrorLogButton>Izvoz podatkov</ExportErrorLogButton>
+  <SettingsTabPageCommunication>Komunikacija</SettingsTabPageCommunication>
+  <SettingsCommConnectionHeader>  Povezava s PLC</SettingsCommConnectionHeader>
+  <SettingsPLCIpAddressLabel>IP naslov PLC:</SettingsPLCIpAddressLabel>
+  <SettingsPLCRackLabel>Rack:</SettingsPLCRackLabel>
+  <SettingsPLCSlotLabel>Slot:</SettingsPLCSlotLabel>
+  <SettingsCommDBHeader>  Podatkovni bloki (Hidria: heartbeat 201, postaja k = WRITE 200+2k / READ 201+2k)</SettingsCommDBHeader>
+  <SettingsStation1ReadDBLabel>Postaja 1 READ DB (PLC →):</SettingsStation1ReadDBLabel>
+  <SettingsStation1WriteDBLabel>Postaja 1 WRITE DB (→ PLC):</SettingsStation1WriteDBLabel>
+  <SettingsPLCHeartbeatDBLabel>Heartbeat DB:</SettingsPLCHeartbeatDBLabel>
+  <SettingsCommWatchdogHeader>  Nadzor povezave</SettingsCommWatchdogHeader>
+  <SettingsPLCStaleThresholdLabel>Prag zastoja povezave (s):</SettingsPLCStaleThresholdLabel>
+  <SettingsTabPageDiagnostics>Diagnostika</SettingsTabPageDiagnostics>
+  <SettingsPLCDiagnosticsHeader>  Stanje povezave</SettingsPLCDiagnosticsHeader>
+  <SettingsPLCStatusLabel>Stanje:</SettingsPLCStatusLabel>
+  <SettingsPLCLastOkLabel>Zadnja uspešna izmenjava (s):</SettingsPLCLastOkLabel>
+  <SettingsStation1DiagSignalsHeader>  Signali v živo — Postaja 1 (vrednosti, ki jih strojni vid bere iz PLC oz. piše v PLC)</SettingsStation1DiagSignalsHeader>
+  <SettingsStation1DiagSignalsView><Col>Signal</Col><Col>Smer</Col><Col>Naslov</Col><Col>Tip</Col><Col>Vrednost</Col></SettingsStation1DiagSignalsView>
+  <SettingsTabPageImages>Shranjevanje slik</SettingsTabPageImages>
+  <SettingsImagesRulesHeader>  Pravila shranjevanja</SettingsImagesRulesHeader>
+  <SettingsSavedImagesSaveModeLabel>Shranjuj slike:</SettingsSavedImagesSaveModeLabel>
+  <SettingsSavedImageNamingModeLabel>Poimenovanje slik:</SettingsSavedImageNamingModeLabel>
+  <SettingsSavedImagesMaxCountOKLabel>Max OK slik (0 = brez omejitve):</SettingsSavedImagesMaxCountOKLabel>
+  <SettingsSavedImagesMaxCountNOKLabel>Max NOK slik (0 = brez omejitve):</SettingsSavedImagesMaxCountNOKLabel>
+  <SettingsSavedImagesMaxAgeDaysLabel>Max starost slik (dni, 0 = brez):</SettingsSavedImagesMaxAgeDaysLabel>
+  <SettingsImagesStation1Header>  Postaja 1 - mape slik</SettingsImagesStation1Header>
+  <SettingsStation1SavedImagesFolderOKLabel>Mapa OK slik:</SettingsStation1SavedImagesFolderOKLabel>
+  <SettingsStation1SavedImagesFolderNOKLabel>Mapa NOK slik:</SettingsStation1SavedImagesFolderNOKLabel>
+  <SettingsTabPageStation1>Postaja 1</SettingsTabPageStation1>
+  <SettingsStation1AcquisitionHeader>  Zajem slike</SettingsStation1AcquisitionHeader>
+  <SettingsStation1ImageFolderLabel>Mapa izvornih slik:</SettingsStation1ImageFolderLabel>
+  <SettingsStation1AcquisitionModeLabel>Način zajema:</SettingsStation1AcquisitionModeLabel>
+  <SettingsStation1CameraAddressLabel>IP naslov GigE kamere:</SettingsStation1CameraAddressLabel>
+  <SettingsStation1MeasureHeader>  Rezultati in graf</SettingsStation1MeasureHeader>
+  <SettingsStation1Result1Label>1 – Razdalja [mm]</SettingsStation1Result1Label>
+  <SettingsStation1ResultUpperCaption>Zgornja meja</SettingsStation1ResultUpperCaption>
+  <SettingsStation1ResultDecimalsCaption>Decimalke</SettingsStation1ResultDecimalsCaption>
+  <SettingsStation1ResultLowerCaption>Spodnja meja</SettingsStation1ResultLowerCaption>
+  <SettingsStation1Result2Label>2 – Kot [°]</SettingsStation1Result2Label>
+  <SettingsStation1ResultYMinCaption>Graf Y min</SettingsStation1ResultYMinCaption>
+  <SettingsStation1ResultYMaxCaption>Graf Y max</SettingsStation1ResultYMaxCaption>
+  <SettingsStation1GraphPointCountLabel>Točk v grafu:</SettingsStation1GraphPointCountLabel>
+  <SettingsStation1RecipeHeader>  Recept</SettingsStation1RecipeHeader>
+  <SettingsStation1RecipeSourceLabel>Vir recepta:</SettingsStation1RecipeSourceLabel>
+  <SettingsStation1PlcRecipeLabel>Recept iz PLC:</SettingsStation1PlcRecipeLabel>
+  <SettingsStation1RecipeLabel>Recept:</SettingsStation1RecipeLabel>
+  <SettingsStation1MeasureLineYLabel>Merilna črta Y (druga komp.):</SettingsStation1MeasureLineYLabel>
+  <SettingsStation1SaveRecipeButton>Shrani recept</SettingsStation1SaveRecipeButton>
+  <SettingsStation1LoadRecipeButton>Naloži recept</SettingsStation1LoadRecipeButton>
+  <SettingsStation1RecipeActiveLabel>Aktivni recept:</SettingsStation1RecipeActiveLabel>
+  <SettingsStation1RecipeNewLabel>Nov recept Type / Program:</SettingsStation1RecipeNewLabel>
+  <SettingsStation1CreateRecipeButton>Ustvari nov</SettingsStation1CreateRecipeButton>
+  <SettingsStation1CopyRecipeButton>Kopiraj izbrani</SettingsStation1CopyRecipeButton>
+  <SettingsPersistenceLabel>Vse nastavitve (vsi zavihki) se shranijo skupaj v Files\AppSettings.xml in se samodejno naložijo ob zagonu. Po spremembi klikni Shrani nastavitve - potrditev je na strani Log.</SettingsPersistenceLabel>
+  <SettingsThemeLabel>Tema:</SettingsThemeLabel>
+  <SaveSettingsButton>Shrani nastavitve</SaveSettingsButton>
+  <NavLog>Dnevnik</NavLog>
+  <NavLogClassic>Dnevnik</NavLogClassic>
+  <NavSettings>Nastavitve</NavSettings>
+  <NavSettingsClassic>Nastavitve</NavSettingsClassic>
+  <NavStation1>Postaja 1</NavStation1>
+  <NavStation1Classic>Postaja 1</NavStation1Classic>
+  <SettingsLanguageLabel>Jezik:</SettingsLanguageLabel>
+</Language>

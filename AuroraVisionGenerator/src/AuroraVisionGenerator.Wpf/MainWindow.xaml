@@ -1,0 +1,203 @@
+﻿<Window x:Class="AuroraVisionGenerator.Wpf.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:local="clr-namespace:AuroraVisionGenerator.Wpf"
+        xmlns:model="clr-namespace:AuroraVisionGenerator.Core.Model;assembly=AuroraVisionGenerator.Core"
+        xmlns:sys="clr-namespace:System;assembly=mscorlib"
+        Title="AVG – Aurora Vision Generator" Height="820" Width="1280" MinHeight="600" MinWidth="1000"
+        Background="#F0F0F0" FontFamily="Segoe UI" FontSize="13"
+        Closing="Window_Closing">
+    <Window.Resources>
+        <SolidColorBrush x:Key="HidriaBlue" Color="#1D5383"/>
+        <SolidColorBrush x:Key="HidriaDarkBlue" Color="#043E87"/>
+        <local:IndexToStationIdConverter x:Key="IndexToStationId"/>
+        <local:IndexToNumberConverter x:Key="IndexToNumber"/>
+        <local:IndexToOffsetConverter x:Key="IndexToOffset"/>
+        <ObjectDataProvider x:Key="AcquisitionModes" MethodName="GetValues" ObjectType="{x:Type sys:Enum}">
+            <ObjectDataProvider.MethodParameters>
+                <x:Type TypeName="model:AcquisitionMode"/>
+            </ObjectDataProvider.MethodParameters>
+        </ObjectDataProvider>
+        <Style TargetType="GroupBox">
+            <Setter Property="Margin" Value="0,0,0,10"/>
+            <Setter Property="Padding" Value="8"/>
+            <Setter Property="Background" Value="White"/>
+            <Setter Property="BorderBrush" Value="#C8D2DE"/>
+            <Setter Property="HeaderTemplate">
+                <Setter.Value>
+                    <DataTemplate>
+                        <TextBlock Text="{Binding}" FontWeight="SemiBold" Foreground="{StaticResource HidriaBlue}"/>
+                    </DataTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <Style TargetType="Button">
+            <Setter Property="Padding" Value="10,4"/>
+            <Setter Property="Margin" Value="0,0,6,0"/>
+            <Setter Property="Background" Value="{StaticResource HidriaBlue}"/>
+            <Setter Property="Foreground" Value="White"/>
+            <Setter Property="BorderBrush" Value="{StaticResource HidriaDarkBlue}"/>
+            <Style.Triggers>
+                <Trigger Property="IsEnabled" Value="False">
+                    <Setter Property="Background" Value="#B8C2CE"/>
+                    <Setter Property="Foreground" Value="#F4F6F8"/>
+                </Trigger>
+            </Style.Triggers>
+        </Style>
+        <Style TargetType="TextBox">
+            <Setter Property="Margin" Value="0,2"/>
+            <Setter Property="Padding" Value="3,2"/>
+        </Style>
+        <Style TargetType="Label">
+            <Setter Property="Padding" Value="0,4,8,4"/>
+        </Style>
+    </Window.Resources>
+
+    <DockPanel>
+        <!-- glava -->
+        <Border DockPanel.Dock="Top" Background="{StaticResource HidriaBlue}" Padding="14,10">
+            <DockPanel>
+                <TextBlock x:Name="FileText" DockPanel.Dock="Right" Foreground="#D6E0EC" VerticalAlignment="Center"/>
+                <TextBlock Text="AVG – Aurora Vision Generator" Foreground="White" FontSize="20" FontWeight="SemiBold"/>
+            </DockPanel>
+        </Border>
+
+        <!-- orodna vrstica -->
+        <Border DockPanel.Dock="Top" Background="White" BorderBrush="#C8D2DE" BorderThickness="0,0,0,1" Padding="10,8">
+            <StackPanel Orientation="Horizontal">
+                <Button Content="Nov" Click="New_Click"/>
+                <Button Content="Odpri …" Click="Open_Click"/>
+                <Button Content="Shrani" Click="Save_Click"/>
+                <Button Content="Shrani kot …" Click="SaveAs_Click" Margin="0,0,24,0"/>
+                <Button Content="Preveri" Click="Check_Click"/>
+                <Button x:Name="GenerateButton" Content="Generiraj projekt …" Click="Generate_Click"
+                        ToolTip="Ustvari Aurora projekt (.avproj z mapami) za vse postaje. Postaja ima 1..16 rezultatov (tabela na zaslonu jih pokaže do 9, izvoz CSV vse)."/>
+            </StackPanel>
+        </Border>
+
+        <!-- sporočila -->
+        <GroupBox DockPanel.Dock="Bottom" Header="Sporočila" Margin="10,0,10,10" Height="130">
+            <ListBox x:Name="MessagesList" BorderThickness="0"/>
+        </GroupBox>
+
+        <Grid Margin="10">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="320"/>
+                <ColumnDefinition Width="10"/>
+                <ColumnDefinition Width="*"/>
+            </Grid.ColumnDefinitions>
+
+            <!-- levo: projekt, PLC, seznam postaj -->
+            <DockPanel Grid.Column="0">
+                <GroupBox DockPanel.Dock="Top" Header="Projekt">
+                    <Grid>
+                        <Grid.ColumnDefinitions><ColumnDefinition Width="110"/><ColumnDefinition/></Grid.ColumnDefinitions>
+                        <Label Content="Ime (naslov HMI):"/>
+                        <TextBox Grid.Column="1" Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}"/>
+                    </Grid>
+                </GroupBox>
+                <GroupBox DockPanel.Dock="Top" Header="PLC (Siemens S7)" DataContext="{Binding Plc}">
+                    <Grid>
+                        <Grid.ColumnDefinitions><ColumnDefinition Width="110"/><ColumnDefinition/></Grid.ColumnDefinitions>
+                        <Grid.RowDefinitions><RowDefinition/><RowDefinition/><RowDefinition/><RowDefinition/></Grid.RowDefinitions>
+                        <Label Content="IP naslov:"/>
+                        <TextBox Grid.Column="1" Text="{Binding Ip, UpdateSourceTrigger=PropertyChanged}"/>
+                        <Label Grid.Row="1" Content="Rack / Slot:"/>
+                        <StackPanel Grid.Row="1" Grid.Column="1" Orientation="Horizontal">
+                            <TextBox Width="60" Text="{Binding Rack, UpdateSourceTrigger=PropertyChanged}"/>
+                            <TextBlock Text=" / " VerticalAlignment="Center"/>
+                            <TextBox Width="60" Text="{Binding Slot, UpdateSourceTrigger=PropertyChanged}"/>
+                        </StackPanel>
+                        <Label Grid.Row="2" Content="Heartbeat DB:"/>
+                        <TextBox Grid.Row="2" Grid.Column="1" Width="80" HorizontalAlignment="Left" Text="{Binding HeartbeatDb, UpdateSourceTrigger=PropertyChanged}"/>
+                        <TextBlock Grid.Row="3" Grid.ColumnSpan="2" Foreground="#6B7C90" TextWrapping="Wrap" Margin="0,6,0,0"
+                                   Text="Hidria konvencija: heartbeat 201, postaja k = WRITE 200+2k / READ 201+2k."/>
+                    </Grid>
+                </GroupBox>
+                <GroupBox Header="Postaje">
+                    <DockPanel>
+                        <WrapPanel DockPanel.Dock="Bottom" Margin="0,8,0,0">
+                            <Button Content="Dodaj" Click="AddStation_Click" Margin="0,0,6,6"/>
+                            <Button Content="Odstrani" Click="RemoveStation_Click" Margin="0,0,6,6"/>
+                            <Button Content="▲" Click="StationUp_Click" Margin="0,0,6,6" ToolTip="Premakni gor"/>
+                            <Button Content="▼" Click="StationDown_Click" Margin="0,0,6,6" ToolTip="Premakni dol"/>
+                            <Button Content="DB po pravilu" Click="RenumberDb_Click" Margin="0,0,6,6"
+                                    ToolTip="Vsem postajam nastavi WRITE 200+2k / READ 201+2k po vrstnem redu."/>
+                        </WrapPanel>
+                        <ListBox x:Name="StationsList" ItemsSource="{Binding Stations}" AlternationCount="100000">
+                            <ListBox.ItemTemplate>
+                                <DataTemplate>
+                                    <StackPanel Orientation="Horizontal" Margin="0,3">
+                                        <TextBlock Width="72" FontWeight="SemiBold" Foreground="{StaticResource HidriaBlue}"
+                                                   Text="{Binding (ItemsControl.AlternationIndex), RelativeSource={RelativeSource AncestorType=ListBoxItem}, Converter={StaticResource IndexToStationId}}"/>
+                                        <TextBlock Text="{Binding DisplayName}"/>
+                                        <TextBlock Foreground="#6B7C90" Margin="8,0,0,0">
+                                            <Run Text="("/><Run Text="{Binding Results.Count, Mode=OneWay}"/><Run Text=" rez.)"/>
+                                        </TextBlock>
+                                    </StackPanel>
+                                </DataTemplate>
+                            </ListBox.ItemTemplate>
+                        </ListBox>
+                    </DockPanel>
+                </GroupBox>
+            </DockPanel>
+
+            <!-- desno: izbrana postaja -->
+            <GroupBox Grid.Column="2" x:Name="StationPanel" DataContext="{Binding SelectedItem, ElementName=StationsList}" Header="Izbrana postaja">
+                <DockPanel>
+                    <Grid DockPanel.Dock="Top" Margin="0,0,0,8">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="140"/><ColumnDefinition Width="*"/><ColumnDefinition Width="20"/>
+                            <ColumnDefinition Width="140"/><ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+                        <Grid.RowDefinitions><RowDefinition/><RowDefinition/><RowDefinition/></Grid.RowDefinitions>
+                        <Label Content="Prikazno ime:"/>
+                        <TextBox Grid.Column="1" Text="{Binding DisplayName, UpdateSourceTrigger=PropertyChanged}"/>
+                        <Label Grid.Column="3" Content="WRITE DB / READ DB:"/>
+                        <StackPanel Grid.Column="4" Orientation="Horizontal">
+                            <TextBox Width="70" Text="{Binding WriteDb, UpdateSourceTrigger=PropertyChanged}" ToolTip="strojni vid → PLC"/>
+                            <TextBlock Text=" / " VerticalAlignment="Center"/>
+                            <TextBox Width="70" Text="{Binding ReadDb, UpdateSourceTrigger=PropertyChanged}" ToolTip="PLC → strojni vid"/>
+                        </StackPanel>
+                        <Label Grid.Row="1" Content="Način zajema:"/>
+                        <ComboBox Grid.Row="1" Grid.Column="1" Margin="0,2" ItemsSource="{Binding Source={StaticResource AcquisitionModes}}" SelectedItem="{Binding AcquisitionMode}"/>
+                        <Label Grid.Row="1" Grid.Column="3" Content="Naslov GigE kamere:"/>
+                        <TextBox Grid.Row="1" Grid.Column="4" Text="{Binding CameraAddress, UpdateSourceTrigger=PropertyChanged}" ToolTip="IP, MAC ali serijska številka kamere"/>
+                        <Label Grid.Row="2" Content="Mapa izvornih slik:"/>
+                        <DockPanel Grid.Row="2" Grid.Column="1" Grid.ColumnSpan="4">
+                            <Button DockPanel.Dock="Right" Content="…" Click="BrowseImageFolder_Click" Margin="6,2,0,2" Padding="10,0"/>
+                            <TextBox Text="{Binding ImageFolder, UpdateSourceTrigger=PropertyChanged}" ToolTip="Mapa s slikami za način Directory (analiza brez kamere)"/>
+                        </DockPanel>
+                    </Grid>
+
+                    <DockPanel>
+                        <TextBlock DockPanel.Dock="Top" Text="Rezultati (vsak ima svoje meje; kos je OK, če so vsi rezultati znotraj mej)" FontWeight="SemiBold" Margin="0,4,0,6"/>
+                        <WrapPanel DockPanel.Dock="Bottom" Margin="0,8,0,0">
+                            <Button Content="Dodaj rezultat" Click="AddResult_Click"/>
+                            <Button Content="Odstrani" Click="RemoveResult_Click"/>
+                            <Button Content="▲" Click="ResultUp_Click" ToolTip="Premakni gor"/>
+                            <Button Content="▼" Click="ResultDown_Click" ToolTip="Premakni dol"/>
+                            <TextBlock VerticalAlignment="Center" Foreground="#6B7C90" Margin="12,0,0,0"
+                                       Text="PLC: rezultat k je Real na odmiku 4 + 4·(k−1) v WRITE DB postaje (največ 16)."/>
+                        </WrapPanel>
+                        <DataGrid x:Name="ResultsGrid" ItemsSource="{Binding Results}" AutoGenerateColumns="False" CanUserAddRows="False"
+                                  CanUserDeleteRows="False" CanUserSortColumns="False" AlternationCount="100000" HeadersVisibility="Column"
+                                  GridLinesVisibility="Horizontal" HorizontalGridLinesBrush="#E2E8EF" RowHeight="26">
+                            <DataGrid.Columns>
+                                <DataGridTextColumn Header="#" IsReadOnly="True" Width="40"
+                                                    Binding="{Binding (ItemsControl.AlternationIndex), RelativeSource={RelativeSource AncestorType=DataGridRow}, Converter={StaticResource IndexToNumber}}"/>
+                                <DataGridTextColumn Header="Ime" Width="2*" Binding="{Binding Name, UpdateSourceTrigger=PropertyChanged}"/>
+                                <DataGridTextColumn Header="Enota" Width="80" Binding="{Binding Unit, UpdateSourceTrigger=PropertyChanged}"/>
+                                <DataGridTextColumn Header="Spodnja meja" Width="*" Binding="{Binding Lower}"/>
+                                <DataGridTextColumn Header="Zgornja meja" Width="*" Binding="{Binding Upper}"/>
+                                <DataGridTextColumn Header="Decimalke" Width="90" Binding="{Binding Decimals}"/>
+                                <DataGridTextColumn Header="Odmik v WRITE DB" IsReadOnly="True" Width="130"
+                                                    Binding="{Binding (ItemsControl.AlternationIndex), RelativeSource={RelativeSource AncestorType=DataGridRow}, Converter={StaticResource IndexToOffset}}"/>
+                            </DataGrid.Columns>
+                        </DataGrid>
+                    </DockPanel>
+                </DockPanel>
+            </GroupBox>
+        </Grid>
+    </DockPanel>
+</Window>

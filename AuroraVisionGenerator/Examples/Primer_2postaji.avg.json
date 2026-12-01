@@ -1,0 +1,59 @@
+{
+  "Name": "Primer stroj",
+  "Plc": {
+    "Ip": "192.168.0.10",
+    "Rack": 0,
+    "Slot": 1,
+    "HeartbeatDb": 201
+  },
+  "Stations": [
+    {
+      "DisplayName": "Postaja 1",
+      "WriteDb": 202,
+      "ReadDb": 203,
+      "AcquisitionMode": "Directory",
+      "ImageFolder": "",
+      "CameraAddress": "",
+      "Results": [
+        {
+          "Name": "Razdalja",
+          "Unit": "mm",
+          "Decimals": 3,
+          "Lower": 0,
+          "Upper": 300
+        },
+        {
+          "Name": "Kot",
+          "Unit": "\u00B0",
+          "Decimals": 2,
+          "Lower": 0,
+          "Upper": 180
+        }
+      ]
+    },
+    {
+      "DisplayName": "Luknja",
+      "WriteDb": 204,
+      "ReadDb": 205,
+      "AcquisitionMode": "Directory",
+      "ImageFolder": "",
+      "CameraAddress": "",
+      "Results": [
+        {
+          "Name": "Razdalja",
+          "Unit": "mm",
+          "Decimals": 3,
+          "Lower": 0,
+          "Upper": 300
+        },
+        {
+          "Name": "Kot",
+          "Unit": "\u00B0",
+          "Decimals": 2,
+          "Lower": 0,
+          "Upper": 180
+        }
+      ]
+    }
+  ]
+}

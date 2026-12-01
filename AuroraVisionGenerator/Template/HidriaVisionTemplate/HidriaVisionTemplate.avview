@@ -1,0 +1,58 @@
+﻿<ViewSets Current="Custom1">
+  <ViewSet Name="Custom1">
+    <HSplit>
+      <Views Width="0.998" Height="0.998">
+        <View />
+        <View Type="TextView">
+          <Output Name="con_828d2739_8339_484b_ad3c_b242d4e29d88" Macro="Station1ProcessResult" Start="Station1Task" Instance="0" />
+        </View>
+        <HmiView />
+      </Views>
+    </HSplit>
+  </ViewSet>
+  <ViewSet Name="Auto">
+    <HSplit>
+      <Views Width="0.998" Height="0.596">
+        <AutoView Level="0" />
+      </Views>
+      <VSplit>
+        <Views Width="0.498" Height="0.398">
+          <AutoView Level="1" />
+        </Views>
+        <Views Width="0.498" Height="0.398">
+          <AutoView Level="2" />
+        </Views>
+      </VSplit>
+    </HSplit>
+    <Window Top="-202" Left="2496" Width="1706" Height="1175" Visible="False" RelativeDPI="1">
+      <HmiView />
+    </Window>
+  </ViewSet>
+  <ViewSet Name="HMI">
+    <HSplit>
+      <Views Width="0.998" Height="0.998">
+        <HmiView />
+      </Views>
+    </HSplit>
+  </ViewSet>
+  <ViewSet Name="Custom2">
+    <HSplit>
+      <Views Width="0.998" Height="0.998">
+        <View />
+      </Views>
+    </HSplit>
+    <Window Top="-291" Left="4551" Width="2083" Height="1112" Visible="False" RelativeDPI="1">
+      <HmiView />
+    </Window>
+  </ViewSet>
+  <ViewSet Name="Custom3">
+    <HSplit>
+      <Views Width="0.998" Height="0.998">
+        <View />
+      </Views>
+    </HSplit>
+    <Window Top="-202" Left="2496" Width="1706" Height="1175" Visible="False" RelativeDPI="1">
+      <HmiView />
+    </Window>
+  </ViewSet>
+</ViewSets>

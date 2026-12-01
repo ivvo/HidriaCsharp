@@ -1,0 +1,85 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<!-- HidriaVisionTemplate - napisi HMI: English. Element = ime kontrole v .avhmi; prevedi samo besedilo. Nov jezik = kopija te datoteke z novim imenom (ime datoteke = ime v izbiri Jezik). -->
+<Language>
+  <ProjectName>Project Template</ProjectName>
+  <Station1TabPage1>Graph</Station1TabPage1>
+  <Station1TabPage2>Table</Station1TabPage2>
+  <Station1GraphSelectLabel>Result in graph:</Station1GraphSelectLabel>
+  <Station1ResultsLogView><Col></Col><Col>Type</Col><Col>Start ID</Col><Col>Cycle time [ms]</Col><Col>Image</Col><Col>OK/NOK</Col><Col>Distance [mm]</Col><Col>DMC</Col><Col>Angle [°]</Col></Station1ResultsLogView>
+  <Station1ToggleTableButton>Show/hide table</Station1ToggleTableButton>
+  <Station1ClearButton>Clear</Station1ClearButton>
+  <Station1ExportButton>Export data</Station1ExportButton>
+  <Station1AngleFoundText>Result:</Station1AngleFoundText>
+  <Station1CycleTimeText>Cycle time:</Station1CycleTimeText>
+  <Station1ProdTitle>Production</Station1ProdTitle>
+  <Station1OkCell>OK</Station1OkCell>
+  <Station1NokCell>NOK</Station1NokCell>
+  <Station1StartStopButton>Start / Stop</Station1StartStopButton>
+  <Station1ResetCountersButton>Reset</Station1ResetCountersButton>
+  <TriggerButtonStation1>Trigger</TriggerButtonStation1>
+  <ErrorLogView><Col>Timestamp (UTC)</Col><Col>Severity</Col><Col>Station</Col><Col>Message</Col><Col>Details</Col></ErrorLogView>
+  <ClearErrorLogButton>Clear</ClearErrorLogButton>
+  <ExportErrorLogButton>Export data</ExportErrorLogButton>
+  <SettingsTabPageCommunication>Communication</SettingsTabPageCommunication>
+  <SettingsCommConnectionHeader>  PLC connection</SettingsCommConnectionHeader>
+  <SettingsPLCIpAddressLabel>PLC IP address:</SettingsPLCIpAddressLabel>
+  <SettingsPLCRackLabel>Rack:</SettingsPLCRackLabel>
+  <SettingsPLCSlotLabel>Slot:</SettingsPLCSlotLabel>
+  <SettingsCommDBHeader>  Data blocks (Hidria: heartbeat 201, station k = WRITE 200+2k / READ 201+2k)</SettingsCommDBHeader>
+  <SettingsStation1ReadDBLabel>Station 1 READ DB (PLC →):</SettingsStation1ReadDBLabel>
+  <SettingsStation1WriteDBLabel>Station 1 WRITE DB (→ PLC):</SettingsStation1WriteDBLabel>
+  <SettingsPLCHeartbeatDBLabel>Heartbeat DB:</SettingsPLCHeartbeatDBLabel>
+  <SettingsCommWatchdogHeader>  Connection watchdog</SettingsCommWatchdogHeader>
+  <SettingsPLCStaleThresholdLabel>Stale connection threshold (s):</SettingsPLCStaleThresholdLabel>
+  <SettingsTabPageDiagnostics>Diagnostics</SettingsTabPageDiagnostics>
+  <SettingsPLCDiagnosticsHeader>  Connection status</SettingsPLCDiagnosticsHeader>
+  <SettingsPLCStatusLabel>Status:</SettingsPLCStatusLabel>
+  <SettingsPLCLastOkLabel>Last successful exchange (s):</SettingsPLCLastOkLabel>
+  <SettingsStation1DiagSignalsHeader>  Live signals — Station 1 (values machine vision reads from / writes to the PLC)</SettingsStation1DiagSignalsHeader>
+  <SettingsStation1DiagSignalsView><Col>Signal</Col><Col>Direction</Col><Col>Address</Col><Col>Type</Col><Col>Value</Col></SettingsStation1DiagSignalsView>
+  <SettingsTabPageImages>Image saving</SettingsTabPageImages>
+  <SettingsImagesRulesHeader>  Saving rules</SettingsImagesRulesHeader>
+  <SettingsSavedImagesSaveModeLabel>Save images:</SettingsSavedImagesSaveModeLabel>
+  <SettingsSavedImageNamingModeLabel>Image naming:</SettingsSavedImageNamingModeLabel>
+  <SettingsSavedImagesMaxCountOKLabel>Max OK images (0 = no limit):</SettingsSavedImagesMaxCountOKLabel>
+  <SettingsSavedImagesMaxCountNOKLabel>Max NOK images (0 = no limit):</SettingsSavedImagesMaxCountNOKLabel>
+  <SettingsSavedImagesMaxAgeDaysLabel>Max image age (days, 0 = none):</SettingsSavedImagesMaxAgeDaysLabel>
+  <SettingsImagesStation1Header>  Station 1 - image folders</SettingsImagesStation1Header>
+  <SettingsStation1SavedImagesFolderOKLabel>OK image folder:</SettingsStation1SavedImagesFolderOKLabel>
+  <SettingsStation1SavedImagesFolderNOKLabel>NOK image folder:</SettingsStation1SavedImagesFolderNOKLabel>
+  <SettingsTabPageStation1>Station 1</SettingsTabPageStation1>
+  <SettingsStation1AcquisitionHeader>  Image acquisition</SettingsStation1AcquisitionHeader>
+  <SettingsStation1ImageFolderLabel>Source image folder:</SettingsStation1ImageFolderLabel>
+  <SettingsStation1AcquisitionModeLabel>Acquisition mode:</SettingsStation1AcquisitionModeLabel>
+  <SettingsStation1CameraAddressLabel>GigE camera IP address:</SettingsStation1CameraAddressLabel>
+  <SettingsStation1MeasureHeader>  Results and graph</SettingsStation1MeasureHeader>
+  <SettingsStation1Result1Label>1 – Distance [mm]</SettingsStation1Result1Label>
+  <SettingsStation1ResultUpperCaption>Upper limit</SettingsStation1ResultUpperCaption>
+  <SettingsStation1ResultDecimalsCaption>Decimals</SettingsStation1ResultDecimalsCaption>
+  <SettingsStation1ResultLowerCaption>Lower limit</SettingsStation1ResultLowerCaption>
+  <SettingsStation1Result2Label>2 – Angle [°]</SettingsStation1Result2Label>
+  <SettingsStation1ResultYMinCaption>Graph Y min</SettingsStation1ResultYMinCaption>
+  <SettingsStation1ResultYMaxCaption>Graph Y max</SettingsStation1ResultYMaxCaption>
+  <SettingsStation1GraphPointCountLabel>Graph points:</SettingsStation1GraphPointCountLabel>
+  <SettingsStation1RecipeHeader>  Recipe</SettingsStation1RecipeHeader>
+  <SettingsStation1RecipeSourceLabel>Recipe source:</SettingsStation1RecipeSourceLabel>
+  <SettingsStation1PlcRecipeLabel>Recipe from PLC:</SettingsStation1PlcRecipeLabel>
+  <SettingsStation1RecipeLabel>Recipe:</SettingsStation1RecipeLabel>
+  <SettingsStation1MeasureLineYLabel>Measuring line Y (2nd comp.):</SettingsStation1MeasureLineYLabel>
+  <SettingsStation1SaveRecipeButton>Save recipe</SettingsStation1SaveRecipeButton>
+  <SettingsStation1LoadRecipeButton>Load recipe</SettingsStation1LoadRecipeButton>
+  <SettingsStation1RecipeActiveLabel>Active recipe:</SettingsStation1RecipeActiveLabel>
+  <SettingsStation1RecipeNewLabel>New recipe Type / Program:</SettingsStation1RecipeNewLabel>
+  <SettingsStation1CreateRecipeButton>Create new</SettingsStation1CreateRecipeButton>
+  <SettingsStation1CopyRecipeButton>Copy selected</SettingsStation1CopyRecipeButton>
+  <SettingsPersistenceLabel>All settings (all tabs) are saved together to Files\AppSettings.xml and loaded automatically at startup. After a change click Save settings - confirmation is on the Log page.</SettingsPersistenceLabel>
+  <SettingsThemeLabel>Theme:</SettingsThemeLabel>
+  <SaveSettingsButton>Save settings</SaveSettingsButton>
+  <NavLog>Log</NavLog>
+  <NavLogClassic>Log</NavLogClassic>
+  <NavSettings>Settings</NavSettings>
+  <NavSettingsClassic>Settings</NavSettingsClassic>
+  <NavStation1>Station 1</NavStation1>
+  <NavStation1Classic>Station 1</NavStation1Classic>
+  <SettingsLanguageLabel>Language:</SettingsLanguageLabel>
+</Language>
