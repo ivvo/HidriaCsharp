@@ -1,0 +1,9 @@
+AVG - Aurora Vision Generator
+=============================
+1. Razpakiraj celoten ZIP (mapa Template mora ostati poleg AVG_Generator.exe).
+2. Zazeni AVG_Generator.exe (namestitev in .NET nista potrebna).
+3. Navodila: Navodila\AVG_NAVODILA_UPORABA.html (ali .docx).
+4. Primeri opisov: Primeri\*.avg.json (gumb "Odpri ...").
+5. Na vsakem PC z Aurora Vision 5.7 enkrat namesti filtre HidriaPLC:
+   Filtri\Namesti_filtre.ps1 (PowerShell kot administrator), ali rocno -
+   glej poglavje 7 navodil. Brez njih se generiran projekt v Aurori ne nalozi.
