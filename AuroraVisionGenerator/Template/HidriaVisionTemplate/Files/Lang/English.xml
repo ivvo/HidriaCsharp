@@ -52,7 +52,7 @@
   <SettingsStation1ImageFolderLabel>Source image folder:</SettingsStation1ImageFolderLabel>
   <SettingsStation1AcquisitionModeLabel>Acquisition mode:</SettingsStation1AcquisitionModeLabel>
   <SettingsStation1CameraAddressLabel>GigE camera IP address:</SettingsStation1CameraAddressLabel>
-  <SettingsStation1MeasureHeader>  Results and graph</SettingsStation1MeasureHeader>
+  <SettingsStation1MeasureHeader>  Measurement and graph</SettingsStation1MeasureHeader>
   <SettingsStation1Result1Label>1 – Distance [mm]</SettingsStation1Result1Label>
   <SettingsStation1ResultUpperCaption>Upper limit</SettingsStation1ResultUpperCaption>
   <SettingsStation1ResultDecimalsCaption>Decimals</SettingsStation1ResultDecimalsCaption>

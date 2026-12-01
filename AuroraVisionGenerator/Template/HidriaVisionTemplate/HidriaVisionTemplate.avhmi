@@ -1572,7 +1572,7 @@
                           <Name>SettingsStation1MeasureHeader</Name>
                           <Size>1730, 26</Size>
                           <TabIndex>0</TabIndex>
-                          <Text>  Rezultati in graf</Text>
+                          <Text>  Meritev in graf</Text>
                           <TextAlign>MiddleLeft</TextAlign>
                           <Binding>
                             <Input Property="Text" Macro="Station1LanguageTexts" Variable="con_lng_SettingsStation1MeasureHeader" VariantIndex="0" />
@@ -1604,7 +1604,7 @@
                           <Binding>
                             <Input Property="BackColor" Macro="HmiThemeColors" Variable="con_thm_inbg" VariantIndex="0" />
                             <Input Property="ForeColor" Macro="HmiThemeColors" Variable="con_thm_intext" VariantIndex="0" />
-                            <Input Property="Value" Macro="Station1SettingsLoad" Variable="con_ld1_Result1Lower" VariantIndex="0" />
+                            <Input Property="Value" Macro="Station1RecipeApply" Variable="con_rca_Result1Lower" VariantIndex="1" />
                             <Output Property="Value" Variable="Station1Result1Lower" />
                           </Binding>
                         </NumericUpDown>
@@ -1632,7 +1632,7 @@
                           <Binding>
                             <Input Property="BackColor" Macro="HmiThemeColors" Variable="con_thm_inbg" VariantIndex="0" />
                             <Input Property="ForeColor" Macro="HmiThemeColors" Variable="con_thm_intext" VariantIndex="0" />
-                            <Input Property="Value" Macro="Station1SettingsLoad" Variable="con_ld1_Result1Upper" VariantIndex="0" />
+                            <Input Property="Value" Macro="Station1RecipeApply" Variable="con_rca_Result1Upper" VariantIndex="1" />
                             <Output Property="Value" Variable="Station1Result1Upper" />
                           </Binding>
                         </NumericUpDown>
@@ -1640,7 +1640,7 @@
                           <ForeColor>White</ForeColor>
                           <Location>440, 38</Location>
                           <Name>SettingsStation1ResultDecimalsCaption</Name>
-                          <Size>90, 20</Size>
+                          <Size>75, 20</Size>
                           <TabIndex>3</TabIndex>
                           <Text>Decimalke</Text>
                           <Binding>
@@ -1756,7 +1756,7 @@
                           <Binding>
                             <Input Property="BackColor" Macro="HmiThemeColors" Variable="con_thm_inbg" VariantIndex="0" />
                             <Input Property="ForeColor" Macro="HmiThemeColors" Variable="con_thm_intext" VariantIndex="0" />
-                            <Input Property="Value" Macro="Station1SettingsLoad" Variable="con_ld1_Result2Lower" VariantIndex="0" />
+                            <Input Property="Value" Macro="Station1RecipeApply" Variable="con_rca_Result2Lower" VariantIndex="1" />
                             <Output Property="Value" Variable="Station1Result2Lower" />
                           </Binding>
                         </NumericUpDown>
@@ -1773,7 +1773,7 @@
                           <Binding>
                             <Input Property="BackColor" Macro="HmiThemeColors" Variable="con_thm_inbg" VariantIndex="0" />
                             <Input Property="ForeColor" Macro="HmiThemeColors" Variable="con_thm_intext" VariantIndex="0" />
-                            <Input Property="Value" Macro="Station1SettingsLoad" Variable="con_ld1_Result2Upper" VariantIndex="0" />
+                            <Input Property="Value" Macro="Station1RecipeApply" Variable="con_rca_Result2Upper" VariantIndex="1" />
                             <Output Property="Value" Variable="Station1Result2Upper" />
                           </Binding>
                         </NumericUpDown>
@@ -1853,6 +1853,34 @@
                             <Output Property="Value" Variable="Station1GraphPointCount" />
                           </Binding>
                         </NumericUpDown>
+                        <Label>
+                          <ForeColor>White</ForeColor>
+                          <Location>760, 93</Location>
+                          <Name>SettingsStation1MeasureLineYLabel</Name>
+                          <Size>200, 20</Size>
+                          <TabIndex>7</TabIndex>
+                          <Text>Merilna črta Y (druga komp.):</Text>
+                          <Binding>
+                            <Input Property="Text" Macro="Station1LanguageTexts" Variable="con_lng_SettingsStation1MeasureLineYLabel" VariantIndex="0" />
+                            <Input Property="ForeColor" Macro="HmiThemeColors" Variable="con_thm_text" VariantIndex="0" />
+                          </Binding>
+                        </Label>
+                        <NumericUpDown>
+                          <DecimalPlaces>3</DecimalPlaces>
+                          <Location>970, 93</Location>
+                          <LogChanges Provider="changeLogger1">True</LogChanges>
+                          <Maximum>2000</Maximum>
+                          <Name>SettingsStation1MeasureLineY</Name>
+                          <Size>100, 20</Size>
+                          <TabIndex>8</TabIndex>
+                          <Value>523.88</Value>
+                          <Binding>
+                            <Input Property="BackColor" Macro="HmiThemeColors" Variable="con_thm_inbg" VariantIndex="0" />
+                            <Input Property="ForeColor" Macro="HmiThemeColors" Variable="con_thm_intext" VariantIndex="0" />
+                            <Input Property="Value" Macro="Station1SettingsLoad" Variable="con_ld1_MeasureLineY" VariantIndex="0" />
+                            <Output Property="Value" Variable="Station1MeasureLineY" />
+                          </Binding>
+                        </NumericUpDown>
                       </Controls>
                       <Binding>
                         <Input Property="BackColor" Macro="HmiThemeColors" Variable="con_thm_card" VariantIndex="0" />
@@ -1862,7 +1890,7 @@
                       <BackColor>White</BackColor>
                       <Location>10, 296</Location>
                       <Name>SettingsCardStation1Recipe</Name>
-                      <Size>1730, 270</Size>
+                      <Size>1730, 240</Size>
                       <TabIndex>2</TabIndex>
                       <Controls>
                         <Label>
@@ -1950,6 +1978,7 @@
                           </Binding>
                         </Label>
                         <ComboBox>
+                          <DropDownStyle>DropDown</DropDownStyle>
                           <FormattingEnabled>True</FormattingEnabled>
                           <Location>220, 68</Location>
                           <LogChanges Provider="changeLogger1">True</LogChanges>
@@ -1960,39 +1989,12 @@
                             <Input Property="BackColor" Macro="HmiThemeColors" Variable="con_thm_inbg" VariantIndex="0" />
                             <Input Property="ForeColor" Macro="HmiThemeColors" Variable="con_thm_intext" VariantIndex="0" />
                             <Input Property="List" Macro="Station1RecipeUpdate" Variable="con_rcl_list" VariantIndex="0" />
+                            <Input Property="Text" Macro="Station1SettingsLoad" Variable="con_ld1_RecipeSelected" VariantIndex="0" />
                             <Output Property="Text" Variable="Station1RecipeSelected" />
                           </Binding>
                         </ComboBox>
-                        <Label>
-                          <ForeColor>White</ForeColor>
-                          <Location>10, 98</Location>
-                          <Name>SettingsStation1MeasureLineYLabel</Name>
-                          <Size>200, 20</Size>
-                          <TabIndex>7</TabIndex>
-                          <Text>Merilna črta Y (druga komp.):</Text>
-                          <Binding>
-                            <Input Property="Text" Macro="Station1LanguageTexts" Variable="con_lng_SettingsStation1MeasureLineYLabel" VariantIndex="0" />
-                            <Input Property="ForeColor" Macro="HmiThemeColors" Variable="con_thm_text" VariantIndex="0" />
-                          </Binding>
-                        </Label>
-                        <NumericUpDown>
-                          <DecimalPlaces>3</DecimalPlaces>
-                          <Location>220, 98</Location>
-                          <LogChanges Provider="changeLogger1">True</LogChanges>
-                          <Maximum>2000</Maximum>
-                          <Name>SettingsStation1MeasureLineY</Name>
-                          <Size>100, 20</Size>
-                          <TabIndex>8</TabIndex>
-                          <Value>523.88</Value>
-                          <Binding>
-                            <Input Property="BackColor" Macro="HmiThemeColors" Variable="con_thm_inbg" VariantIndex="0" />
-                            <Input Property="ForeColor" Macro="HmiThemeColors" Variable="con_thm_intext" VariantIndex="0" />
-                            <Input Property="Value" Macro="Station1RecipeApply" Variable="con_a1b2c3d4_024a_424a_824a_00000000024a" VariantIndex="1" />
-                            <Output Property="Value" Variable="Station1MeasureLineY" />
-                          </Binding>
-                        </NumericUpDown>
                         <ImpulseButton>
-                          <Location>220, 128</Location>
+                          <Location>220, 98</Location>
                           <Name>SettingsStation1SaveRecipeButton</Name>
                           <Size>100, 28</Size>
                           <TabIndex>9</TabIndex>
@@ -2006,7 +2008,7 @@
                           </Binding>
                         </ImpulseButton>
                         <ImpulseButton>
-                          <Location>326, 128</Location>
+                          <Location>326, 98</Location>
                           <Name>SettingsStation1LoadRecipeButton</Name>
                           <Size>100, 28</Size>
                           <TabIndex>10</TabIndex>
@@ -2021,7 +2023,7 @@
                         </ImpulseButton>
                         <Label>
                           <ForeColor>White</ForeColor>
-                          <Location>10, 168</Location>
+                          <Location>10, 138</Location>
                           <Name>SettingsStation1RecipeActiveLabel</Name>
                           <Size>200, 20</Size>
                           <TabIndex>11</TabIndex>
@@ -2032,7 +2034,7 @@
                           </Binding>
                         </Label>
                         <TextBox>
-                          <Location>220, 168</Location>
+                          <Location>220, 138</Location>
                           <Name>SettingsStation1RecipeActive</Name>
                           <Size>206, 20</Size>
                           <TabIndex>12</TabIndex>
@@ -2044,7 +2046,7 @@
                         </TextBox>
                         <Label>
                           <ForeColor>White</ForeColor>
-                          <Location>10, 198</Location>
+                          <Location>10, 168</Location>
                           <Name>SettingsStation1RecipeNewLabel</Name>
                           <Size>200, 20</Size>
                           <TabIndex>13</TabIndex>
@@ -2055,7 +2057,7 @@
                           </Binding>
                         </Label>
                         <NumericUpDown>
-                          <Location>220, 198</Location>
+                          <Location>220, 168</Location>
                           <Maximum>254</Maximum>
                           <Minimum>1</Minimum>
                           <Name>SettingsStation1RecipeNewType</Name>
@@ -2069,7 +2071,7 @@
                           </Binding>
                         </NumericUpDown>
                         <NumericUpDown>
-                          <Location>275, 198</Location>
+                          <Location>275, 168</Location>
                           <Maximum>254</Maximum>
                           <Name>SettingsStation1RecipeNewProgram</Name>
                           <Size>50, 20</Size>
@@ -2082,7 +2084,7 @@
                           </Binding>
                         </NumericUpDown>
                         <TextBox>
-                          <Location>330, 198</Location>
+                          <Location>330, 168</Location>
                           <Name>SettingsStation1RecipeNewName</Name>
                           <Size>96, 20</Size>
                           <TabIndex>16</TabIndex>
@@ -2093,7 +2095,7 @@
                           </Binding>
                         </TextBox>
                         <ImpulseButton>
-                          <Location>220, 228</Location>
+                          <Location>220, 198</Location>
                           <Name>SettingsStation1CreateRecipeButton</Name>
                           <Size>100, 28</Size>
                           <TabIndex>17</TabIndex>
@@ -2107,7 +2109,7 @@
                           </Binding>
                         </ImpulseButton>
                         <ImpulseButton>
-                          <Location>326, 228</Location>
+                          <Location>326, 198</Location>
                           <Name>SettingsStation1CopyRecipeButton</Name>
                           <Size>100, 28</Size>
                           <TabIndex>18</TabIndex>
@@ -2143,10 +2145,11 @@
               <TabStop>False</TabStop>
               <Controls>
                 <Label>
+                  <Anchor>Top, Left, Right</Anchor>
                   <ForeColor>White</ForeColor>
                   <Location>8, 19</Location>
                   <Name>SettingsPersistenceLabel</Name>
-                  <Size>1100, 30</Size>
+                  <Size>1160, 30</Size>
                   <TabIndex>1</TabIndex>
                   <Text>Vse nastavitve (vsi zavihki) se shranijo skupaj v Files\AppSettings.xml in se samodejno naložijo ob zagonu. Po spremembi klikni Shrani nastavitve - potrditev je na strani Log.</Text>
                   <Binding>

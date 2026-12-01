@@ -72,10 +72,11 @@ public static class ProjectGenerator
         {
             var rd = Path.Combine(outputDirectory, "Recipes", $"Station{k}");
             Directory.CreateDirectory(rd);
+            // privzeti recept: meje rezultatov postaje iz opisa (predloga ima le rezultata 1 in 2)
             foreach (var r in recipeTemplate)
             {
                 var target = Path.Combine(rd, Path.GetFileName(r));
-                if (!File.Exists(target)) File.Copy(r, target);
+                if (!File.Exists(target)) File.WriteAllText(target, DefaultRecipe(model.Stations[k - 1]), new System.Text.UTF8Encoding(false));
             }
             Directory.CreateDirectory(Path.Combine(outputDirectory, "SavedFiles", $"Station{k}", "OK"));
             Directory.CreateDirectory(Path.Combine(outputDirectory, "SavedFiles", $"Station{k}", "NOK"));
@@ -115,6 +116,19 @@ public static class ProjectGenerator
         result.Messages.Add($"PLC: {Rel(scl)}, {Rel(csv)}; navodila: Navodila\\{name}_PLC_navodila, {name}_PLC_signali, {name}_Vision_navodila, {name}_HMI_navodila (.docx, .html, .md)");
         foreach (var l in locked) result.Messages.Add($"OPOZORILO: {l} je odprta v drugem programu (Word?) – ni posodobljena. Zapri jo in generiraj znova.");
         return result;
+    }
+
+    /// <summary>Vsebina recepta postaje (kot ga zapiše StationKRecipeWrite): spodnja in zgornja meja vsakega rezultata.</summary>
+    public static string DefaultRecipe(StationModel station)
+    {
+        static string F(double v) => v.ToString("0.000000", System.Globalization.CultureInfo.InvariantCulture);
+        var sb = new System.Text.StringBuilder("<?xml version=\"1.0\"?>\r\n<Recipe>\r\n");
+        for (var r = 1; r <= station.Results.Count; r++)
+        {
+            var res = station.Results[r - 1];
+            sb.Append($"\t<Result{r}Lower>{F(res.Lower)}</Result{r}Lower>\r\n\t<Result{r}Upper>{F(res.Upper)}</Result{r}Upper>\r\n");
+        }
+        return sb.Append("</Recipe>\r\n").ToString();
     }
 
     private static void WriteUtf8Bom(string path, string text) => File.WriteAllText(path, text, new System.Text.UTF8Encoding(true));

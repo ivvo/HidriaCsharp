@@ -52,7 +52,7 @@
   <SettingsStation1ImageFolderLabel>Mapa izvornih slik:</SettingsStation1ImageFolderLabel>
   <SettingsStation1AcquisitionModeLabel>Način zajema:</SettingsStation1AcquisitionModeLabel>
   <SettingsStation1CameraAddressLabel>IP naslov GigE kamere:</SettingsStation1CameraAddressLabel>
-  <SettingsStation1MeasureHeader>  Rezultati in graf</SettingsStation1MeasureHeader>
+  <SettingsStation1MeasureHeader>  Meritev in graf</SettingsStation1MeasureHeader>
   <SettingsStation1Result1Label>1 – Razdalja [mm]</SettingsStation1Result1Label>
   <SettingsStation1ResultUpperCaption>Zgornja meja</SettingsStation1ResultUpperCaption>
   <SettingsStation1ResultDecimalsCaption>Decimalke</SettingsStation1ResultDecimalsCaption>

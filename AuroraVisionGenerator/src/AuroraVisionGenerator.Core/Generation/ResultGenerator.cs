@@ -21,7 +21,7 @@ public static class ResultGenerator
     public const int MaxGridColumns = 16;
     /// <summary>Največ rezultatov, ki jih pokaže tabela (ostali so v izvozu CSV, PLC in grafu).</summary>
     public const int MaxResultsInGrid = MaxGridColumns - FixedColumns + 1;
-    /// <summary>Vrstice rezultatov na kartici Nastavitve → Rezultati in graf.</summary>
+    /// <summary>Vrstice rezultatov na kartici Nastavitve → Meritev in graf.</summary>
     public const int SettingsRowStep = 30;
 
     private static readonly Regex R2 = new(@"([Rr]esult)2(?!\d)", RegexOptions.Compiled);

@@ -147,8 +147,16 @@ public class GeneratorTests
         Assert.Contains(".DBD64", Body("CommunicationStation3"));
         Assert.Contains("out16thColumn: con_s1_result9col", Body("Station3UpdateTable"));
         Assert.DoesNotContain("out17thColumn", Body("Station3UpdateTable"));
-        var saveChildren = Regex.Matches(Body("Station3SettingsSave"), @"inChild\d: con_sv1_n_Result\d+(Lower|Upper|Decimals)").Count;
-        Assert.Equal(48, saveChildren);
+        // meje so v receptu (ne v AppSettings), decimalke/os grafa v AppSettings
+        Assert.Equal(16, Regex.Matches(Body("Station3SettingsSave"), @"inChild\d: con_sv1_n_Result\d+Decimals").Count);
+        Assert.DoesNotMatch(@"inChild\d: con_sv1_n_Result\d+(Lower|Upper)", Body("Station3SettingsSave"));
+        Assert.Equal(32, Regex.Matches(Body("Station3RecipeWrite"), @"inChild\d: con_rcw_n_Result\d+(Lower|Upper)").Count);
+        Assert.Contains("inXPath: \"/Recipe/Result16Upper\"", Body("Station3RecipeApply"));
+        Assert.Contains("inXPath: \"/Settings/Station3/MeasureLineY\"", Body("Station3SettingsLoad"));
+        Assert.Contains(hmi.GetControl("SettingsStation3Result16Lower").BlockLines, l => l.Contains("Macro=\"Station3RecipeApply\" Variable=\"con_rca_Result16Lower\""));
+        var recipe = File.ReadAllText(Path.Combine(outDir, "Recipes", "Station3", "T001_P001.xml"));
+        Assert.Contains("<Result16Upper>", recipe);
+        Assert.DoesNotContain("MeasureLineY", recipe);
         Assert.NotNull(hmi.FindControl("SettingsStation3Result16Upper"));
         var grid = hmi.GetControl("Station3ResultsLogView");
         Assert.Equal(16, grid.BlockLines.Count(l => l.Contains("DetailedListViewColumn")));

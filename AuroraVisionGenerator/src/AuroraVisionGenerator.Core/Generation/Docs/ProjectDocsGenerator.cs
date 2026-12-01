@@ -182,7 +182,7 @@ public static class ProjectDocsGenerator
             "**Rezultati:** `outDistance` = rezultat 1, `outResult2` … `outResultN` = rezultati 2..N. Tip `Real?` – če meritve ni (Nil), je kos NOK, v PLC gre −1E9.",
             "**Za izris:** `outImage` (slika naprej), `outConnectingSegment` (en `Segment2D`), `outArray` (`Segment2DArray`) – gredo v `StationKDraw`.",
             "Imen in tipov izhodov **ne spreminjaj** – nanje so vezani OK/NOK, PLC, tabela in graf. Algoritem znotraj je poljuben.",
-            "Primer v predlogi: `FitSegmentToEdges` (robna črta) → merilna črta iz `StationKMeasureLineY` (recept) → `SegmentToSegmentDistance` (rezultat 1); `SegmentOrientation` (kot, rezultat 2). Pri generiranih postajah so rezultati ≥ 2 kopija tega primera – **zamenjaj jih z lastnim algoritmom**.",
+            "Primer v predlogi: `FitSegmentToEdges` (robna črta) → merilna črta iz `StationKMeasureLineY` (nastavitev) → `SegmentToSegmentDistance` (rezultat 1); `SegmentOrientation` (kot, rezultat 2). Pri generiranih postajah so rezultati ≥ 2 kopija tega primera – **zamenjaj jih z lastnim algoritmom**.",
             "Prikaz zadnje vrednosti na strani postaje (»Rezultat:«) formatira `FormatRealToString` v istem makrofiltru (decimalke iz Nastavitev).");
 
         d.H(1, "3. Izris – `StationKDraw`");
@@ -204,9 +204,9 @@ public static class ProjectDocsGenerator
 
         d.H(1, "5. Parametri in recepti");
         d.Bullets(
-            "Nastavljiv parameter algoritma = global (npr. `Station1MeasureLineY`), ki ga uporabiš kot vhod filtra **neposredno po imenu** (ne v pod-port koordinati – tam ga zgradi z `expression`).",
-            "Parameter, ki je odvisen od tipa/programa, sodi v recept: dodaj ga v `StationKRecipeWrite` (shranjevanje) in `StationKRecipeApply` (nalaganje); recepti so v `Recipes\\StationK\\T<ttt>_P<ppp>.xml`.",
-            "Meje rezultatov in decimalke se ne programirajo – nastavijo se v Nastavitve → zavihek postaje.");
+            "Nastavljiv parameter algoritma = global (npr. `Station1MeasureLineY`, kartica Meritev in graf), ki ga uporabiš kot vhod filtra **neposredno po imenu** (ne v pod-port koordinati – tam ga zgradi z `expression`). Shrani se v `Files\\AppSettings.xml` – nov parameter dodaj v `StationKSettingsSave` / `StationKSettingsLoad`.",
+            "Recept (`Recipes\\StationK\\T<ttt>_P<ppp>.xml`) vsebuje spodnjo in zgornjo mejo vsakega rezultata. Parameter, ki je odvisen od tipa/programa, dodaj v `StationKRecipeWrite` (shranjevanje) in `StationKRecipeApply` (nalaganje).",
+            "Meje, decimalke in os grafa se ne programirajo – nastavijo se v Nastavitve → zavihek postaje; meje se shranijo v recept (»Shrani recept«), ostalo s »Shrani nastavitve«.");
 
         d.H(1, "6. Preizkus");
         d.Steps(
@@ -241,9 +241,9 @@ public static class ProjectDocsGenerator
             "**Komunikacija** – IP naslov PLC, Rack, Slot, številke DB (heartbeat, WRITE/READ za vsako postajo), prag zastoja povezave.",
             "**Diagnostika** – stanje povezave in tabela signalov v živo za vsako postajo (vrednosti, ki jih strojni vid bere iz PLC in piše v PLC).",
             "**Shranjevanje slik** – kaj shranjevati (Oboje / Samo OK / Samo NOK / Ne shranjuj), poimenovanje (Index / Timestamp / DMC), največ OK/NOK slik, največja starost; mapi OK/NOK za vsako postajo.",
-            "**Zavihek postaje** – način zajema (mapa slik ali GigE kamera), rezultati (spodnja/zgornja meja, decimalke, os Y grafa), število točk v grafu, recept (vir Ročno/PLC, shrani, naloži, ustvari nov, kopiraj).",
+            "**Zavihek postaje** – način zajema (mapa slik ali GigE kamera); kartica Meritev in graf (spodnja/zgornja meja, decimalke in os Y grafa vsakega rezultata, število točk v grafu, merilna črta Y); recept (vir Ročno/PLC, shrani, naloži, ustvari nov, kopiraj).",
             "**Tema** in **Jezik** (spodnji pas). Nov jezik = kopija datoteke v `Files\\Lang\\` z novim imenom.");
-        d.Warning("Spremembe nastavitev se shranijo šele s klikom **Shrani nastavitve** (vse v `Files\\AppSettings.xml`, potrditev v Dnevniku). Ob zagonu se naložijo samodejno.");
+        d.Warning("Spremembe nastavitev se shranijo šele s klikom **Shrani nastavitve** (vse v `Files\\AppSettings.xml`, potrditev v Dnevniku). Ob zagonu se naložijo samodejno. **Meje rezultatov so v receptu:** po spremembi meja klikni **Shrani recept** (zapiše v aktivni recept); ob zagonu se naloži nazadnje izbrani recept (način Ročno) oz. recept, ki ga zahteva PLC.");
 
         d.H(1, "4. Rezultati postaj");
         for (var k = 1; k <= m.Stations.Count; k++)

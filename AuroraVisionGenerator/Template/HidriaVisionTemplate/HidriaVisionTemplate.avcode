@@ -3546,26 +3546,6 @@ public Station1SettingsLoad(XmlNode inRoot)
 	)
 
 	//:HIDDENPORT[inXPath] TRUE
-	Xml_SelectSingleNodeValue_AsReal
-	(
-		inNode: inRoot
-		inXPath: "/Settings/Station1/Result1Lower"
-		inDefault: Station1Result1Lower
-		outNode: Nil
-		outNodeValue: con_ld1_Result1Lower
-	)
-
-	//:HIDDENPORT[inXPath] TRUE
-	Xml_SelectSingleNodeValue_AsReal
-	(
-		inNode: inRoot
-		inXPath: "/Settings/Station1/Result1Upper"
-		inDefault: Station1Result1Upper
-		outNode: Nil
-		outNodeValue: con_ld1_Result1Upper
-	)
-
-	//:HIDDENPORT[inXPath] TRUE
 	Xml_SelectSingleNodeValue_AsInteger
 	(
 		inNode: inRoot
@@ -3593,26 +3573,6 @@ public Station1SettingsLoad(XmlNode inRoot)
 		inDefault: Station1Result1YMax
 		outNode: Nil
 		outNodeValue: con_ld1_Result1YMax
-	)
-
-	//:HIDDENPORT[inXPath] TRUE
-	Xml_SelectSingleNodeValue_AsReal
-	(
-		inNode: inRoot
-		inXPath: "/Settings/Station1/Result2Lower"
-		inDefault: Station1Result2Lower
-		outNode: Nil
-		outNodeValue: con_ld1_Result2Lower
-	)
-
-	//:HIDDENPORT[inXPath] TRUE
-	Xml_SelectSingleNodeValue_AsReal
-	(
-		inNode: inRoot
-		inXPath: "/Settings/Station1/Result2Upper"
-		inDefault: Station1Result2Upper
-		outNode: Nil
-		outNodeValue: con_ld1_Result2Upper
 	)
 
 	//:HIDDENPORT[inXPath] TRUE
@@ -3703,6 +3663,27 @@ public Station1SettingsLoad(XmlNode inRoot)
 		inDefault: Station1RecipeSource
 		outNode: Nil
 		outNodeValue: con_ld1_RecipeSource
+	)
+
+	//:HIDDENPORT[inXPath] TRUE
+	Xml_SelectSingleNodeValue_AsReal
+	(
+		inNode: inRoot
+		inXPath: "/Settings/Station1/MeasureLineY"
+		inDefault: Station1MeasureLineY
+		outNode: Nil
+		outNodeValue: con_ld1_MeasureLineY
+	)
+
+	//Izbrani recept (seznam Recept) - ob zagonu v nacinu Rocno Station1RecipeUpdate zazna spremembo in ga nalozi (meje rezultatov so samo v receptu).
+	//:HIDDENPORT[inXPath] TRUE
+	Xml_SelectSingleNodeValue_AsString
+	(
+		inNode: inRoot
+		inXPath: "/Settings/Station1/RecipeSelected"
+		inDefault: Station1RecipeSelected
+		outNode: Nil
+		outNodeValue: con_ld1_RecipeSelected
 	)
 }
 
@@ -3880,7 +3861,7 @@ True:
 //:USETYPE EVENTHANDLER
 public Station1RecipeSave()
 {
-	//"Shrani recept": trenutne nastavitve (Station1MeasureLineY) zapise v AKTIVNI recept (Station1RecipeActive = zadnji uspesno nalozen/ustvarjen). Ce aktivnega ni (npr. PLC zahteva recept, ki ne obstaja) -> le opozorilo; nov recept se naredi z "Ustvari nov".
+	//"Shrani recept": trenutne nastavitve (meje rezultatov Station1Result<k>Lower/Upper) zapise v AKTIVNI recept (Station1RecipeActive = zadnji uspesno nalozen/ustvarjen). Ce aktivnega ni (npr. PLC zahteva recept, ki ne obstaja) -> le opozorilo; nov recept se naredi z "Ustvari nov".
 	expression
 	{
 		String inActive
@@ -3953,32 +3934,113 @@ True:
 
 public Station1RecipeWrite(File inFile)
 {
-	//Zapis vsebine recepta (Station 1) v XML: <Recipe><MeasureLineY/></Recipe>. Skupno za Shrani recept in Ustvari nov. Nova polja recepta dodaj sem (in v Station1RecipeApply).
+	//Zapis vsebine recepta (Station 1) v XML: <Recipe><Result<k>Lower/><Result<k>Upper/>...</Recipe> - meje vseh rezultatov (od 1. 12. 2026; Merilna crta Y je nastavitev v AppSettings). Skupno za Shrani recept in Ustvari nov. Nova polja recepta dodaj sem (in v Station1RecipeApply). Rezultat 2 je vzorec za generator (Result2 -> ResultN).
 	FormatRealToString
 	(
-		inReal: Station1MeasureLineY
+		inReal: Station1Result1Lower
 		inIntegerDigitCount: 0
-		inFractionalDigitCount: 3
+		inFractionalDigitCount: 6
 		inDecimalMark: "."
 		inTrailingCharacter: "0"
 		inForceSignPrinting: False
 		inSuffix: ""
-		outString: con_a1b2c3d4_0240_4240_8240_000000000240
+		outString: con_rcw_s_Result1Lower
 	)
 
 	//:HIDDENPORT[inAttributeNames] TRUE
 	//:HIDDENPORT[inAttributeValues] TRUE
 	Xml_CreateNode
 	(
-		inName: "MeasureLineY"
-		inText: con_a1b2c3d4_0240_4240_8240_000000000240
+		inName: "Result1Lower"
+		inText: con_rcw_s_Result1Lower
 		inAttributeNames:
 			{
 			}
 		inAttributeValues:
 			{
 			}
-		outNode: con_a1b2c3d4_0241_4241_8241_000000000241
+		outNode: con_rcw_n_Result1Lower
+	)
+
+	FormatRealToString
+	(
+		inReal: Station1Result1Upper
+		inIntegerDigitCount: 0
+		inFractionalDigitCount: 6
+		inDecimalMark: "."
+		inTrailingCharacter: "0"
+		inForceSignPrinting: False
+		inSuffix: ""
+		outString: con_rcw_s_Result1Upper
+	)
+
+	//:HIDDENPORT[inAttributeNames] TRUE
+	//:HIDDENPORT[inAttributeValues] TRUE
+	Xml_CreateNode
+	(
+		inName: "Result1Upper"
+		inText: con_rcw_s_Result1Upper
+		inAttributeNames:
+			{
+			}
+		inAttributeValues:
+			{
+			}
+		outNode: con_rcw_n_Result1Upper
+	)
+
+	FormatRealToString
+	(
+		inReal: Station1Result2Lower
+		inIntegerDigitCount: 0
+		inFractionalDigitCount: 6
+		inDecimalMark: "."
+		inTrailingCharacter: "0"
+		inForceSignPrinting: False
+		inSuffix: ""
+		outString: con_rcw_s_Result2Lower
+	)
+
+	//:HIDDENPORT[inAttributeNames] TRUE
+	//:HIDDENPORT[inAttributeValues] TRUE
+	Xml_CreateNode
+	(
+		inName: "Result2Lower"
+		inText: con_rcw_s_Result2Lower
+		inAttributeNames:
+			{
+			}
+		inAttributeValues:
+			{
+			}
+		outNode: con_rcw_n_Result2Lower
+	)
+
+	FormatRealToString
+	(
+		inReal: Station1Result2Upper
+		inIntegerDigitCount: 0
+		inFractionalDigitCount: 6
+		inDecimalMark: "."
+		inTrailingCharacter: "0"
+		inForceSignPrinting: False
+		inSuffix: ""
+		outString: con_rcw_s_Result2Upper
+	)
+
+	//:HIDDENPORT[inAttributeNames] TRUE
+	//:HIDDENPORT[inAttributeValues] TRUE
+	Xml_CreateNode
+	(
+		inName: "Result2Upper"
+		inText: con_rcw_s_Result2Upper
+		inAttributeNames:
+			{
+			}
+		inAttributeValues:
+			{
+			}
+		outNode: con_rcw_n_Result2Upper
 	)
 
 	//:HIDDENPORT[inAttributeNames] TRUE
@@ -3993,34 +4055,27 @@ public Station1RecipeWrite(File inFile)
 		inAttributeValues:
 			{
 			}
-		outNode: con_a1b2c3d4_0242_4242_8242_000000000242
+		outNode: con_rcw_root
 	)
 
-	//:HIDDENPORT[inChild2] TRUE
-	//:HIDDENPORT[inChild3] TRUE
-	//:HIDDENPORT[inChild4] TRUE
-	//:HIDDENPORT[inChild5] TRUE
-	//:HIDDENPORT[inChild6] TRUE
-	//:HIDDENPORT[inChild7] TRUE
-	//:HIDDENPORT[inChild8] TRUE
 	Xml_AddChildNodes
 	(
-		inParent: con_a1b2c3d4_0242_4242_8242_000000000242
-		inChild1: con_a1b2c3d4_0241_4241_8241_000000000241
-		inChild2: Nil
-		inChild3: Nil
-		inChild4: Nil
+		inParent: con_rcw_root
+		inChild1: con_rcw_n_Result1Lower
+		inChild2: con_rcw_n_Result1Upper
+		inChild3: con_rcw_n_Result2Lower
+		inChild4: con_rcw_n_Result2Upper
 		inChild5: Nil
 		inChild6: Nil
 		inChild7: Nil
 		inChild8: Nil
-		outNode: con_a1b2c3d4_0243_4243_8243_000000000243
+		outNode: con_rcw_add_1
 	)
 
 	Xml_SaveFile
 	(
 		inFile: inFile
-		inNode: con_a1b2c3d4_0243_4243_8243_000000000243
+		inNode: con_rcw_add_1
 	)
 }
 
@@ -4122,14 +4177,45 @@ True:
 		outNode: con_a1b2c3d4_0249_4249_8249_000000000249
 	)
 
+	//Meje rezultatov iz recepta -> HMI polja Spodnja/Zgornja meja (Input vezava, Gotcha 9); manjkajoce polje (star recept) obdrzi trenutno vrednost.
 	//:HIDDENPORT[inXPath] TRUE
 	Xml_SelectSingleNodeValue_AsReal
 	(
 		inNode: con_a1b2c3d4_0249_4249_8249_000000000249
-		inXPath: "/Recipe/MeasureLineY"
-		inDefault: Station1MeasureLineY
+		inXPath: "/Recipe/Result1Lower"
+		inDefault: Station1Result1Lower
 		outNode: Nil
-		outNodeValue: con_a1b2c3d4_024a_424a_824a_00000000024a
+		outNodeValue: con_rca_Result1Lower
+	)
+
+	//:HIDDENPORT[inXPath] TRUE
+	Xml_SelectSingleNodeValue_AsReal
+	(
+		inNode: con_a1b2c3d4_0249_4249_8249_000000000249
+		inXPath: "/Recipe/Result1Upper"
+		inDefault: Station1Result1Upper
+		outNode: Nil
+		outNodeValue: con_rca_Result1Upper
+	)
+
+	//:HIDDENPORT[inXPath] TRUE
+	Xml_SelectSingleNodeValue_AsReal
+	(
+		inNode: con_a1b2c3d4_0249_4249_8249_000000000249
+		inXPath: "/Recipe/Result2Lower"
+		inDefault: Station1Result2Lower
+		outNode: Nil
+		outNodeValue: con_rca_Result2Lower
+	)
+
+	//:HIDDENPORT[inXPath] TRUE
+	Xml_SelectSingleNodeValue_AsReal
+	(
+		inNode: con_a1b2c3d4_0249_4249_8249_000000000249
+		inXPath: "/Recipe/Result2Upper"
+		inDefault: Station1Result2Upper
+		outNode: Nil
+		outNodeValue: con_rca_Result2Upper
 	)
 
 	expression
@@ -4919,7 +5005,7 @@ public Station1LanguageTexts(XmlNode inRoot)
 	(
 		inNode: inRoot
 		inXPath: "/Language/SettingsStation1MeasureHeader"
-		inDefault: "  Rezultati in graf"
+		inDefault: "  Meritev in graf"
 		outNode: Nil
 		outNodeValue: con_lng_SettingsStation1MeasureHeader
 	)
@@ -5551,60 +5637,6 @@ public Station1SettingsSave(XmlNode outNode)
 		outNode: con_sv1_n_CameraAddress
 	)
 
-	FormatRealToString
-	(
-		inReal: Station1Result1Lower
-		inIntegerDigitCount: 0
-		inFractionalDigitCount: 6
-		inDecimalMark: "."
-		inTrailingCharacter: "0"
-		inForceSignPrinting: False
-		inSuffix: ""
-		outString: con_sv1_s_Result1Lower
-	)
-
-	//:HIDDENPORT[inAttributeNames] TRUE
-	//:HIDDENPORT[inAttributeValues] TRUE
-	Xml_CreateNode
-	(
-		inName: "Result1Lower"
-		inText: con_sv1_s_Result1Lower
-		inAttributeNames:
-			{
-			}
-		inAttributeValues:
-			{
-			}
-		outNode: con_sv1_n_Result1Lower
-	)
-
-	FormatRealToString
-	(
-		inReal: Station1Result1Upper
-		inIntegerDigitCount: 0
-		inFractionalDigitCount: 6
-		inDecimalMark: "."
-		inTrailingCharacter: "0"
-		inForceSignPrinting: False
-		inSuffix: ""
-		outString: con_sv1_s_Result1Upper
-	)
-
-	//:HIDDENPORT[inAttributeNames] TRUE
-	//:HIDDENPORT[inAttributeValues] TRUE
-	Xml_CreateNode
-	(
-		inName: "Result1Upper"
-		inText: con_sv1_s_Result1Upper
-		inAttributeNames:
-			{
-			}
-		inAttributeValues:
-			{
-			}
-		outNode: con_sv1_n_Result1Upper
-	)
-
 	IntegerToString
 	(
 		inInteger: Station1Result1Decimals
@@ -5678,60 +5710,6 @@ public Station1SettingsSave(XmlNode outNode)
 			{
 			}
 		outNode: con_sv1_n_Result1YMax
-	)
-
-	FormatRealToString
-	(
-		inReal: Station1Result2Lower
-		inIntegerDigitCount: 0
-		inFractionalDigitCount: 6
-		inDecimalMark: "."
-		inTrailingCharacter: "0"
-		inForceSignPrinting: False
-		inSuffix: ""
-		outString: con_sv1_s_Result2Lower
-	)
-
-	//:HIDDENPORT[inAttributeNames] TRUE
-	//:HIDDENPORT[inAttributeValues] TRUE
-	Xml_CreateNode
-	(
-		inName: "Result2Lower"
-		inText: con_sv1_s_Result2Lower
-		inAttributeNames:
-			{
-			}
-		inAttributeValues:
-			{
-			}
-		outNode: con_sv1_n_Result2Lower
-	)
-
-	FormatRealToString
-	(
-		inReal: Station1Result2Upper
-		inIntegerDigitCount: 0
-		inFractionalDigitCount: 6
-		inDecimalMark: "."
-		inTrailingCharacter: "0"
-		inForceSignPrinting: False
-		inSuffix: ""
-		outString: con_sv1_s_Result2Upper
-	)
-
-	//:HIDDENPORT[inAttributeNames] TRUE
-	//:HIDDENPORT[inAttributeValues] TRUE
-	Xml_CreateNode
-	(
-		inName: "Result2Upper"
-		inText: con_sv1_s_Result2Upper
-		inAttributeNames:
-			{
-			}
-		inAttributeValues:
-			{
-			}
-		outNode: con_sv1_n_Result2Upper
 	)
 
 	IntegerToString
@@ -5895,6 +5873,48 @@ public Station1SettingsSave(XmlNode outNode)
 		outNode: con_sv1_n_RecipeSource
 	)
 
+	FormatRealToString
+	(
+		inReal: Station1MeasureLineY
+		inIntegerDigitCount: 0
+		inFractionalDigitCount: 6
+		inDecimalMark: "."
+		inTrailingCharacter: "0"
+		inForceSignPrinting: False
+		inSuffix: ""
+		outString: con_sv1_s_MeasureLineY
+	)
+
+	//:HIDDENPORT[inAttributeNames] TRUE
+	//:HIDDENPORT[inAttributeValues] TRUE
+	Xml_CreateNode
+	(
+		inName: "MeasureLineY"
+		inText: con_sv1_s_MeasureLineY
+		inAttributeNames:
+			{
+			}
+		inAttributeValues:
+			{
+			}
+		outNode: con_sv1_n_MeasureLineY
+	)
+
+	//:HIDDENPORT[inAttributeNames] TRUE
+	//:HIDDENPORT[inAttributeValues] TRUE
+	Xml_CreateNode
+	(
+		inName: "RecipeSelected"
+		inText: Station1RecipeSelected
+		inAttributeNames:
+			{
+			}
+		inAttributeValues:
+			{
+			}
+		outNode: con_sv1_n_RecipeSelected
+	)
+
 	//:HIDDENPORT[inAttributeNames] TRUE
 	//:HIDDENPORT[inAttributeValues] TRUE
 	Xml_CreateNode
@@ -5918,32 +5938,32 @@ public Station1SettingsSave(XmlNode outNode)
 		inChild3: con_sv1_n_ImageFolder
 		inChild4: con_sv1_n_AcquisitionMode
 		inChild5: con_sv1_n_CameraAddress
-		inChild6: con_sv1_n_Result1Lower
-		inChild7: con_sv1_n_Result1Upper
-		inChild8: con_sv1_n_Result1Decimals
+		inChild6: con_sv1_n_Result1Decimals
+		inChild7: con_sv1_n_Result1YMin
+		inChild8: con_sv1_n_Result1YMax
 		outNode: con_sv1_add_1
 	)
 
 	Xml_AddChildNodes
 	(
 		inParent: con_sv1_add_1
-		inChild1: con_sv1_n_Result1YMin
-		inChild2: con_sv1_n_Result1YMax
-		inChild3: con_sv1_n_Result2Lower
-		inChild4: con_sv1_n_Result2Upper
-		inChild5: con_sv1_n_Result2Decimals
-		inChild6: con_sv1_n_Result2YMin
-		inChild7: con_sv1_n_Result2YMax
-		inChild8: con_sv1_n_GraphPointCount
+		inChild1: con_sv1_n_Result2Decimals
+		inChild2: con_sv1_n_Result2YMin
+		inChild3: con_sv1_n_Result2YMax
+		inChild4: con_sv1_n_GraphPointCount
+		inChild5: con_sv1_n_MeasureLineY
+		inChild6: con_sv1_n_ImagesFolderOK
+		inChild7: con_sv1_n_ImagesFolderNOK
+		inChild8: con_sv1_n_RecipeSource
 		outNode: con_sv1_add_2
 	)
 
 	Xml_AddChildNodes
 	(
 		inParent: con_sv1_add_2
-		inChild1: con_sv1_n_ImagesFolderOK
-		inChild2: con_sv1_n_ImagesFolderNOK
-		inChild3: con_sv1_n_RecipeSource
+		inChild1: con_sv1_n_RecipeSelected
+		inChild2: Nil
+		inChild3: Nil
 		inChild4: Nil
 		inChild5: Nil
 		inChild6: Nil

@@ -1,4 +1,7 @@
 <?xml version="1.0"?>
 <Recipe>
-	<MeasureLineY>150.000</MeasureLineY>
+	<Result1Lower>0.000000</Result1Lower>
+	<Result1Upper>300.000000</Result1Upper>
+	<Result2Lower>0.000000</Result2Lower>
+	<Result2Upper>180.000000</Result2Upper>
 </Recipe>
