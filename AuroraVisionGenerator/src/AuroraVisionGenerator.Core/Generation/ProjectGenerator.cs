@@ -107,6 +107,9 @@ public static class ProjectGenerator
             Doc(basePath + ".docx", () => File.WriteAllBytes(basePath + ".docx", doc.ToDocx()));
         }
 
+        // faza 5: baseline za kasnejšo posodobitev (Posodobi projekt) – opis + nedotaknjene generirane datoteke
+        WriteBaseline(outputDirectory, name, model, tpl);
+
         result.Messages.Add($"Projekt: {result.ProjectFile}");
         result.Messages.Add($"Postaj: {model.Stations.Count}, rezultatov: {model.Stations.Sum(s => s.Results.Count)}; mape Files\\Log, Recipes\\StationN, SavedFiles\\StationN\\OK|NOK ustvarjene.");
         result.Messages.Add($"PLC: {Rel(scl)}, {Rel(csv)}; navodila: Navodila\\{name}_PLC_navodila, {name}_PLC_signali, {name}_Vision_navodila, {name}_HMI_navodila (.docx, .html, .md)");
@@ -115,6 +118,39 @@ public static class ProjectGenerator
     }
 
     private static void WriteUtf8Bom(string path, string text) => File.WriteAllText(path, text, new System.Text.UTF8Encoding(true));
+
+    /// <summary>Mapa generatorja v projektu (opis, baseline, varnostne kopije posodobitev).</summary>
+    public const string AvgDir = ".avg";
+    public static string ModelPath(string projectDir) => Path.Combine(projectDir, AvgDir, "model.avg.json");
+    public static string BaselineDir(string projectDir) => Path.Combine(projectDir, AvgDir, "baseline");
+
+    /// <summary>Datoteke, ki jih uporabnik ureja v Aurori in se pri posodobitvi spajajo (relativne poti).</summary>
+    public static List<string> MergedFiles(string dir, string name)
+    {
+        var list = new List<string> { name + ".avcode", name + ".avhmi", name + ".avview", name + ".avproj" };
+        var lang = Path.Combine(dir, "Files", "Lang");
+        if (Directory.Exists(lang))
+            list.AddRange(Directory.GetFiles(lang, "*.xml").OrderBy(f => f, StringComparer.OrdinalIgnoreCase).Select(f => Path.Combine("Files", "Lang", Path.GetFileName(f))));
+        return list.Where(f => File.Exists(Path.Combine(dir, f))).ToList();
+    }
+
+    private static void WriteBaseline(string outputDirectory, string name, VisionProject model, string tpl)
+    {
+        var bd = BaselineDir(outputDirectory);
+        if (Directory.Exists(bd)) Directory.Delete(bd, recursive: true);
+        foreach (var rel in MergedFiles(outputDirectory, name))
+        {
+            var target = Path.Combine(bd, rel);
+            Directory.CreateDirectory(Path.GetDirectoryName(target)!);
+            File.Copy(Path.Combine(outputDirectory, rel), target);
+        }
+        model.SaveJson(ModelPath(outputDirectory));
+        var ver = Path.Combine(tpl, "TEMPLATE_VERSION.txt");
+        if (File.Exists(ver)) File.Copy(ver, Path.Combine(outputDirectory, AvgDir, "TEMPLATE_VERSION.txt"), overwrite: true);
+        File.WriteAllText(Path.Combine(outputDirectory, AvgDir, "README.txt"),
+            "Mapa generatorja AVG: model.avg.json = opis, iz katerega je projekt generiran; baseline\\ = nedotaknjeni generirani datoteki\r\n" +
+            "(osnova za Posodobi projekt – tvoje spremembe se zaznajo kot razlika do baseline); backup_* = stanje pred posodobitvijo.\r\nNe brisi in ne urejaj.\r\n");
+    }
 
     private static void CopyText(string from, string to, Func<string, string> transform)
     {

@@ -72,6 +72,8 @@
                 <Button Content="Preveri" Click="Check_Click"/>
                 <Button x:Name="GenerateButton" Content="Generiraj projekt …" Click="Generate_Click"
                         ToolTip="Ustvari Aurora projekt (.avproj z mapami) za vse postaje. Postaja ima 1..16 rezultatov (tabela na zaslonu jih pokaže do 9, izvoz CSV vse)."/>
+                <Button Content="Posodobi projekt …" Click="Update_Click"
+                        ToolTip="Obstoječi generirani projekt posodobi po tem opisu (npr. dodane postaje, spremenjeni rezultati). Ročne spremembe v Aurori (algoritem, globali, HMI) se ohranijo; pred tem se naredi varnostna kopija v .avg\backup_…"/>
             </StackPanel>
         </Border>
 

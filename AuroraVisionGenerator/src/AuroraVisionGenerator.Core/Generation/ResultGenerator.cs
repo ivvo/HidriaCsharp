@@ -151,6 +151,15 @@ public static class ResultGenerator
             }
         }
         if (!changed) return;
+        // izraz, katerega izhodna žica ni več uporabljena (npr. izbira grafa pri enem rezultatu) → odstrani
+        foreach (var b in result.Where(b => Head(b) == "expression").ToList())
+        {
+            var outs = b.Select(l => PortRx.Match(l)).Where(m => m.Success && m.Groups["name"].Value.StartsWith("out") && m.Groups["val"].Value.StartsWith("con_"))
+                .Select(m => m.Groups["val"].Value).ToList();
+            if (outs.Count == 0) continue;
+            var used = result.Where(o => !ReferenceEquals(o, b)).SelectMany(o => o).Any(l => outs.Any(w => System.Text.RegularExpressions.Regex.IsMatch(l, $@"\b{w}\b")));
+            if (!used && outs.All(w => w.StartsWith("con_s1_graphsel"))) result.Remove(b);
+        }
         f.Body.Clear();
         var first = true;
         foreach (var b in result)
@@ -298,6 +307,9 @@ public static class ResultGenerator
             if (MentionsR2(l) || IndexedR2.IsMatch(l)) throw new InvalidDataException($"Predloga ({fn}): izraz {name} omenja rezultat 2, generator pa ga ne zna zgraditi.");
             nb.Add(l);
         }
+        // pri enem rezultatu izbira (inSel) ni potrebna – neuporabljen vhod izraza Aurora javi kot opozorilo
+        if (nb.Any(l => l == "\t\tInteger inSel") && !nb.Any(l => DeclRx.Match(l) is { Success: true } m && m.Groups["f"].Success && m.Groups["f"].Value.Contains("inSel")))
+            nb.RemoveAll(l => l == "\t\tInteger inSel" || l.StartsWith("\t\tinSel: "));
         return nb;
     }
 

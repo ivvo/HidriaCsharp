@@ -142,7 +142,7 @@ public partial class MainWindow : Window
         if (dlg.ShowDialog(this) != true) return;
         var outDir = Path.Combine(dlg.FolderName, Core.Generation.ProjectGenerator.SafeFileName(_project.Name));
         if (Directory.Exists(outDir) && Directory.GetFiles(outDir, "*.avproj").Length > 0 &&
-            MessageBox.Show(this, $"V mapi {outDir} že obstaja projekt. Koda in HMI se prepišeta (nastavitve in recepti ostanejo). Nadaljujem?", "AVG",
+            MessageBox.Show(this, $"V mapi {outDir} že obstaja projekt. Koda in HMI se prepišeta – ročne spremembe (algoritem …) se IZGUBIJO (nastavitve in recepti ostanejo).\n\nZa ohranitev ročnih sprememb izberi Ne in uporabi »Posodobi projekt …«.\n\nPrepišem?", "AVG",
                 MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes) return;
         try
         {
@@ -157,6 +157,55 @@ public partial class MainWindow : Window
         {
             Info("NAPAKA pri generiranju: " + ex.Message);
             MessageBox.Show(this, ex.Message, "Generiranje ni uspelo", MessageBoxButton.OK, MessageBoxImage.Error);
+        }
+    }
+
+    private void Update_Click(object sender, RoutedEventArgs e)
+    {
+        CommitEdits();
+        var errors = _project.Check();
+        if (errors.Count > 0) { Check_Click(sender, e); return; }
+        var dlg = new OpenFolderDialog { Title = "Mapa obstoječega generiranega projekta (v njej je .avproj)" };
+        if (dlg.ShowDialog(this) != true) return;
+        var dir = dlg.FolderName;
+        try
+        {
+            var name = Core.Generation.ProjectUpdater.ProjectName(dir);
+            VisionProject? legacy = null;
+            int oldCount;
+            if (Core.Generation.ProjectUpdater.HasStoredModel(dir)) oldCount = Core.Generation.ProjectUpdater.LoadStoredModel(dir).Stations.Count;
+            else
+            {
+                MessageBox.Show(this, "Projekt je bil generiran pred fazo 5 in nima shranjenega opisa (.avg\\model.avg.json).\n\n" +
+                    "Izberi opis (.avg.json), iz katerega je bil projekt generiran – iz njega se ugotovi, kaj si v Aurori spremenil ročno.",
+                    "Posodobi projekt", MessageBoxButton.OK, MessageBoxImage.Information);
+                var od = new OpenFileDialog { Filter = FileFilter, Title = "Opis, iz katerega je bil projekt generiran" };
+                if (od.ShowDialog(this) != true) return;
+                legacy = VisionProject.LoadJson(od.FileName);
+                oldCount = legacy.Stations.Count;
+            }
+            if (MessageBox.Show(this,
+                    $"Posodobim projekt {name}?\n\nPostaj: {oldCount} → {_project.Stations.Count}\n\n" +
+                    "Ročne spremembe (algoritem, globali, HMI) se ohranijo. Pred tem se naredi varnostna kopija v .avg\\backup_…\n" +
+                    "Projekt naj bo v Aurori zaprt.", "Posodobi projekt", MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes) return;
+
+            var r = Core.Generation.ProjectUpdater.Update(dir, _project, legacy);
+            foreach (var i in r.Issues) Info(i.ToString());
+            foreach (var c in r.Conflicts) Info("KONFLIKT: " + c);
+            foreach (var n in r.Notes) Info("  " + n);
+            foreach (var m in r.Messages) Info(m);
+            var summary = r.HasErrors ? "Posodobitev: statična preverba je našla napake (glej zgoraj) – po potrebi obnovi iz varnostne kopije."
+                : r.Conflicts.Count > 0 ? $"Posodobitev: {r.Conflicts.Count} konfliktov – tam je ostala tvoja različica; preveri jih in Program Issues v Aurori."
+                : "Posodobitev uspela brez konfliktov – odpri .avproj v Aurori in preveri Program Issues.";
+            Info(summary);
+            if (MessageBox.Show(this, summary + $"\n\nVarnostna kopija: {r.BackupDirectory}\n\nOdprem mapo projekta?", "Posodobi projekt", MessageBoxButton.YesNo,
+                    r.HasErrors || r.Conflicts.Count > 0 ? MessageBoxImage.Warning : MessageBoxImage.Information) == MessageBoxResult.Yes)
+                System.Diagnostics.Process.Start("explorer.exe", dir);
+        }
+        catch (Exception ex)
+        {
+            Info("NAPAKA pri posodobitvi: " + ex.Message);
+            MessageBox.Show(this, ex.Message, "Posodobitev ni uspela", MessageBoxButton.OK, MessageBoxImage.Error);
         }
     }
 

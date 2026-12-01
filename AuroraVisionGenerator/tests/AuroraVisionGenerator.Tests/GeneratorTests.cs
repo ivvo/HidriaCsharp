@@ -124,6 +124,9 @@ public class GeneratorTests
         foreach (var f in code.Functions.Where(f => Regex.IsMatch(f.Name, @"Station1(?!\d)")))
             Assert.DoesNotContain(f.Body, l => !l.TrimStart().StartsWith("//") && Regex.IsMatch(l, @"[Rr]esult2(?!\d)"));
         Assert.Contains("Bool outIsBad = \"(inResult1 < inLower1 or inResult1 > inUpper1)\"", Body("Station1ProcessResult"));
+        Assert.DoesNotContain("inSel", Body("Station1UpdateGraph"));
+        Assert.DoesNotContain("con_s1_graphsel", Body("Station1UpdateGraph"));
+        Assert.Contains("inSel: con_s1_graphsel", Body("Station2UpdateGraph"));
         Assert.Null(hmi.FindControl("SettingsStation1Result2Lower"));
         Assert.Contains("StringArray outGraphList = \"{inLabel1}\"", Body("Station1LanguageTexts"));
 
