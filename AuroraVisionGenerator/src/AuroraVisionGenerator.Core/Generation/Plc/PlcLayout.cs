@@ -15,6 +15,7 @@ public sealed record PlcSignal(string Station, string StationName, string Direct
 public static class PlcLayout
 {
     public const string HeartbeatDbName = "VISION_Heartbeat";
+    public const string SystemDbName = "VISION_System";
     public const string FbName = "FB_Vision";
     public const string CycleFcName = "Vision_Cycle";
     public const int ReadDbLength = 72;
@@ -35,6 +36,26 @@ public static class PlcLayout
 
     public static string ResultMeaning(ResultModel r) =>
         $"{r.Name}{(string.IsNullOrWhiteSpace(r.Unit) ? "" : $" [{r.Unit}]")}, meje {Num(r.Lower)} … {Num(r.Upper)}, −1E9 = ni meritve";
+
+    /// <summary>Kratko ime in opis signala za preprosto tabelo signalov (dokument PLC_signali).</summary>
+    public static (string Name, string Text) Short(PlcSignal s) => s.Member switch
+    {
+        "Heartbeat.%X0" => ("Heartbeat.Offline", "1 = strojni vid nima povezave s PLC"),
+        "Heartbeat.%X1" => ("Heartbeat.Live", "menja 0/1 vsakih 500 ms, dokler strojni vid teče"),
+        "Heartbeat.%X2" => ("Heartbeat.Error", "1 = napaka komunikacije"),
+        "TypeNo" => ("TypeNo", "številka tipa (recept); 0 = brez"),
+        "ProgramNo" => ("ProgramNo", "številka programa (recept)"),
+        "Trigger" => ("Trigger", "nova številka 1..254 sproži en zajem; 0 ali 255 = reset"),
+        "Reserve_3..Reserve_5" => ("Reserve_3..5", "rezerva"),
+        "DMC" => ("DMC", "koda kosa (ostanek $00)"),
+        "TypeNo_Ack" => ("TypeNo_Ack", "= TypeNo, ko je recept naložen"),
+        "ProgramNo_Ack" => ("ProgramNo_Ack", "= ProgramNo, ko je recept naložen"),
+        "Status.%X0 (Ready)" => ("Status.Ready", "1 = pripravljen za zajem"),
+        "Status.%X1 (Error)" => ("Status.Error", "1 = napaka (kamera, recept ali povezava)"),
+        "Status.%X2 (PartBad)" => ("Status.PartBad", "1 = zadnji kos NOK"),
+        "Trigger_Ack" => ("Trigger_Ack", "= Trigger, ko je zajem končan in so rezultati zapisani"),
+        _ => (s.Member, s.Meaning),
+    };
 
     public static List<PlcSignal> Signals(VisionProject m)
     {

@@ -110,6 +110,133 @@ public sealed class DocBuilder
         return e;
     }
 
+    // ---------------- Word (.docx) ----------------
+    // Isti videz kot orodjarna dokumentacije (D:\Claude\Dokumentacije\AuroraVision\_src\gen_docs.ps1): Calibri,
+    // naslovi #1F497D, alineje "•", koda Consolas na #F2F2F2; OOXML zip brez zunanjih knjižnic (Word COM na tem PC visi).
+    public byte[] ToDocx()
+    {
+        var b = new StringBuilder();
+        b.Append(DocxPara(Title, "center", 0, 60, 0, null, 44, true, false, "1F497D", outline: null));
+        foreach (var blk in _blocks)
+        {
+            switch (blk)
+            {
+                case Heading h:
+                    var (sz, color, before) = h.Level switch { 1 => (30, "1F497D", 280), 2 => (24, "373737", 180), _ => (22, "373737", 140) };
+                    b.Append(DocxPara(h.Text, "left", before, 80, 0, null, sz, true, false, color, outline: h.Level - 1, keepNext: true));
+                    break;
+                case Para p: b.Append(DocxPara(p.Text, "both", 0, 120, 0, null, 21, false, false, null)); break;
+                case Note n: b.Append(DocxPara("**Pozor:** " + n.Text, "left", 60, 160, 0, "FFF4E0", 21, false, false, null, leftBorder: "E3A33A")); break;
+                case ListBlock l:
+                    for (var i = 0; i < l.Items.Count; i++)
+                        b.Append(DocxPara((l.Numbered ? $"{i + 1}.  " : "\u2022  ") + l.Items[i], "left", 0, 60, 360, null, 21, false, false, null, hanging: 280));
+                    b.Append(DocxPara("", "left", 0, 60, 0, null, 10, false, false, null));
+                    break;
+                case TableBlock t: b.Append(DocxTable(t)); break;
+                case CodeBlock c:
+                    foreach (var line in c.Text.Replace("\r", "").Split('\n'))
+                        b.Append(DocxRawPara(line, 240, "F2F2F2", "Consolas", 17));
+                    b.Append(DocxPara("", "left", 0, 60, 0, null, 10, false, false, null));
+                    break;
+            }
+        }
+        var doc = "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?><w:document xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\" xmlns:r=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships\"><w:body>"
+            + b + "<w:sectPr><w:pgSz w:w=\"11906\" w:h=\"16838\"/><w:pgMar w:top=\"1000\" w:right=\"1080\" w:bottom=\"1000\" w:left=\"1080\" w:header=\"708\" w:footer=\"708\" w:gutter=\"0\"/></w:sectPr></w:body></w:document>";
+        const string ct = "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?><Types xmlns=\"http://schemas.openxmlformats.org/package/2006/content-types\"><Default Extension=\"rels\" ContentType=\"application/vnd.openxmlformats-package.relationships+xml\"/><Default Extension=\"xml\" ContentType=\"application/xml\"/><Override PartName=\"/word/document.xml\" ContentType=\"application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml\"/></Types>";
+        const string rels = "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?><Relationships xmlns=\"http://schemas.openxmlformats.org/package/2006/relationships\"><Relationship Id=\"rId1\" Type=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument\" Target=\"word/document.xml\"/></Relationships>";
+        const string docRels = "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?><Relationships xmlns=\"http://schemas.openxmlformats.org/package/2006/relationships\"></Relationships>";
+        using var ms = new MemoryStream();
+        using (var zip = new System.IO.Compression.ZipArchive(ms, System.IO.Compression.ZipArchiveMode.Create, leaveOpen: true))
+        {
+            void Add(string name, string text)
+            {
+                using var w = new StreamWriter(zip.CreateEntry(name).Open(), new UTF8Encoding(false));
+                w.Write(text);
+            }
+            Add("[Content_Types].xml", ct);
+            Add("_rels/.rels", rels);
+            Add("word/document.xml", doc);
+            Add("word/_rels/document.xml.rels", docRels);
+        }
+        return ms.ToArray();
+    }
+
+    private static string X(string s) => s.Replace("&", "&amp;").Replace("<", "&lt;").Replace(">", "&gt;").Replace("\"", "&quot;");
+
+    private static string RPr(string font, int sz, bool bold, bool italic, string? color, string? shade = null)
+    {
+        var x = $"<w:rPr><w:rFonts w:ascii=\"{font}\" w:hAnsi=\"{font}\" w:cs=\"{font}\"/>";
+        if (bold) x += "<w:b/>";
+        if (italic) x += "<w:i/>";
+        if (color != null) x += $"<w:color w:val=\"{color}\"/>";
+        if (shade != null) x += $"<w:shd w:val=\"clear\" w:color=\"auto\" w:fill=\"{shade}\"/>";
+        return x + $"<w:sz w:val=\"{sz}\"/><w:szCs w:val=\"{sz}\"/></w:rPr>";
+    }
+
+    /// <summary>Teki odstavka z **krepko** in `koda`.</summary>
+    private static string Runs(string text, int sz, bool bold, bool italic, string? color)
+    {
+        var sb = new StringBuilder();
+        foreach (var part in Regex.Split(text, @"(\*\*.+?\*\*|`[^`]+`)"))
+        {
+            if (part.Length == 0) continue;
+            string rpr, t;
+            if (part.StartsWith("**") && part.EndsWith("**") && part.Length > 4) { rpr = RPr("Calibri", sz, true, italic, color); t = part[2..^2]; }
+            else if (part.StartsWith("`") && part.EndsWith("`") && part.Length > 2) { rpr = RPr("Consolas", Math.Max(sz - 2, 14), bold, italic, color, "F2F2F2"); t = part[1..^1]; }
+            else { rpr = RPr("Calibri", sz, bold, italic, color); t = part; }
+            sb.Append("<w:r>").Append(rpr).Append("<w:t xml:space=\"preserve\">").Append(X(t)).Append("</w:t></w:r>");
+        }
+        return sb.ToString();
+    }
+
+    private static string DocxPara(string text, string jc, int before, int after, int left, string? shade, int sz, bool bold, bool italic, string? color,
+        int? outline = null, bool keepNext = false, int hanging = 0, string? leftBorder = null)
+    {
+        var p = "<w:p><w:pPr>";
+        if (keepNext) p += "<w:keepNext/>";
+        if (leftBorder != null) p += $"<w:pBdr><w:left w:val=\"single\" w:sz=\"24\" w:space=\"6\" w:color=\"{leftBorder}\"/></w:pBdr>";
+        if (shade != null) p += $"<w:shd w:val=\"clear\" w:color=\"auto\" w:fill=\"{shade}\"/>";
+        p += $"<w:spacing w:before=\"{before}\" w:after=\"{after}\" w:line=\"276\" w:lineRule=\"auto\"/>";
+        if (left > 0 || hanging > 0) p += $"<w:ind w:left=\"{left}\"" + (hanging > 0 ? $" w:hanging=\"{hanging}\"" : "") + "/>";
+        p += $"<w:jc w:val=\"{jc}\"/>";
+        if (outline != null) p += $"<w:outlineLvl w:val=\"{outline}\"/>";
+        return p + "</w:pPr>" + Runs(text, sz, bold, italic, color) + "</w:p>";
+    }
+
+    private static string DocxRawPara(string text, int left, string shade, string font, int sz) =>
+        $"<w:p><w:pPr><w:shd w:val=\"clear\" w:color=\"auto\" w:fill=\"{shade}\"/><w:spacing w:before=\"0\" w:after=\"0\"/><w:ind w:left=\"{left}\"/></w:pPr>"
+        + $"<w:r>{RPr(font, sz, false, false, null)}<w:t xml:space=\"preserve\">{X(text)}</w:t></w:r></w:p>";
+
+    private static string DocxTable(TableBlock t)
+    {
+        const string border = "C6D3E3";
+        var sb = new StringBuilder("<w:tbl><w:tblPr><w:tblW w:w=\"5000\" w:type=\"pct\"/><w:tblBorders>");
+        foreach (var side in new[] { "top", "left", "bottom", "right", "insideH", "insideV" })
+            sb.Append($"<w:{side} w:val=\"single\" w:sz=\"4\" w:space=\"0\" w:color=\"{border}\"/>");
+        sb.Append("</w:tblBorders><w:tblLayout w:type=\"autofit\"/><w:tblCellMar><w:left w:w=\"80\" w:type=\"dxa\"/><w:right w:w=\"80\" w:type=\"dxa\"/></w:tblCellMar></w:tblPr><w:tblGrid>");
+        var colW = 9746 / Math.Max(1, t.Headers.Count); // širina besedila A4 z robovi 1080
+        foreach (var _ in t.Headers) sb.Append($"<w:gridCol w:w=\"{colW}\"/>");
+        sb.Append("</w:tblGrid>");
+        void Row(IEnumerable<string> cells, bool head)
+        {
+            sb.Append("<w:tr>");
+            if (head) sb.Append("<w:trPr><w:tblHeader/><w:cantSplit/></w:trPr>");
+            else sb.Append("<w:trPr><w:cantSplit/></w:trPr>");
+            foreach (var c in cells)
+            {
+                sb.Append("<w:tc><w:tcPr>");
+                if (head) sb.Append("<w:shd w:val=\"clear\" w:color=\"auto\" w:fill=\"DCE6F1\"/>");
+                sb.Append("</w:tcPr><w:p><w:pPr><w:spacing w:before=\"20\" w:after=\"20\"/></w:pPr>").Append(Runs(c, 18, head, false, head ? "1F497D" : null)).Append("</w:p></w:tc>");
+            }
+            sb.Append("</w:tr>");
+        }
+        Row(t.Headers, true);
+        foreach (var r in t.Rows) Row(r, false);
+        sb.Append("</w:tbl>");
+        sb.Append(DocxPara("", "left", 0, 80, 0, null, 10, false, false, null));
+        return sb.ToString();
+    }
+
     private const string Css = """
 :root { --fg: #1d2330; --muted: #5b6475; --line: #d5dae3; --head: #0b3d91; --bg: #ffffff; --code: #f2f4f8; --warn: #fff4e0; --warnline: #e3a33a; }
 @media (prefers-color-scheme: dark) { :root { --fg: #e6e9ef; --muted: #a3abba; --line: #3a4150; --head: #8fb4ff; --bg: #161a22; --code: #222835; --warn: #3a2f1a; --warnline: #c48a2c; } }

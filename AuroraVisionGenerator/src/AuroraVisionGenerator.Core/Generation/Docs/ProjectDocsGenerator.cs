@@ -18,12 +18,37 @@ public static class ProjectDocsGenerator
             Row("IP naslov", m.Plc.Ip), Row("Rack / Slot", $"{m.Plc.Rack} / {m.Plc.Slot}"),
             Row("Heartbeat DB", $"DB{m.Plc.HeartbeatDb} `{HeartbeatDbName}`"), Row("Število postaj", m.Stations.Count.ToString()),
         });
-        d.Table(new[] { "Postaja", "Ime", "WRITE DB (SV → PLC)", "READ DB (PLC → SV)", "Rezultatov", "Dolžina WRITE DB", "HMI vmesnik" },
+        d.Table(new[] { "Postaja", "Ime", "WRITE DB (SV → PLC)", "READ DB (PLC → SV)", "Rezultatov", "Dolžina WRITE DB", "Vmesnik za program stroja" },
             m.Stations.Select((s, i) => Row(Id(i + 1), s.DisplayName, $"DB{s.WriteDb} `{WriteDbName(i + 1)}`", $"DB{s.ReadDb} `{ReadDbName(i + 1)}`",
                 s.Results.Count.ToString(), $"{WriteDbLength(s.Results.Count)} B", $"`{HmiDbName(i + 1)}`")));
         d.P("Številke DB so že nastavljene v Aurora projektu (Nastavitve → Komunikacija) in jih je treba enako nastaviti v TIA.");
 
-        d.H(1, "2. Uvoz v TIA Portal");
+        d.H(1, "2. Zgradba PLC dela");
+        d.P("PLC del ima dve strani. **Protokolna stran** so DB-ji s fiksnimi odmiki, ki jih bere in piše strojni vid (Aurora). **Uporabniška stran** so DB-ji, ki jih uporabljata program stroja in panel. Med njima prevaja `FB_Vision` – za vsako postajo s svojo instanco –, vse skupaj pa vsak cikel PLC poganja `Vision_Cycle` iz OB1.");
+        d.Code(string.Join("\n",
+            "  program stroja / panel                      PLC (generirano)                               strojni vid (Aurora)",
+            "  ----------------------    -------------------------------------------------------    --------------------",
+            $"  {SystemDbName,-22}<-  {CycleFcName} (OB1): heartbeat, AllReady, AnyError    <-  {HeartbeatDbName}",
+            $"  VISION_<Postaja>_HMI   <-> {FbName} (instanca FB_Vision_<Postaja>_DB)          <-> VISION_<Postaja>_Write / _Read"));
+        var roles = new List<IReadOnlyList<string>>
+        {
+            Row($"`{HeartbeatDbName}`", "globalni DB", "strojni vid", "življenjski signal strojnega vida (bit1 menja vsakih 500 ms), Offline, napaka komunikacije"),
+            Row("`VISION_<Postaja>_Write`", "globalni DB", "strojni vid", "potrditve, Status (Ready / Error / PartBad), rezultati – fiksni odmiki"),
+            Row("`VISION_<Postaja>_Read`", "globalni DB", $"PLC (`{FbName}`, `{CycleFcName}`)", "TypeNo, ProgramNo, Trigger, DMC – fiksni odmiki"),
+            Row($"`{SystemDbName}`", "globalni DB", $"`{CycleFcName}`", "skupni signali vseh postaj: Alive, Offline, CommError, AllReady, AnyError"),
+            Row("`VISION_<Postaja>_HMI`", "globalni DB", $"ukaze program stroja / panel, stanje `{FbName}`", "ukazi (Start, recept, DMC) in stanje / rezultat postaje v obliki, primerni za program stroja"),
+            Row($"`{FbName}`", "funkcijski blok (koda)", "–", "logika protokola za eno postajo: recept, sprožitev, čakanje na potrditev, časovna kontrola, zaklep rezultata. En blok za vse postaje."),
+            Row("`FB_Vision_<Postaja>_DB`", "instančni DB", $"`{FbName}`", "spomin FB za to postajo: časovnik odgovora, zaznava robov Start/ResetReq, zadnja številka zahteve, izhodi. Vsaka postaja ima svojega, zato se stanja ne mešajo."),
+            Row($"`{CycleFcName}`", "funkcija FC (koda)", "–", "kliče se v OB1: heartbeat → VISION_System, klic FB za vsako postajo, ob Done kopira rezultate in šteje OK/NOK, prenese DMC, izračuna AllReady / AnyError"),
+        };
+        d.Table(new[] { "Blok", "Vrsta", "Piše", "Namen" }, roles);
+        d.P($"Primerjava s programiranjem: `{FbName}` je razred, `FB_Vision_<Postaja>_DB` je en primerek (objekt) tega razreda, `{CycleFcName}` pa metoda, ki vse primerke pokliče.");
+        d.Bullets(
+            $"Program stroja in panel uporabljata **samo** `VISION_<Postaja>_HMI` in `{SystemDbName}`.",
+            $"V `{HeartbeatDbName}`, `…_Write` in `…_Read` program stroja ne piše – to so protokolni DB-ji (fiksni odmiki, ne-optimizirani). Mešanje pisanja povzroči lažne cikle ali izgubljene potrditve.",
+            "Rezultati v `…_HMI` so zaklenjeni ob `Done` in ostanejo veljavni do naslednje potrditve; v `…_Write` se med naslednjim ciklom že spreminjajo.");
+
+        d.H(1, "3. Uvoz v TIA Portal");
         d.Steps(
             $"Project tree → PLC → **External source files** → **Add new external file** → `{sclFile}`.",
             "Desni klik na datoteko → **Generate blocks from source**. Če bloki z istim imenom že obstajajo, potrdi prepis.",
@@ -31,23 +56,28 @@ public static class ProjectDocsGenerator
             "Odpri `…_Write` in preveri stolpec Offset: `Result[1]` = **4.0**.",
             $"OB1 `Main`: v prvi network povleci FC **`{CycleFcName}`** (brez parametrov).",
             "Compile → Software (rebuild all) → Download.");
-        var blocks = new List<IReadOnlyList<string>> { Row(HeartbeatDbName, $"DB{m.Plc.HeartbeatDb}", "ne-optimiziran", "piše SAMO strojni vid") };
+        var blocks = new List<IReadOnlyList<string>>
+        {
+            Row(HeartbeatDbName, $"DB{m.Plc.HeartbeatDb}", "ne-optimiziran", "piše SAMO strojni vid"),
+            Row(SystemDbName, "poljubna", "optimiziran", $"skupni signali, piše {CycleFcName}"),
+        };
         for (var k = 1; k <= m.Stations.Count; k++)
         {
             var s = m.Stations[k - 1];
             blocks.Add(Row(WriteDbName(k), $"DB{s.WriteDb}", "ne-optimiziran", "piše SAMO strojni vid"));
             blocks.Add(Row(ReadDbName(k), $"DB{s.ReadDb}", "ne-optimiziran", "piše SAMO PLC"));
-            blocks.Add(Row(HmiDbName(k), "poljubna", "optimiziran", "vmesnik za panel / program stroja"));
-            blocks.Add(Row(InstanceDbName(k), "poljubna", "optimiziran", $"instanca `{FbName}`"));
+            blocks.Add(Row(HmiDbName(k), "poljubna", "optimiziran", "ukazi in stanje za program stroja / panel"));
+            blocks.Add(Row(InstanceDbName(k), "poljubna", "optimiziran", $"spomin `{FbName}` za {Id(k)}"));
         }
-        blocks.Add(Row(FbName, "poljubna", "optimiziran", "logika handshake (en FB za vse postaje)"));
-        blocks.Add(Row(CycleFcName, "poljubna", "optimiziran", "klic vseh postaj – v OB1"));
+        blocks.Add(Row(FbName, "poljubna", "optimiziran", "logika protokola (en FB za vse postaje)"));
+        blocks.Add(Row(CycleFcName, "poljubna", "optimiziran", "poganja vse postaje – klic v OB1"));
+        d.P("Številko je treba nastaviti samo pri DB-jih, ki jih bere strojni vid; pri ostalih je vseeno, katero dodeli TIA (Aurora jih ne bere).");
         d.Table(new[] { "Blok", "Številka", "Dostop", "Opomba" }, blocks);
         d.Warning("Pri DB-jih heartbeat in `…_Write` v Watch table **nikoli** ne vklapljaj Modify – piše jih samo strojni vid. `…_Write` mora pokriti vse rezultate (4 + 4·n B); če je krajši, strojni vid zapisa ne more opraviti in povezavo neprestano vzpostavlja znova (lažni triggerji).");
 
-        d.H(1, "3. Protokol (handshake)");
+        d.H(1, "4. Protokol (handshake)");
         d.Bullets(
-            "**Življenjski signal:** strojni vid v heartbeat DB menja bit1 vsakih 500 ms; `FB_Vision.Alive` ugasne, če se bit ne spremeni v 2 s.",
+            $"**Življenjski signal:** strojni vid v heartbeat DB menja bit1 vsakih 500 ms; `{SystemDbName}.Alive` ugasne, če se bit ne spremeni v 2 s.",
             "**Recept:** PLC zapiše `TypeNo`/`ProgramNo` (READ @0/@1). Strojni vid naloži recept `Recipes\\<Postaja>\\T<ttt>_P<ppp>.xml` in ju vrne v `TypeNo_Ack`/`ProgramNo_Ack` (WRITE @0/@1) → `RecipeOk`. Če recepta ni: ni echa, Status.Error = 1 (Ready = 0). V načinu »Ročno« (Nastavitve postaje → Vir recepta) strojni vid vrne echo takoj.",
             "**Status (WRITE @2):** bit0 Ready (povezava, brez napake, recept naložen, kamera v redu), bit1 Error, bit2 PartBad (katerikoli rezultat izven mej ali brez meritve).",
             "**Cikel:** PLC v `Trigger` (READ @2) zapiše novo številko 1..254 → en zajem + meritev. Strojni vid zapiše Status, vse rezultate in na koncu **potrditev** `Trigger_Ack` = ista številka v WRITE @3. Ob potrditvi so Status.PartBad in rezultati že veljavni (`FB_Vision.Done` jih zaklene).",
@@ -56,7 +86,40 @@ public static class ProjectDocsGenerator
             $"**Časovna kontrola:** `{FbName}.ResponseTime` (privzeto 5 s) → `Timeout`.",
             "**DMC:** PLC zapiše DMC kosa v READ @6 (66 znakov, ostanek $00); strojni vid ga zapiše v tabelo rezultatov in ga lahko uporabi za ime slike.");
 
-        d.H(1, "4. Postaje");
+        d.H(1, "5. Uporaba v programu stroja");
+        d.H(2, "Tipično zaporedje (ena postaja)");
+        d.Steps(
+            "Pred začetkom: `TypeSel`/`ProgramSel` nastavljena, počakaj `RecipeOk` (pri več postajah zadošča `VISION_System.AllReady`).",
+            "Kos v položaju → postavi `Start` (dvižni rob sproži cikel; dokler je `Busy`, nov `Start` ne učinkuje).",
+            "Počakaj `Done` (en cikel PLC) ali `Timeout`. Ob `Done` sta `PartOk`/`PartBad` in `Result[1..n]` veljavna in zaklenjena.",
+            "Ponastavi `Start` in nadaljuj sekvenco glede na `PartOk` / `PartBad`.",
+            "`AnyError` (ali `Error`/`Timeout` postaje) → alarm; po odpravi napake po potrebi `ResetReq`.");
+        d.H(2, $"Skupni signali (`{SystemDbName}`)");
+        d.Table(new[] { "Član", "Tip", "Pomen" }, new[]
+        {
+            Row("Alive", "Bool", "strojni vid teče (heartbeat bit1 se je spremenil v zadnjih 2 s)"),
+            Row("Offline", "Bool", "heartbeat bit0 – strojni vid nima povezave s PLC"),
+            Row("CommError", "Bool", "heartbeat bit2 – napaka komunikacije"),
+            Row("AllReady", "Bool", "Alive in vse postaje Ready, RecipeOk, brez Error – en pogoj za začetek cikla stroja"),
+            Row("AnyError", "Bool", "ni Alive, CommError ali katerakoli postaja Error / Timeout – en bit za skupni alarm"),
+        });
+        d.H(2, "Postaja (`VISION_<Postaja>_HMI`)");
+        d.Table(new[] { "Član", "Tip", "Smer", "Pomen" }, new[]
+        {
+            Row("Start", "Bool", "ukaz", "dvižni rob = zahteva za inšpekcijo (samo ko Ready, ni Error, RecipeOk, Alive in ni Busy)"),
+            Row("ResetReq", "Bool", "ukaz", "dvižni rob = reset protokola (Trigger 0)"),
+            Row("TypeSel / ProgramSel", "Byte", "ukaz", "izbrani recept (0 = ni izbire)"),
+            Row("DmcText / DmcSet", "String[66] / Bool", "ukaz", "DmcSet = 1 prepiše DmcText v READ DB (PLC bit sam pobriše)"),
+            Row("Ready / Error / RecipeOk", "Bool", "stanje", "stanje strojnega vida za to postajo"),
+            Row("Alive", "Bool", "stanje", $"kopija `{SystemDbName}.Alive` (za panel postaje)"),
+            Row("Busy / Done / Timeout", "Bool", "stanje", "Done = en cikel PLC ob potrditvi"),
+            Row("PartOk / PartBad", "Bool", "rezultat", "zadnji kos (zaklenjen ob Done)"),
+            Row("Result[1..n]", "Array of Real", "rezultat", "zadnji rezultati (zaklenjeni ob Done); pomen po postajah v poglavju 6"),
+            Row("ReqNo", "USInt", "stanje", "zadnja poslana številka zahteve"),
+            Row("CountOk / CountNok", "DInt", "števca", "povečata se ob Done"),
+        });
+
+        d.H(1, "6. Postaje");
         for (var k = 1; k <= m.Stations.Count; k++)
         {
             var s = m.Stations[k - 1];
@@ -70,30 +133,87 @@ public static class ProjectDocsGenerator
             d.Table(new[] { "Naslov", "Tip", "Član", "Pomen" }, sig.Where(x => x.Direction == FromPlc).Select(x => Row(x.Address, x.Type, x.Member, x.Meaning)));
         }
 
-        d.H(1, "5. Vmesnik za program stroja / panel (`VISION_<Postaja>_HMI`)");
-        d.Table(new[] { "Član", "Tip", "Smer", "Pomen" }, new[]
-        {
-            Row("Start", "Bool", "ukaz", "dvižni rob = zahteva za inšpekcijo (samo ko Ready, ni Error, RecipeOk, Alive in ni Busy)"),
-            Row("ResetReq", "Bool", "ukaz", "dvižni rob = reset handshake (zahteva 0)"),
-            Row("TypeSel / ProgramSel", "Byte", "ukaz", "izbrani recept (0 = ni izbire)"),
-            Row("DmcText / DmcSet", "String[66] / Bool", "ukaz", "DmcSet = 1 prepiše DmcText v READ DB (PLC bit sam pobriše)"),
-            Row("Ready / Error / Alive / RecipeOk", "Bool", "stanje", "stanje strojnega vida"),
-            Row("Busy / Done / Timeout", "Bool", "stanje", "Done = en cikel PLC ob potrditvi"),
-            Row("PartOk / PartBad", "Bool", "rezultat", "zadnji kos (zaklenjen ob Done)"),
-            Row("Result[1..n]", "Array of Real", "rezultat", "zadnji rezultati (zaklenjeni ob Done)"),
-            Row("ReqNo", "USInt", "stanje", "zadnja poslana številka zahteve"),
-            Row("CountOk / CountNok", "DInt", "števca", "povečata se ob Done"),
-        });
-
-        d.H(1, "6. Zagon – preizkus");
+        d.H(1, "7. Zagon – preizkus");
         d.Steps(
             "Aurora: Nastavitve → Komunikacija – IP, Rack/Slot in številke DB se ujemajo s PLC. Diagnostika → stanje povezave »povezan«.",
-            "PLC: `Alive` in `Ready` = 1, `Error` = 0.",
-            "Type/Program obstoječega recepta (v načinu PLC) → `RecipeOk` = 1. Neobstoječ recept → `Error` = 1, `Start` ne deluje.",
+            $"PLC: `{SystemDbName}.Alive` = 1, `Ready` postaj = 1, `Error` = 0.",
+            $"Type/Program obstoječega recepta (v načinu PLC) → `RecipeOk` = 1; ko so vse postaje pripravljene, `{SystemDbName}.AllReady` = 1. Neobstoječ recept → `Error` = 1, `AnyError` = 1, `Start` ne deluje.",
             "`Start` → kratko `Busy`, nato `Done`; `ReqNo` +1, `Result[…]` enak vrednostim v Aurora tabeli, OK/NOK števec +1, brez lažnih ciklov.",
             "Meje rezultata v Aurori nastavi tako, da je kos NOK → `PartBad` = 1.",
-            "`ResetReq` → zahteva 0, Aurora takoj vrne 0 (brez cikla).",
-            "Aurora ustavi → po ~2 s `Alive` = 0.");
+            "`ResetReq` → Trigger 0, Aurora takoj vrne 0 (brez cikla).",
+            $"Aurora ustavi → po ~2 s `{SystemDbName}.Alive` = 0 in `AnyError` = 1.");
+        return d;
+    }
+
+    /// <summary>Preprost dokument za PLC programerja: samo kratek uvod in tabela vseh signalov od heartbeat DB naprej.</summary>
+    public static DocBuilder PlcSignalsSheet(VisionProject m)
+    {
+        var d = new DocBuilder($"{m.Name} – signali strojni vid ↔ PLC");
+        d.P($"PLC {m.Plc.Ip} (Rack {m.Plc.Rack}, Slot {m.Plc.Slot}). Strojni vid (SV) piše heartbeat DB in WRITE DB-je, PLC piše READ DB-je; vsi so **ne-optimizirani** (Optimized block access = OFF). " +
+            "Cikel: PLC zapiše novo številko v `Trigger` → strojni vid zapiše `Status` in rezultate, na koncu `Trigger_Ack` = `Trigger`.");
+        var rows = PlcLayout.Signals(m).Select((s, i) => (s, i)).OrderBy(x => x.s.Db).ThenBy(x => x.i).Select(x =>
+        {
+            var (name, text) = PlcLayout.Short(x.s);
+            return Row(x.s.Address, name, x.s.Type, x.s.Direction, x.s.Station == "—" ? "vse" : x.s.StationName, text);
+        });
+        d.Table(new[] { "Naslov", "Signal", "Tip", "Smer", "Postaja", "Opis" }, rows);
+        return d;
+    }
+
+    /// <summary>Navodila za programerja strojnega vida: kje je meritev (StationKMeasure) in izris (StationKDraw) za vsako postajo.</summary>
+    public static DocBuilder VisionGuide(VisionProject m, string projectFile)
+    {
+        var d = new DocBuilder($"{m.Name} – navodila za programiranje strojnega vida");
+        d.P($"Generirano z AVG, {DateTime.Now:d. M. yyyy}. Aurora projekt: `{projectFile}`. Posnetki zaslona in podrobnosti filtrov: dokument `VISION_HMI_GUIDE` (predloga HidriaVisionTemplate).");
+
+        d.H(1, "1. Kje se dela");
+        d.P("Vsaka postaja ima isto verigo makrofiltrov; programer strojnega vida ureja **samo dva**: meritev in izris. Vse ostalo (zajem, OK/NOK, PLC, tabela, graf, shranjevanje slik) je pripravljeno in se ne spreminja.");
+        d.Code("StationKTask → StationKMainLoop → StationKAcquire (zajem)\n" +
+               "                              → StationKMeasure   ← MERITEV (vision program)\n" +
+               "                              → StationKDraw      ← IZRIS na sliko\n" +
+               "                              → StationKProcessResult (OK/NOK, PLC, shranjevanje) → StationKUpdateTable");
+        d.Table(new[] { "Postaja", "Ime", "Meritev (vision program)", "Izris", "Prej (stara imena)" },
+            m.Stations.Select((s, i) => Row(Id(i + 1), s.DisplayName, $"`{Id(i + 1)}Measure`", $"`{Id(i + 1)}Draw`", $"{Id(i + 1)}_HMI_ImageProcessing / {Id(i + 1)}_HMI_Drawing")));
+        d.P("V Aurori: Project Explorer → dvoklik na makrofilter (npr. `Station1Measure`).");
+
+        d.H(1, "2. Meritev – `StationKMeasure`");
+        d.Bullets(
+            "**Vhod:** `inImage` – zajeta slika (iz kamere ali mape slik, odvisno od Nastavitve postaje → Način zajema).",
+            "**Rezultati:** `outDistance` = rezultat 1, `outResult2` … `outResultN` = rezultati 2..N. Tip `Real?` – če meritve ni (Nil), je kos NOK, v PLC gre −1E9.",
+            "**Za izris:** `outImage` (slika naprej), `outConnectingSegment` (en `Segment2D`), `outArray` (`Segment2DArray`) – gredo v `StationKDraw`.",
+            "Imen in tipov izhodov **ne spreminjaj** – nanje so vezani OK/NOK, PLC, tabela in graf. Algoritem znotraj je poljuben.",
+            "Primer v predlogi: `FitSegmentToEdges` (robna črta) → merilna črta iz `StationKMeasureLineY` (recept) → `SegmentToSegmentDistance` (rezultat 1); `SegmentOrientation` (kot, rezultat 2). Pri generiranih postajah so rezultati ≥ 2 kopija tega primera – **zamenjaj jih z lastnim algoritmom**.",
+            "Prikaz zadnje vrednosti na strani postaje (»Rezultat:«) formatira `FormatRealToString` v istem makrofiltru (decimalke iz Nastavitev).");
+
+        d.H(1, "3. Izris – `StationKDraw`");
+        d.Bullets(
+            "**Vhodi:** `inImage` (iz `StationKMeasure.outImage`), `inSegments`, `inSegments2` (geometrija iz meritve).",
+            "**Izhod:** `outImageStationK` – slika z oznakami, ki jo kaže VideoBox na strani postaje. V `SavedFiles\\StationK\\OK|NOK` se shrani **izvirna** zajeta slika (brez oznak), da jo lahko kasneje znova obdelaš.",
+            "Risalni filtri (Toolbox → Image Drawing): `DrawSegments_SingleColor`, `DrawCircles_SingleColor`, `DrawPoints…`, `DrawStrings…`; barva `Pixel(X=R, Y=G, Z=B)`.",
+            "Za izris česa novega: v `StationKMeasure` dodaj izhod (npr. `Circle2DArray? outCircles`), v `StationKDraw` vhod, in ju poveži v `StationKMainLoop`.");
+
+        d.H(1, "4. Rezultati po postajah");
+        for (var k = 1; k <= m.Stations.Count; k++)
+        {
+            var s = m.Stations[k - 1];
+            d.H(2, $"{Id(k)} – {s.DisplayName}");
+            d.Table(new[] { "#", "Izhod v `" + Id(k) + "Measure`", "Rezultat", "Enota", "Meje", "PLC" },
+                s.Results.Select((r, i) => Row((i + 1).ToString(), i == 0 ? "`outDistance`" : $"`outResult{i + 1}`", r.Name, r.Unit,
+                    $"{Num(r.Lower)} … {Num(r.Upper)}", $"DB{s.WriteDb}.DBD{ResultOffset(i + 1)}")));
+        }
+
+        d.H(1, "5. Parametri in recepti");
+        d.Bullets(
+            "Nastavljiv parameter algoritma = global (npr. `Station1MeasureLineY`), ki ga uporabiš kot vhod filtra **neposredno po imenu** (ne v pod-port koordinati – tam ga zgradi z `expression`).",
+            "Parameter, ki je odvisen od tipa/programa, sodi v recept: dodaj ga v `StationKRecipeWrite` (shranjevanje) in `StationKRecipeApply` (nalaganje); recepti so v `Recipes\\StationK\\T<ttt>_P<ppp>.xml`.",
+            "Meje rezultatov in decimalke se ne programirajo – nastavijo se v Nastavitve → zavihek postaje.");
+
+        d.H(1, "6. Preizkus");
+        d.Steps(
+            "Nastavitve → zavihek postaje: Način zajema = mapa slik, izberi mapo s testnimi slikami; Shrani nastavitve.",
+            "Stran postaje → **Proži**: ena slika, meritev in izris; rezultat v tabeli, OK/NOK, točka v grafu.",
+            "Program Issues mora biti prazen; pri spremembah algoritma preveri, da so vsi izhodi `StationKMeasure` še povezani.",
+            "Za kamero: Način zajema = GigE kamera, naslov kamere v Nastavitvah.");
         return d;
     }
 

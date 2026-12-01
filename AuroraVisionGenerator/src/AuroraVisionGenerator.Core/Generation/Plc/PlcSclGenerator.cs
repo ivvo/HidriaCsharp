@@ -23,6 +23,7 @@ public static class PlcSclGenerator
         L("// Generirano z AVG (Aurora Vision Generator). Postavitev: PREDLOG_PLC_STRUKTURA.md / AVG_SPEC 3.2.");
         L($"// PLC {m.Plc.Ip}, Rack {m.Plc.Rack}, Slot {m.Plc.Slot}");
         L($"//   DB{m.Plc.HeartbeatDb,-4} \"{HeartbeatDbName}\" - heartbeat (pise strojni vid)");
+        L($"//   \"{SystemDbName}\" - skupni signali (Alive, AllReady, AnyError ...), pise {CycleFcName}");
         for (var k = 1; k <= m.Stations.Count; k++)
         {
             var s = m.Stations[k - 1];
@@ -44,6 +45,27 @@ public static class PlcSclGenerator
         L("NON_RETAIN");
         L("   STRUCT");
         L("      Heartbeat : Byte;   // 0.0 bit0 Offline, bit1 Live (menja vsakih 500 ms), bit2 Error");
+        L("   END_STRUCT;");
+        L();
+        L("BEGIN");
+        L();
+        L("END_DATA_BLOCK");
+        L();
+
+        // ---- sistemski (skupni) signali ----
+        Rule($"Skupni signali strojnega vida (vse postaje); pise {CycleFcName}. Optimiziran; strojni vid ga ne bere.");
+        L($"DATA_BLOCK \"{SystemDbName}\"");
+        L("{ S7_Optimized_Access := 'TRUE' }");
+        L("VERSION : 0.1");
+        L("NON_RETAIN");
+        L("   STRUCT");
+        L("      Alive : Bool;          // strojni vid tece: heartbeat bit1 se je spremenil v zadnjih 2 s");
+        L("      Offline : Bool;        // heartbeat bit0: strojni vid nima povezave s PLC");
+        L("      CommError : Bool;      // heartbeat bit2: napaka komunikacije");
+        L("      AllReady : Bool;       // Alive in vse postaje Ready, RecipeOk, brez Error");
+        L("      AnyError : Bool;       // ni Alive, CommError ali katerakoli postaja Error / Timeout");
+        L("      LiveOld : Bool;        // interno: prejsnje stanje heartbeat bit1");
+        L("      tLive : TON_TIME;      // interno: nadzor heartbeat bit1");
         L("   END_STRUCT;");
         L();
         L("BEGIN");
@@ -143,7 +165,7 @@ public static class PlcSclGenerator
         L("      ResetReq : Bool;           // reset handshake (Trigger = 0)");
         L("      TypeSel : Byte;            // izbrani tip (0 = ni izbire)");
         L("      ProgramSel : Byte;         // izbrani program");
-        L("      Live : Bool;               // heartbeat bit1 (menja vsakih 500 ms)");
+        L($"      Alive : Bool;              // {SystemDbName}.Alive (strojni vid tece)");
         L("      TypeNoAck : Byte;          // WRITE DB @0");
         L("      ProgramNoAck : Byte;       // WRITE DB @1");
         L("      Status : Byte;             // WRITE DB @2");
@@ -156,7 +178,6 @@ public static class PlcSclGenerator
         L("      Trigger : Byte;            // -> READ DB @2");
         L("      Ready : Bool;");
         L("      Error : Bool;");
-        L("      Alive : Bool;");
         L("      RecipeOk : Bool;");
         L("      Busy : Bool;");
         L("      Done : Bool;               // en cikel PLC ob potrditvi");
@@ -166,8 +187,6 @@ public static class PlcSclGenerator
         L("      ReqNo : USInt;");
         L("   END_VAR");
         L("   VAR");
-        L("      LiveOld : Bool;");
-        L("      tLive : TON_TIME;");
         L("      tResp : TON_TIME;");
         L("      rStart : R_TRIG;");
         L("      rReset : R_TRIG;");
@@ -183,10 +202,7 @@ public static class PlcSclGenerator
         L("   #Ready := #Status.%X0;");
         L("   #Error := #Status.%X1;");
         L();
-        L("   // 3) Zivljenjski signal: heartbeat bit1 se mora spremeniti v 2 s");
-        L("   #tLive(IN := (#Live = #LiveOld), PT := T#2S);");
-        L("   #LiveOld := #Live;");
-        L("   #Alive := NOT #tLive.Q;");
+        L($"   // 3) Zivljenjski signal: vhod Alive ({SystemDbName}.Alive, en nadzor za vse postaje v {CycleFcName})");
         L();
         L("   // 4) Reset handshake (0 = reset; strojni vid takoj vrne echo 0)");
         L("   #rReset(CLK := #ResetReq);");
@@ -250,6 +266,15 @@ public static class PlcSclGenerator
         L("   END_VAR");
         L();
         L("BEGIN");
+        var sys = $"\"{SystemDbName}\"";
+        var hb = $"\"{HeartbeatDbName}\".Heartbeat";
+        L("   // ===== skupno: heartbeat strojnega vida (en nadzor za vse postaje) =====");
+        L($"   {sys}.tLive(IN := ({hb}.%X1 = {sys}.LiveOld), PT := T#2S);");
+        L($"   {sys}.LiveOld := {hb}.%X1;");
+        L($"   {sys}.Alive := NOT {sys}.tLive.Q;");
+        L($"   {sys}.Offline := {hb}.%X0;");
+        L($"   {sys}.CommError := {hb}.%X2;");
+        L();
         for (var k = 1; k <= m.Stations.Count; k++)
         {
             var s = m.Stations[k - 1];
@@ -264,7 +289,7 @@ public static class PlcSclGenerator
                 $"ResetReq := {hmi}.ResetReq,",
                 $"TypeSel := {hmi}.TypeSel,",
                 $"ProgramSel := {hmi}.ProgramSel,",
-                $"Live := \"{HeartbeatDbName}\".Heartbeat.%X1,",
+                $"Alive := {sys}.Alive,",
                 $"TypeNoAck := {wr}.TypeNo_Ack,",
                 $"ProgramNoAck := {wr}.ProgramNo_Ack,",
                 $"Status := {wr}.Status,",
@@ -274,7 +299,6 @@ public static class PlcSclGenerator
                 $"Trigger => {rd}.Trigger,",
                 $"Ready => {hmi}.Ready,",
                 $"Error => {hmi}.Error,",
-                $"Alive => {hmi}.Alive,",
                 $"RecipeOk => {hmi}.RecipeOk,",
                 $"Busy => {hmi}.Busy,",
                 $"Done => {hmi}.Done,",
@@ -283,6 +307,7 @@ public static class PlcSclGenerator
                 $"PartOk => {hmi}.PartOk,",
                 $"ReqNo => {hmi}.ReqNo);",
             }) L(pad + line);
+            L($"   {hmi}.Alive := {sys}.Alive;");
             L();
             L("   // ob potrditvi: rezultati + stevca OK / NOK");
             L($"   IF {hmi}.Done THEN");
@@ -307,6 +332,14 @@ public static class PlcSclGenerator
             L("   END_IF;");
             L();
         }
+        var ids = Enumerable.Range(1, m.Stations.Count).Select(k => $"\"{HmiDbName(k)}\"").ToList();
+        L("   // ===== skupno: pripravljenost / napaka vseh postaj =====");
+        L($"   {sys}.AllReady := {sys}.Alive");
+        foreach (var h in ids) L($"      AND {h}.Ready AND {h}.RecipeOk AND NOT {h}.Error");
+        L("      ;");
+        L($"   {sys}.AnyError := NOT {sys}.Alive OR {sys}.CommError");
+        foreach (var h in ids) L($"      OR {h}.Error OR {h}.Timeout");
+        L("      ;");
         L("END_FUNCTION");
         L();
         return sb.ToString();

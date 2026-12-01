@@ -34,4 +34,4 @@ dotnet run --project src\AuroraVisionGenerator.Cli -- Examples\Primer_2postaji.a
 
 ## Faze
 
-1. ✅ priprava predloge v Aurori · 2a ✅ osnova C# · 2b ✅ več postaj (Aurora OK) · 2c ✅ rezultati 1..16 (Aurora test čaka; tabela na zaslonu do 9 rezultatov – DetailedListView ima 16 stolpcev) · 3 ✅ PLC (SCL + signali CSV) + navodila (MD + HTML) – TIA test čaka · 4 WPF · 5 Import/Update
+1. ✅ priprava predloge v Aurori · 2a ✅ osnova C# · 2b ✅ več postaj (Aurora OK) · 2c ✅ rezultati 1..16 (Aurora test čaka; tabela na zaslonu do 9 rezultatov – DetailedListView ima 16 stolpcev) · 3 ✅ PLC (SCL + signali CSV) + navodila (MD + HTML + DOCX) – TIA test čaka · 4 WPF · 5 Import/Update

@@ -92,15 +92,25 @@ public static class ProjectGenerator
         WriteUtf8Bom(scl, Plc.PlcSclGenerator.Generate(model));
         WriteUtf8Bom(csv, Plc.SignalListGenerator.Generate(model));
         string Rel(string p) => Path.GetRelativePath(result.OutputDirectory, p);
-        foreach (var (doc, file) in new[] { (Docs.ProjectDocsGenerator.PlcGuide(model, Rel(result.ProjectFile), Rel(scl), Rel(csv)), "PLC_navodila"), (Docs.ProjectDocsGenerator.HmiGuide(model, Rel(result.ProjectFile)), "HMI_navodila") })
+        var locked = new List<string>();
+        foreach (var (doc, file) in new[] { (Docs.ProjectDocsGenerator.PlcGuide(model, Rel(result.ProjectFile), Rel(scl), Rel(csv)), "PLC_navodila"), (Docs.ProjectDocsGenerator.HmiGuide(model, Rel(result.ProjectFile)), "HMI_navodila"), (Docs.ProjectDocsGenerator.PlcSignalsSheet(model), "PLC_signali"), (Docs.ProjectDocsGenerator.VisionGuide(model, Rel(result.ProjectFile)), "Vision_navodila") })
         {
-            WriteUtf8Bom(Path.Combine(docDir, $"{name}_{file}.md"), doc.ToMarkdown());
-            WriteUtf8Bom(Path.Combine(docDir, $"{name}_{file}.html"), doc.ToHtml());
+            // dokument, odprt v Wordu / brskalniku, je zaklenjen – preskoči z opozorilom, ne ustavi generiranja
+            void Doc(string path, Action write)
+            {
+                try { write(); }
+                catch (IOException) { locked.Add(Rel(path)); }
+            }
+            var basePath = Path.Combine(docDir, $"{name}_{file}");
+            Doc(basePath + ".md", () => WriteUtf8Bom(basePath + ".md", doc.ToMarkdown()));
+            Doc(basePath + ".html", () => WriteUtf8Bom(basePath + ".html", doc.ToHtml()));
+            Doc(basePath + ".docx", () => File.WriteAllBytes(basePath + ".docx", doc.ToDocx()));
         }
 
         result.Messages.Add($"Projekt: {result.ProjectFile}");
         result.Messages.Add($"Postaj: {model.Stations.Count}, rezultatov: {model.Stations.Sum(s => s.Results.Count)}; mape Files\\Log, Recipes\\StationN, SavedFiles\\StationN\\OK|NOK ustvarjene.");
-        result.Messages.Add($"PLC: {Rel(scl)}, {Rel(csv)}; navodila: Navodila\\{name}_PLC_navodila.html, {name}_HMI_navodila.html (+ .md)");
+        result.Messages.Add($"PLC: {Rel(scl)}, {Rel(csv)}; navodila: Navodila\\{name}_PLC_navodila, {name}_PLC_signali, {name}_Vision_navodila, {name}_HMI_navodila (.docx, .html, .md)");
+        foreach (var l in locked) result.Messages.Add($"OPOZORILO: {l} je odprta v drugem programu (Word?) – ni posodobljena. Zapri jo in generiraj znova.");
         return result;
     }
 

@@ -166,7 +166,9 @@ public class GeneratorTests
         Assert.Contains("Result : Array[1..3] of Real;", scl);
         Assert.Contains("Result : Array[1..16] of Real;", scl);
         Assert.Contains("\"FB_Vision_Station3_DB\"(Start := \"VISION_Station3_HMI\".Start,", scl);
-        Assert.Equal(3, Regex.Matches(scl, "\"VISION_Heartbeat\".Heartbeat.%X1").Count);
+        Assert.Contains("\"VISION_System\".AllReady := \"VISION_System\".Alive", scl);
+        Assert.Contains("AND \"VISION_Station3_HMI\".Ready AND \"VISION_Station3_HMI\".RecipeOk", scl);
+        Assert.Equal(3, Regex.Matches(scl, "Alive := \"VISION_System\".Alive,").Count);
         Assert.True(scl.All(c => c < 128 || c == '﻿'), "SCL mora biti ASCII");
         Assert.Equal(Regex.Matches(scl, @"^DATA_BLOCK", RegexOptions.Multiline).Count, Regex.Matches(scl, @"^END_DATA_BLOCK", RegexOptions.Multiline).Count);
         var csv = File.ReadAllLines(Path.Combine(outDir, "PLC", "Rez_Signali.csv"));
@@ -174,7 +176,22 @@ public class GeneratorTests
         Assert.Equal(1 + 3 + 3 * 11 + (1 + 3 + 16), csv.Length);
         var plcDoc = File.ReadAllText(Path.Combine(outDir, "Navodila", "Rez_PLC_navodila.html"));
         Assert.Contains("DB204.DBD12", plcDoc);
+        var vis = File.ReadAllText(Path.Combine(outDir, "Navodila", "Rez_Vision_navodila.md"));
+        Assert.Contains("`outResult16`", vis);
+        Assert.Contains("`Station3Measure`", vis);
+        var sheet = File.ReadAllText(Path.Combine(outDir, "Navodila", "Rez_PLC_signali.md"));
+        Assert.Contains("| DB201.DBX0.1 | Heartbeat.Live |", sheet);
+        Assert.Contains("| DB206.DBD64 | Result[16] | Real |", sheet);
+        Assert.True(sheet.IndexOf("DB202.DBB0") < sheet.IndexOf("DB203.DBB0") && sheet.IndexOf("DB203.DBB0") < sheet.IndexOf("DB204.DBB0"), "razvrščeno po DB");
         Assert.True(File.Exists(Path.Combine(outDir, "Navodila", "Rez_HMI_navodila.md")));
+        foreach (var docx in new[] { "Rez_PLC_navodila.docx", "Rez_HMI_navodila.docx" })
+        {
+            using var zip = System.IO.Compression.ZipFile.OpenRead(Path.Combine(outDir, "Navodila", docx));
+            using var s = zip.GetEntry("word/document.xml")!.Open();
+            var xml = System.Xml.Linq.XDocument.Load(s); // mora biti veljaven XML
+            Assert.Contains("Station3", xml.ToString());
+            Assert.NotNull(zip.GetEntry("[Content_Types].xml"));
+        }
 
         var slo = File.ReadAllText(Path.Combine(outDir, "Files", "Lang", "Slovensko.xml"));
         Assert.DoesNotContain("SettingsStation1Result2Label", slo);
