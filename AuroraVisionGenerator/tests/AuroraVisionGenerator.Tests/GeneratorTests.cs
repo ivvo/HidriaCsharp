@@ -165,6 +165,10 @@ public class GeneratorTests
         Assert.Contains("Station3CameraRecordError", Body("Station3MainLoop"));
         Assert.DoesNotContain("catch IO_ERROR:", Body("Station3Task"));
         Assert.Contains(hmi.GetControl("SettingsStation3CamState").BlockLines, l => l.Contains("Macro=\"Station3CameraDiagnostics\" Variable=\"con_cmd_state\""));
+        // programsko proženje: nastavitev kamere ob prvem zajemu, TriggerSoftware vsak cikel (naslov kamere postaje 3)
+        Assert.Contains("inValue: \"Software\"", Body("Station3CameraSetup"));
+        Assert.Contains("inAddress: Station3CameraAddress", Body("Station3CameraSetup"));
+        Assert.Contains("inCommandName: \"TriggerSoftware\"", Body("Station3Acquire"));
         var grid = hmi.GetControl("Station3ResultsLogView");
         Assert.Equal(16, grid.BlockLines.Count(l => l.Contains("DetailedListViewColumn")));
         Assert.Contains(grid.BlockLines, l => l.Contains("Column16Items") && l.Contains("con_s1_result9col"));

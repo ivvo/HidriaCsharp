@@ -1049,13 +1049,39 @@ section PROCESS:
 		outImage: con_95e1ba07_48fd_4209_b939_9af93d649666
 	)
 
-	//Zajem uspel -> pocisti napako postaje (kot C# clear Camera01Error ob uspesnem zajemu). Ce zgoraj vrze, ta vrstica se ne izvede in catch v tasku postavi Error na True.
+	//Slika je Nil, ce kamera po TriggerSoftware v casu ni poslala slike (GigEVision_GrabImage_WithTimeout). Takrat se meritev, rezultat in potrditev PLC (Trigger_Ack) NE izvedejo (pogojno izvajanje - vsi naslednji bloki so odvisni od slike), postaja javi napako; queue Pop na koncu se izvede, naslednji trigger dela normalno.
+	expression
+	{
+		Image? inImage
+		Bool outMissing = "inImage == Nil"
+	}
+	(
+		inImage: con_95e1ba07_48fd_4209_b939_9af93d649666
+		outMissing: con_acq_missing
+	)
+
+	Station1AcquireTimeout
+	(
+		inMissing: con_acq_missing
+	)
+
+	//Zajem uspel -> pocisti napako postaje (kot C# clear Camera01Error ob uspesnem zajemu). Vhod Image (ne Image?) -> ob manjkajoci sliki se izraz in zapis preskocita. Ce zajem vrze napako, catch spodaj postavi Error na True.
+	expression
+	{
+		Image inImage
+		Bool outClear = "inImage.Width < 0"
+	}
+	(
+		inImage: con_95e1ba07_48fd_4209_b939_9af93d649666
+		outClear: con_acq_clear
+	)
+
 	parameters write
 	{
 		inputs: Station1Error
 	}
 	(
-		inStation1Error: False
+		inStation1Error: con_acq_clear
 	)
 
 	//Diagnostika kamere: cas zajema, locljivost, stevec, cas zadnjega uspesnega zajema (Settings -> Diagnostika).
@@ -1105,12 +1131,25 @@ section PROCESS:
 		outCommunicationStation1Trigger: con_a1b2c3d4_0144_4144_8144_000000000144
 	)
 
+	//Potrditev samo, ce je slika (in s tem rezultat) - brez slike PLC ack ne dobi (vidi Status Error, FB_Vision po casu javi Timeout).
+	expression
+	{
+		Image inImage
+		Integer inTrigger
+		Integer outAck = "inTrigger + 0 * inImage.Width"
+	}
+	(
+		inImage: con_95e1ba07_48fd_4209_b939_9af93d649666
+		inTrigger: con_a1b2c3d4_0144_4144_8144_000000000144
+		outAck: con_acq_ack
+	)
+
 	parameters write
 	{
 		inputs: CommunicationStation1TriggerAck
 	}
 	(
-		inCommunicationStation1TriggerAck: con_a1b2c3d4_0144_4144_8144_000000000144
+		inCommunicationStation1TriggerAck: con_acq_ack
 	)
 
 	queue Pop
@@ -1153,18 +1192,45 @@ catch IO_ERROR:
 	)
 }
 
-public Station1Acquire(String inAcquisitionMode, Image outImage) step(inAcquisitionMode)
+public Station1Acquire(String inAcquisitionMode, Image? outImage) step(inAcquisitionMode)
 {
 "GigE Camera":
+	//Programsko prozenje: slika nastane SELE ob tem ciklu (ne iz prostega teka). Prvi zajem po (ponovnem) zagonu Station1MainLoop - tudi po izpadu kamere, ko Aurora ponastavi filtre - kamero nastavi (Station1CameraSetup) in zazene zajem; nato vsak cikel: TriggerSoftware -> slika.
+	expression
+	{
+		Bool outDone = "True"
+		Bool outFirst = "not prev(outDone, False)"
+	}
+	(
+		outDone: Nil
+		outFirst: con_acq_first
+	)
+
+	Station1CameraSetup
+	(
+		inFirst: con_acq_first
+	)
+
+	GigEVision_ExecuteCommand
+	(
+		inAddress: Station1CameraAddress
+		inCommandName: "TriggerSoftware"
+		inActivationMode: WhenTrue
+		inActivation: True
+		inVerifyAccess: True
+	)
+
+	//S casovno omejitvijo: ce kamera triggerja ne izvede ali se slika izgubi, GigEVision_GrabImage (brez omejitve) caka v nedogled in postaja obvisi (zgodilo se 8. 12. 2026 po 8 slikah). Ob prekoracitvi vrne Nil -> Station1MainLoop javi napako in preskoci cikel.
 	//:HIDDENPORT[inPixelFormat] TRUE
 	//:HIDDENPORT[inInputQueueSize] TRUE
 	//:HIDDENPORT[outFrameID] TRUE
 	//:HIDDENPORT[outTimestamp] TRUE
-	GigEVision_GrabImage
+	GigEVision_GrabImage_WithTimeout
 	(
 		inAddress: Station1CameraAddress
 		inPixelFormat: "Mono8"
 		inInputQueueSize: 1
+		inTimeout: 2000
 		outFrame: con_a1b2c3d4_0037_4037_8037_000000000037
 		outFrameID: Nil
 		outTimestamp: Nil
@@ -1747,6 +1813,80 @@ public Station1ProcessResult(ClockTime inStartTime, Real? inResult, Real? inResu
 	)
 }
 
+public Station1AcquireTimeout(Bool inMissing) step(inMissing)
+{
+False:
+
+True:
+	//Po TriggerSoftware v 2000 ms ni prisla slika (kamera je trigger zgresila ali se je slika izgubila v mrezi). Zabelezi kot napako kamere; cikel se ne izvede, PLC ack ne dobi.
+	Station1CameraRecordError
+	(
+	)
+
+	parameters write
+	{
+		inputs: Station1Error
+	}
+	(
+		inStation1Error: True
+	)
+
+	LogEvent
+	(
+		inSeverity: "Error"
+		inStation: "Station1"
+		inMessage: "Camera timeout: no image after trigger"
+		inDetails: "Kamera po TriggerSoftware v 2000 ms ni poslala slike - preveri povezavo (1 Gbit/s), osvetlitev in trigger nastavitve kamere"
+	)
+}
+
+public Station1CameraSetup(Bool inFirst) step(inFirst)
+{
+False:
+
+True:
+	//Nastavitev kamere za programsko prozenje (GenICam SFNC imena - Basler ace in vecina GigE kamer). AcquisitionMode = Continuous tudi popravi ostanek "Single Shot" iz pylon Viewerja. Pisanje mora biti PRED zacetkom zajema (StartAcquisition), zato le ob prvem zajemu po (ponovnem) zagonu Station1MainLoop.
+	GigEVision_SetEnumParameter
+	(
+		inAddress: Station1CameraAddress
+		inParameterName: "AcquisitionMode"
+		inValue: "Continuous"
+		inVerify: True
+	)
+
+	GigEVision_SetEnumParameter
+	(
+		inAddress: Station1CameraAddress
+		inParameterName: "TriggerSelector"
+		inValue: "FrameStart"
+		inVerify: True
+	)
+
+	GigEVision_SetEnumParameter
+	(
+		inAddress: Station1CameraAddress
+		inParameterName: "TriggerMode"
+		inValue: "On"
+		inVerify: True
+	)
+
+	GigEVision_SetEnumParameter
+	(
+		inAddress: Station1CameraAddress
+		inParameterName: "TriggerSource"
+		inValue: "Software"
+		inVerify: True
+	)
+
+	//Zajem mora teci, preden posljemo TriggerSoftware (sicer kamera ukaz prezre). Ob nadaljnjih klicih nima ucinka.
+	GigEVision_StartAcquisition
+	(
+		inAddress: Station1CameraAddress
+		inPixelFormat: "Mono8"
+		inInputQueueSize: 1
+	)
+}
+
 public Station1CameraRecordGrab(ClockTime inStartTime, Image inImage)
 {
 	//Klice Station1MainLoop takoj po uspesnem zajemu (nit postaje). inStartTime = zacetek cikla tik pred zajemom, zato je pretecen cas = cas zajema.
@@ -1899,7 +2039,7 @@ public Station1CameraDiagnostics()
 		inTxtError: "NAPAKA ZAJEMA"
 		inTxtNoGrab: "še ni zajema"
 		inTxtFolder: "OK (slike iz mape)"
-		inHintCamera: "Preveri: kabel in IP kamere (isto omrežje kot PC), požarni zid (dohodni UDP za AuroraVisionStudio.exe / Executor), da kamere ne uporablja drug program (npr. pylon Viewer), trigger mode kamere. Podrobnosti napake so v oknu Console Aurore."
+		inHintCamera: "Preveri: kabel in IP kamere (isto omrežje kot PC), požarni zid (dohodni UDP za AuroraVisionStudio.exe / Executor), da kamere ne uporablja drug program (npr. pylon Viewer), povezava 1 Gbit/s (ne prek počasnega stikala), kamera podpira programsko proženje (TriggerSoftware). Po poskusih v pylonu kamero izklopi in vklopi. Podrobnosti napake so v oknu Console Aurore."
 		inHintFolder: "Preveri: mapa izvornih slik (Settings -> Station 1) obstaja in vsebuje slike."
 		outIsCamera: Nil
 		outState: con_cmd_state
