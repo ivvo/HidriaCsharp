@@ -158,6 +158,13 @@ public class GeneratorTests
         Assert.Contains("<Result16Upper>", recipe);
         Assert.DoesNotContain("MeasureLineY", recipe);
         Assert.NotNull(hmi.FindControl("SettingsStation3Result16Upper"));
+        // diagnostika kamere: per postaja (funkcije, globali, kontrole, klic v catch)
+        Assert.NotNull(code.FindFunction("Station3CameraDiagnostics"));
+        Assert.NotNull(code.FindGlobal("Station3CameraGrabCount"));
+        // catch IO_ERROR je na StationKMainLoop (ne na WORKERTASK StationKTask) - sicer se nit postaje ob prvi napaki kamere ustavi
+        Assert.Contains("Station3CameraRecordError", Body("Station3MainLoop"));
+        Assert.DoesNotContain("catch IO_ERROR:", Body("Station3Task"));
+        Assert.Contains(hmi.GetControl("SettingsStation3CamState").BlockLines, l => l.Contains("Macro=\"Station3CameraDiagnostics\" Variable=\"con_cmd_state\""));
         var grid = hmi.GetControl("Station3ResultsLogView");
         Assert.Equal(16, grid.BlockLines.Count(l => l.Contains("DetailedListViewColumn")));
         Assert.Contains(grid.BlockLines, l => l.Contains("Column16Items") && l.Contains("con_s1_result9col"));

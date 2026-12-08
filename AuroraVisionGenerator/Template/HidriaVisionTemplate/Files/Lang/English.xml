@@ -64,6 +64,13 @@
   <SettingsStation1PlcRecipeLabel>Recipe from PLC:</SettingsStation1PlcRecipeLabel>
   <SettingsStation1RecipeLabel>Recipe:</SettingsStation1RecipeLabel>
   <SettingsStation1MeasureLineYLabel>Measuring line Y (2nd comp.):</SettingsStation1MeasureLineYLabel>
+  <SettingsStation1CamHeader>Camera</SettingsStation1CamHeader>
+  <SettingsStation1CamStateLabel>State:</SettingsStation1CamStateLabel>
+  <SettingsStation1CamCountsLabel>Grabs / errors:</SettingsStation1CamCountsLabel>
+  <SettingsStation1CamSinceLabel>Last grab (s ago):</SettingsStation1CamSinceLabel>
+  <SettingsStation1CamMsLabel>Grab time (ms):</SettingsStation1CamMsLabel>
+  <SettingsStation1CamResLabel>Image resolution:</SettingsStation1CamResLabel>
+  <SettingsStation1CamLastErrLabel>Last error (UTC):</SettingsStation1CamLastErrLabel>
   <SettingsStation1SaveRecipeButton>Save recipe</SettingsStation1SaveRecipeButton>
   <SettingsStation1LoadRecipeButton>Load recipe</SettingsStation1LoadRecipeButton>
   <SettingsStation1RecipeActiveLabel>Active recipe:</SettingsStation1RecipeActiveLabel>

@@ -17,6 +17,12 @@ extern public Integer CommunicationStation1LastTypeProgram = -1
 extern public Bool Station1RecipeError = False
 extern public String CommunicationStation1DMCCode = ""
 extern public Bool Station1Error = False
+extern public Integer Station1CameraGrabCount = 0
+extern public Integer Station1CameraErrorCount = 0
+extern public Long Station1CameraLastOkUnix = 0L
+extern public Real Station1CameraGrabMs = 0.000000
+extern public String Station1CameraResolution = ""
+extern public String Station1CameraLastErrorTime = ""
 extern public Bool Station1PartBad = False
 extern public Real Station1Result1 = 0.000000
 extern public Real Station1Result2 = 0.000000
@@ -968,6 +974,10 @@ public Station1Update() step
 	Station1UpdateProductivity
 	(
 	)
+
+	Station1CameraDiagnostics
+	(
+	)
 }
 
 public Station1Trigger(Bool inRun) step(inRun)
@@ -1013,24 +1023,6 @@ public Station1Task()
 		inShouldLoop: True
 		inDelay: 0
 	)
-
-catch IO_ERROR:
-	//Napake kamere/IO v ciklu postaje (kot C# Camera01_GrabError/timeout logi). catch na WORKERTASK je edini potrjeno delujoc kontekst (Gotcha 12) - vseeno preveri ob prvem dejanskem izpadu kamere.
-	parameters write
-	{
-		inputs: Station1Error
-	}
-	(
-		inStation1Error: True
-	)
-
-	LogEvent
-	(
-		inSeverity: "Error"
-		inStation: "Station1"
-		inMessage: "Camera/IO error in station cycle"
-		inDetails: "GigE grab or file IO failed - check camera connection"
-	)
 }
 
 public Station1MainLoop()
@@ -1064,6 +1056,13 @@ section PROCESS:
 	}
 	(
 		inStation1Error: False
+	)
+
+	//Diagnostika kamere: cas zajema, locljivost, stevec, cas zadnjega uspesnega zajema (Settings -> Diagnostika).
+	Station1CameraRecordGrab
+	(
+		inStartTime: con_1124c1de_a888_494d_8c94_f8393ce5e3f6
+		inImage: con_95e1ba07_48fd_4209_b939_9af93d649666
 	)
 
 	Station1Measure
@@ -1114,6 +1113,37 @@ section PROCESS:
 		inCommunicationStation1TriggerAck: con_a1b2c3d4_0144_4144_8144_000000000144
 	)
 
+	queue Pop
+	{
+		port: Station1
+	}
+	(
+		outValue: Nil
+	)
+
+catch IO_ERROR:
+	//Napake kamere/IO v ciklu postaje (kot C# Camera01_GrabError/timeout logi). catch je na Station1MainLoop (ne na WORKERTASK Station1Task): po napaki se konca le ta cikel, Station1Task (Loop) MainLoop takoj poklice znova, ob ponovnem zagonu se filtri s stanjem ponastavijo -> GigE se sam znova poveze, ko je kamera spet dosegljiva (Aurora: Programming Reference -> Error Handling). catch na Station1Task je nit postaje po prvi napaki ustavil (potrjeno 8. 12. 2026).
+	Station1CameraRecordError
+	(
+	)
+
+	parameters write
+	{
+		inputs: Station1Error
+	}
+	(
+		inStation1Error: True
+	)
+
+	LogEvent
+	(
+		inSeverity: "Error"
+		inStation: "Station1"
+		inMessage: "Camera/IO error in station cycle"
+		inDetails: "GigE grab or file IO failed - check camera connection"
+	)
+
+	//Neuspeli trigger odstrani iz vrste, sicer bi Peek isti cikel ponavljal v nedogled, dokler kamere ni. PLC ack ne dobi (vidi Status Error; FB_Vision po casu javi Timeout); naslednji trigger po vrnitvi kamere dela normalno.
 	queue Pop
 	{
 		port: Station1
@@ -1714,6 +1744,171 @@ public Station1ProcessResult(ClockTime inStartTime, Real? inResult, Real? inResu
 	}
 	(
 		inStation1Result2Graph: con_s1_result2gnew
+	)
+}
+
+public Station1CameraRecordGrab(ClockTime inStartTime, Image inImage)
+{
+	//Klice Station1MainLoop takoj po uspesnem zajemu (nit postaje). inStartTime = zacetek cikla tik pred zajemom, zato je pretecen cas = cas zajema.
+	GetClockTime
+	(
+		inStartTime: inStartTime
+		outElapsedTime: con_cmg_ms
+	)
+
+	//:HIDDENPORT[inDecimalPlaces] TRUE
+	//:HIDDENPORT[inLocale] TRUE
+	CurrentDateTime
+	(
+		inTimezone: UTC
+		inFormat: "%Y"
+		inDecimalPlaces: 0
+		inLocale: ""
+		outTimestamp: con_cmg_ts
+		outDateTime: Nil
+		outString: Nil
+	)
+
+	TimestampToUnixTime
+	(
+		inTimestamp: con_cmg_ts
+		outUnixTime: con_cmg_unix
+		outNanoseconds: Nil
+	)
+
+	expression
+	{
+		Image inImage
+		Integer inCount
+		String outResolution = "toString(inImage.Width) + \" x \" + toString(inImage.Height)"
+		Integer outCount = "inCount + 1"
+	}
+	(
+		inImage: inImage
+		inCount: Station1CameraGrabCount
+		outResolution: con_cmg_res
+		outCount: con_cmg_cnt
+	)
+
+	parameters write
+	{
+		inputs: Station1CameraGrabCount, Station1CameraLastOkUnix, Station1CameraGrabMs, Station1CameraResolution
+	}
+	(
+		inStation1CameraGrabCount: con_cmg_cnt
+		inStation1CameraLastOkUnix: con_cmg_unix
+		inStation1CameraGrabMs: con_cmg_ms
+		inStation1CameraResolution: con_cmg_res
+	)
+}
+
+public Station1CameraRecordError()
+{
+	//Klice catch IO_ERROR v Station1Task. Aurora v catch ne poda besedila napake (tudi uradni primeri ga nimajo) - zabelezimo cas (UTC, kot Log) in stevec napak.
+	//:HIDDENPORT[inDecimalPlaces] TRUE
+	//:HIDDENPORT[inLocale] TRUE
+	CurrentDateTime
+	(
+		inTimezone: UTC
+		inFormat: "%Y-%m-%d %H:%M:%S"
+		inDecimalPlaces: 0
+		inLocale: ""
+		outTimestamp: Nil
+		outDateTime: Nil
+		outString: con_cme_time
+	)
+
+	expression
+	{
+		Integer inCount
+		Integer outCount = "inCount + 1"
+	}
+	(
+		inCount: Station1CameraErrorCount
+		outCount: con_cme_cnt
+	)
+
+	parameters write
+	{
+		inputs: Station1CameraErrorCount, Station1CameraLastErrorTime
+	}
+	(
+		inStation1CameraErrorCount: con_cme_cnt
+		inStation1CameraLastErrorTime: con_cme_time
+	)
+}
+
+public Station1CameraDiagnostics()
+{
+	//Prikaz za Settings -> Diagnostika (kartica postaje, desno od tabele signalov). Klice Station1Update vsak Main prehod.
+	//:HIDDENPORT[inDecimalPlaces] TRUE
+	//:HIDDENPORT[inLocale] TRUE
+	CurrentDateTime
+	(
+		inTimezone: UTC
+		inFormat: "%Y"
+		inDecimalPlaces: 0
+		inLocale: ""
+		outTimestamp: con_cmd_ts
+		outDateTime: Nil
+		outString: Nil
+	)
+
+	TimestampToUnixTime
+	(
+		inTimestamp: con_cmd_ts
+		outUnixTime: con_cmd_now
+		outNanoseconds: Nil
+	)
+
+	expression
+	{
+		String inMode
+		Bool inError
+		Integer inGrabs
+		Integer inErrors
+		Long inLastOk
+		Long inNow
+		Real inMs
+		String inRes
+		String inLastErr
+		String inTxtError
+		String inTxtNoGrab
+		String inTxtFolder
+		String inHintCamera
+		String inHintFolder
+		Bool outIsCamera = "inMode == \"GigE Camera\""
+		String outState = "inError ? inTxtError : (inGrabs == 0 ? inTxtNoGrab : (outIsCamera ? \"OK\" : inTxtFolder))"
+		String outCounts = "toString(inGrabs) + \" / \" + toString(inErrors)"
+		String outSince = "inGrabs > 0 ? toString(inNow - inLastOk) : \"-\""
+		String outMs = "inGrabs > 0 ? toString(integer(inMs)) : \"-\""
+		String outRes = "inGrabs > 0 ? inRes : \"-\""
+		String outLastErr = "inErrors > 0 ? inLastErr : \"-\""
+		String outHint = "inError ? (outIsCamera ? inHintCamera : inHintFolder) : \"\""
+	}
+	(
+		inMode: Station1AcquisitionMode
+		inError: Station1Error
+		inGrabs: Station1CameraGrabCount
+		inErrors: Station1CameraErrorCount
+		inLastOk: Station1CameraLastOkUnix
+		inNow: con_cmd_now
+		inMs: Station1CameraGrabMs
+		inRes: Station1CameraResolution
+		inLastErr: Station1CameraLastErrorTime
+		inTxtError: "NAPAKA ZAJEMA"
+		inTxtNoGrab: "še ni zajema"
+		inTxtFolder: "OK (slike iz mape)"
+		inHintCamera: "Preveri: kabel in IP kamere (isto omrežje kot PC), požarni zid (dohodni UDP za AuroraVisionStudio.exe / Executor), da kamere ne uporablja drug program (npr. pylon Viewer), trigger mode kamere. Podrobnosti napake so v oknu Console Aurore."
+		inHintFolder: "Preveri: mapa izvornih slik (Settings -> Station 1) obstaja in vsebuje slike."
+		outIsCamera: Nil
+		outState: con_cmd_state
+		outCounts: con_cmd_counts
+		outSince: con_cmd_since
+		outMs: con_cmd_ms
+		outRes: con_cmd_res
+		outLastErr: con_cmd_lasterr
+		outHint: con_cmd_hint
 	)
 }
 
@@ -5085,6 +5280,69 @@ public Station1LanguageTexts(XmlNode inRoot)
 		inDefault: "Merilna črta Y (druga komp.):"
 		outNode: Nil
 		outNodeValue: con_lng_SettingsStation1MeasureLineYLabel
+	)
+
+	Xml_SelectSingleNodeValue_AsString
+	(
+		inNode: inRoot
+		inXPath: "/Language/SettingsStation1CamHeader"
+		inDefault: "Kamera"
+		outNode: Nil
+		outNodeValue: con_lng_SettingsStation1CamHeader
+	)
+
+	Xml_SelectSingleNodeValue_AsString
+	(
+		inNode: inRoot
+		inXPath: "/Language/SettingsStation1CamStateLabel"
+		inDefault: "Stanje:"
+		outNode: Nil
+		outNodeValue: con_lng_SettingsStation1CamStateLabel
+	)
+
+	Xml_SelectSingleNodeValue_AsString
+	(
+		inNode: inRoot
+		inXPath: "/Language/SettingsStation1CamCountsLabel"
+		inDefault: "Zajetih / napak:"
+		outNode: Nil
+		outNodeValue: con_lng_SettingsStation1CamCountsLabel
+	)
+
+	Xml_SelectSingleNodeValue_AsString
+	(
+		inNode: inRoot
+		inXPath: "/Language/SettingsStation1CamSinceLabel"
+		inDefault: "Zadnji zajem pred (s):"
+		outNode: Nil
+		outNodeValue: con_lng_SettingsStation1CamSinceLabel
+	)
+
+	Xml_SelectSingleNodeValue_AsString
+	(
+		inNode: inRoot
+		inXPath: "/Language/SettingsStation1CamMsLabel"
+		inDefault: "Čas zajema (ms):"
+		outNode: Nil
+		outNodeValue: con_lng_SettingsStation1CamMsLabel
+	)
+
+	Xml_SelectSingleNodeValue_AsString
+	(
+		inNode: inRoot
+		inXPath: "/Language/SettingsStation1CamResLabel"
+		inDefault: "Ločljivost slike:"
+		outNode: Nil
+		outNodeValue: con_lng_SettingsStation1CamResLabel
+	)
+
+	Xml_SelectSingleNodeValue_AsString
+	(
+		inNode: inRoot
+		inXPath: "/Language/SettingsStation1CamLastErrLabel"
+		inDefault: "Zadnja napaka (UTC):"
+		outNode: Nil
+		outNodeValue: con_lng_SettingsStation1CamLastErrLabel
 	)
 
 	Xml_SelectSingleNodeValue_AsString

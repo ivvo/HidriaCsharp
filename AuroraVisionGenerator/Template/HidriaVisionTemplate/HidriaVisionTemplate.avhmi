@@ -1086,7 +1086,7 @@
                           <GridLines>True</GridLines>
                           <Location>10, 38</Location>
                           <Name>SettingsStation1DiagSignalsView</Name>
-                          <Size>1100, 330</Size>
+                          <Size>900, 330</Size>
                           <TabIndex>1</TabIndex>
                           <Binding>
                             <Input Property="ColumnNames" Macro="Station1LanguageTexts" Variable="con_lng_SettingsStation1DiagSignalsView" VariantIndex="0" />
@@ -1099,6 +1099,168 @@
                             <Input Property="ForeColor" Macro="HmiThemeColors" Variable="con_thm_tabletext" VariantIndex="0" />
                           </Binding>
                         </DetailedListView>
+                        <Label>
+                          <Font>Microsoft Sans Serif, 9.75pt, style=Bold</Font>
+                          <ForeColor>White</ForeColor>
+                          <Location>930, 38</Location>
+                          <Name>SettingsStation1CamHeader</Name>
+                          <Size>580, 20</Size>
+                          <TabIndex>2</TabIndex>
+                          <Text>Kamera</Text>
+                          <Binding>
+                            <Input Property="Text" Macro="Station1LanguageTexts" Variable="con_lng_SettingsStation1CamHeader" VariantIndex="0" />
+                            <Input Property="ForeColor" Macro="HmiThemeColors" Variable="con_thm_text" VariantIndex="0" />
+                          </Binding>
+                        </Label>
+                        <Label>
+                          <ForeColor>White</ForeColor>
+                          <Location>930, 68</Location>
+                          <Name>SettingsStation1CamStateLabel</Name>
+                          <Size>200, 20</Size>
+                          <TabIndex>3</TabIndex>
+                          <Text>Stanje:</Text>
+                          <Binding>
+                            <Input Property="Text" Macro="Station1LanguageTexts" Variable="con_lng_SettingsStation1CamStateLabel" VariantIndex="0" />
+                            <Input Property="ForeColor" Macro="HmiThemeColors" Variable="con_thm_text" VariantIndex="0" />
+                          </Binding>
+                        </Label>
+                        <TextBox>
+                          <Location>1140, 68</Location>
+                          <Name>SettingsStation1CamState</Name>
+                          <Size>370, 20</Size>
+                          <TabIndex>4</TabIndex>
+                          <Binding>
+                            <Input Property="BackColor" Macro="HmiThemeColors" Variable="con_thm_outbg" VariantIndex="0" />
+                            <Input Property="ForeColor" Macro="HmiThemeColors" Variable="con_thm_outtext" VariantIndex="0" />
+                            <Input Property="Text" Macro="Station1CameraDiagnostics" Variable="con_cmd_state" VariantIndex="0" />
+                          </Binding>
+                        </TextBox>
+                        <Label>
+                          <ForeColor>White</ForeColor>
+                          <Location>930, 98</Location>
+                          <Name>SettingsStation1CamCountsLabel</Name>
+                          <Size>200, 20</Size>
+                          <TabIndex>5</TabIndex>
+                          <Text>Zajetih / napak:</Text>
+                          <Binding>
+                            <Input Property="Text" Macro="Station1LanguageTexts" Variable="con_lng_SettingsStation1CamCountsLabel" VariantIndex="0" />
+                            <Input Property="ForeColor" Macro="HmiThemeColors" Variable="con_thm_text" VariantIndex="0" />
+                          </Binding>
+                        </Label>
+                        <TextBox>
+                          <Location>1140, 98</Location>
+                          <Name>SettingsStation1CamCounts</Name>
+                          <Size>150, 20</Size>
+                          <TabIndex>6</TabIndex>
+                          <Binding>
+                            <Input Property="BackColor" Macro="HmiThemeColors" Variable="con_thm_outbg" VariantIndex="0" />
+                            <Input Property="ForeColor" Macro="HmiThemeColors" Variable="con_thm_outtext" VariantIndex="0" />
+                            <Input Property="Text" Macro="Station1CameraDiagnostics" Variable="con_cmd_counts" VariantIndex="0" />
+                          </Binding>
+                        </TextBox>
+                        <Label>
+                          <ForeColor>White</ForeColor>
+                          <Location>930, 128</Location>
+                          <Name>SettingsStation1CamSinceLabel</Name>
+                          <Size>200, 20</Size>
+                          <TabIndex>7</TabIndex>
+                          <Text>Zadnji zajem pred (s):</Text>
+                          <Binding>
+                            <Input Property="Text" Macro="Station1LanguageTexts" Variable="con_lng_SettingsStation1CamSinceLabel" VariantIndex="0" />
+                            <Input Property="ForeColor" Macro="HmiThemeColors" Variable="con_thm_text" VariantIndex="0" />
+                          </Binding>
+                        </Label>
+                        <TextBox>
+                          <Location>1140, 128</Location>
+                          <Name>SettingsStation1CamSince</Name>
+                          <Size>150, 20</Size>
+                          <TabIndex>8</TabIndex>
+                          <Binding>
+                            <Input Property="BackColor" Macro="HmiThemeColors" Variable="con_thm_outbg" VariantIndex="0" />
+                            <Input Property="ForeColor" Macro="HmiThemeColors" Variable="con_thm_outtext" VariantIndex="0" />
+                            <Input Property="Text" Macro="Station1CameraDiagnostics" Variable="con_cmd_since" VariantIndex="0" />
+                          </Binding>
+                        </TextBox>
+                        <Label>
+                          <ForeColor>White</ForeColor>
+                          <Location>930, 158</Location>
+                          <Name>SettingsStation1CamMsLabel</Name>
+                          <Size>200, 20</Size>
+                          <TabIndex>9</TabIndex>
+                          <Text>Čas zajema (ms):</Text>
+                          <Binding>
+                            <Input Property="Text" Macro="Station1LanguageTexts" Variable="con_lng_SettingsStation1CamMsLabel" VariantIndex="0" />
+                            <Input Property="ForeColor" Macro="HmiThemeColors" Variable="con_thm_text" VariantIndex="0" />
+                          </Binding>
+                        </Label>
+                        <TextBox>
+                          <Location>1140, 158</Location>
+                          <Name>SettingsStation1CamMs</Name>
+                          <Size>150, 20</Size>
+                          <TabIndex>10</TabIndex>
+                          <Binding>
+                            <Input Property="BackColor" Macro="HmiThemeColors" Variable="con_thm_outbg" VariantIndex="0" />
+                            <Input Property="ForeColor" Macro="HmiThemeColors" Variable="con_thm_outtext" VariantIndex="0" />
+                            <Input Property="Text" Macro="Station1CameraDiagnostics" Variable="con_cmd_ms" VariantIndex="0" />
+                          </Binding>
+                        </TextBox>
+                        <Label>
+                          <ForeColor>White</ForeColor>
+                          <Location>930, 188</Location>
+                          <Name>SettingsStation1CamResLabel</Name>
+                          <Size>200, 20</Size>
+                          <TabIndex>11</TabIndex>
+                          <Text>Ločljivost slike:</Text>
+                          <Binding>
+                            <Input Property="Text" Macro="Station1LanguageTexts" Variable="con_lng_SettingsStation1CamResLabel" VariantIndex="0" />
+                            <Input Property="ForeColor" Macro="HmiThemeColors" Variable="con_thm_text" VariantIndex="0" />
+                          </Binding>
+                        </Label>
+                        <TextBox>
+                          <Location>1140, 188</Location>
+                          <Name>SettingsStation1CamRes</Name>
+                          <Size>150, 20</Size>
+                          <TabIndex>12</TabIndex>
+                          <Binding>
+                            <Input Property="BackColor" Macro="HmiThemeColors" Variable="con_thm_outbg" VariantIndex="0" />
+                            <Input Property="ForeColor" Macro="HmiThemeColors" Variable="con_thm_outtext" VariantIndex="0" />
+                            <Input Property="Text" Macro="Station1CameraDiagnostics" Variable="con_cmd_res" VariantIndex="0" />
+                          </Binding>
+                        </TextBox>
+                        <Label>
+                          <ForeColor>White</ForeColor>
+                          <Location>930, 218</Location>
+                          <Name>SettingsStation1CamLastErrLabel</Name>
+                          <Size>200, 20</Size>
+                          <TabIndex>13</TabIndex>
+                          <Text>Zadnja napaka (UTC):</Text>
+                          <Binding>
+                            <Input Property="Text" Macro="Station1LanguageTexts" Variable="con_lng_SettingsStation1CamLastErrLabel" VariantIndex="0" />
+                            <Input Property="ForeColor" Macro="HmiThemeColors" Variable="con_thm_text" VariantIndex="0" />
+                          </Binding>
+                        </Label>
+                        <TextBox>
+                          <Location>1140, 218</Location>
+                          <Name>SettingsStation1CamLastErr</Name>
+                          <Size>200, 20</Size>
+                          <TabIndex>14</TabIndex>
+                          <Binding>
+                            <Input Property="BackColor" Macro="HmiThemeColors" Variable="con_thm_outbg" VariantIndex="0" />
+                            <Input Property="ForeColor" Macro="HmiThemeColors" Variable="con_thm_outtext" VariantIndex="0" />
+                            <Input Property="Text" Macro="Station1CameraDiagnostics" Variable="con_cmd_lasterr" VariantIndex="0" />
+                          </Binding>
+                        </TextBox>
+                        <Label>
+                          <ForeColor>White</ForeColor>
+                          <Location>930, 252</Location>
+                          <Name>SettingsStation1CamHint</Name>
+                          <Size>580, 80</Size>
+                          <TabIndex>15</TabIndex>
+                          <Binding>
+                            <Input Property="Text" Macro="Station1CameraDiagnostics" Variable="con_cmd_hint" VariantIndex="0" />
+                            <Input Property="ForeColor" Macro="HmiThemeColors" Variable="con_thm_text" VariantIndex="0" />
+                          </Binding>
+                        </Label>
                       </Controls>
                       <Binding>
                         <Input Property="BackColor" Macro="HmiThemeColors" Variable="con_thm_card" VariantIndex="0" />

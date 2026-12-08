@@ -64,6 +64,13 @@
   <SettingsStation1PlcRecipeLabel>Recept iz PLC:</SettingsStation1PlcRecipeLabel>
   <SettingsStation1RecipeLabel>Recept:</SettingsStation1RecipeLabel>
   <SettingsStation1MeasureLineYLabel>Merilna črta Y (druga komp.):</SettingsStation1MeasureLineYLabel>
+  <SettingsStation1CamHeader>Kamera</SettingsStation1CamHeader>
+  <SettingsStation1CamStateLabel>Stanje:</SettingsStation1CamStateLabel>
+  <SettingsStation1CamCountsLabel>Zajetih / napak:</SettingsStation1CamCountsLabel>
+  <SettingsStation1CamSinceLabel>Zadnji zajem pred (s):</SettingsStation1CamSinceLabel>
+  <SettingsStation1CamMsLabel>Čas zajema (ms):</SettingsStation1CamMsLabel>
+  <SettingsStation1CamResLabel>Ločljivost slike:</SettingsStation1CamResLabel>
+  <SettingsStation1CamLastErrLabel>Zadnja napaka (UTC):</SettingsStation1CamLastErrLabel>
   <SettingsStation1SaveRecipeButton>Shrani recept</SettingsStation1SaveRecipeButton>
   <SettingsStation1LoadRecipeButton>Naloži recept</SettingsStation1LoadRecipeButton>
   <SettingsStation1RecipeActiveLabel>Aktivni recept:</SettingsStation1RecipeActiveLabel>

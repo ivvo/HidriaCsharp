@@ -240,6 +240,7 @@ public static class ProjectDocsGenerator
         d.Bullets(
             "**Komunikacija** – IP naslov PLC, Rack, Slot, številke DB (heartbeat, WRITE/READ za vsako postajo).",
             "**Diagnostika** – stanje povezave in tabela signalov v živo za vsako postajo (vrednosti, ki jih strojni vid bere iz PLC in piše v PLC).",
+            "**Diagnostika – Kamera** (desno od tabele signalov, za vsako postajo) – stanje zajema (OK / NAPAKA ZAJEMA / še ni zajema / slike iz mape), število zajetih slik in napak od zagona, sekunde od zadnjega uspešnega zajema, čas zajema (ms), ločljivost slike, čas zadnje napake (UTC) in nasvet, kaj preveriti. Besedilo same napake je v oknu Console Aurore (Aurora ga programu ne posreduje).",
             "**Shranjevanje slik** – kaj shranjevati (Oboje / Samo OK / Samo NOK / Ne shranjuj), poimenovanje (Index / Timestamp / DMC), največ OK/NOK slik, največja starost; mapi OK/NOK za vsako postajo.",
             "**Zavihek postaje** – način zajema (mapa slik ali GigE kamera); kartica Meritev in graf (spodnja/zgornja meja, decimalke in os Y grafa vsakega rezultata, število točk v grafu, merilna črta Y); recept (vir Ročno/PLC, shrani, naloži, ustvari nov, kopiraj).",
             "**Tema** in **Jezik** (spodnji pas). Nov jezik = kopija datoteke v `Files\\Lang\\` z novim imenom.");
