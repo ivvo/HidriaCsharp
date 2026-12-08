@@ -189,6 +189,10 @@ public class GeneratorTests
         Assert.Contains("Result : Array[1..16] of Real;", scl);
         Assert.Contains("\"FB_Vision_Station3_DB\"(Start := \"VISION_Station3_HMI\".Start,", scl);
         Assert.Contains("\"VISION_System\".AllReady := \"VISION_System\".Alive", scl);
+        // rezultati element za elementom (TIA: "Invalid assignment" pri celem polju med _Write in _HMI)
+        Assert.Contains("FOR #i := 1 TO 16 DO", scl);
+        Assert.Contains("\"VISION_Station3_HMI\".Result[#i] := \"VISION_Station3_Write\".Result[#i];", scl);
+        Assert.DoesNotContain(".Result := ", scl);
         Assert.Contains("AND \"VISION_Station3_HMI\".Ready AND \"VISION_Station3_HMI\".RecipeOk", scl);
         Assert.Equal(3, Regex.Matches(scl, "Alive := \"VISION_System\".Alive,").Count);
         Assert.True(scl.All(c => c < 128 || c == '﻿'), "SCL mora biti ASCII");

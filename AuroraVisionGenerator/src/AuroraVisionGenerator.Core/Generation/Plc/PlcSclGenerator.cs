@@ -311,7 +311,10 @@ public static class PlcSclGenerator
             L();
             L("   // ob potrditvi: rezultati + stevca OK / NOK");
             L($"   IF {hmi}.Done THEN");
-            L($"      {hmi}.Result := {wr}.Result;");
+            // element za elementom: TIA ne dovoli dodelitve celega polja med neoptimiziranim (_Write) in optimiziranim (_HMI) DB ("Invalid assignment")
+            L($"      FOR #i := 1 TO {s.Results.Count} DO");
+            L($"         {hmi}.Result[#i] := {wr}.Result[#i];");
+            L("      END_FOR;");
             L($"      IF {hmi}.PartBad THEN");
             L($"         {hmi}.CountNok := {hmi}.CountNok + 1;");
             L("      ELSE");
