@@ -49,12 +49,13 @@ public static class ProjectDocsGenerator
             "Rezultati v `…_HMI` so zaklenjeni ob `Done` in ostanejo veljavni do naslednje potrditve; v `…_Write` se med naslednjim ciklom že spreminjajo.");
 
         d.H(1, "3. Uvoz v TIA Portal");
+        d.Warning($"**Dva obvezna koraka, ki ju TIA ne naredi sama:** (1) DB-jem, ki jih bere strojni vid, ročno nastavi številke – heartbeat **DB{m.Plc.HeartbeatDb}**, {string.Join(", ", m.Stations.Select((s, i) => $"{Id(i + 1)} WRITE **DB{s.WriteDb}** / READ **DB{s.ReadDb}**"))}. *Generate blocks from source* jim dodeli prve proste številke. (2) FC `{CycleFcName}` pokliči v OB1. Brez (1) Aurora javlja »Connection Lost« / »Read Failed«; brez (2) READ DB ostane prazen in panel se ne spreminja.");
         d.Steps(
             $"Project tree → PLC → **External source files** → **Add new external file** → `{sclFile}`.",
             "Desni klik na datoteko → **Generate blocks from source**. Če bloki z istim imenom že obstajajo, potrdi prepis.",
-            $"Vsakemu DB nastavi številko (Properties → General → Number, **Manual**) po tabeli spodaj. Pri `{HeartbeatDbName}` ter vseh `…_Write` in `…_Read` preveri **Optimized block access = OFF** (Aurora jih bere po odmikih).",
+            $"**OBVEZNO:** DB-jem s fiksno številko v tabeli spodaj nastavi številko (Properties → General → Number, **Manual**) – TIA jih ob generiranju oštevilči sama, ne po tabeli. Pri `{HeartbeatDbName}` ter vseh `…_Write` in `…_Read` preveri **Optimized block access = OFF** (Aurora jih bere po odmikih).",
             "Odpri `…_Write` in preveri stolpec Offset: `Result[1]` = **4.0**.",
-            $"OB1 `Main`: v prvi network povleci FC **`{CycleFcName}`** (brez parametrov).",
+            $"**OBVEZNO:** OB1 `Main` – v prvi network povleci FC **`{CycleFcName}`** (brez parametrov). Brez tega klica PLC stran ne teče.",
             "Compile → Software (rebuild all) → Download.");
         var blocks = new List<IReadOnlyList<string>>
         {
@@ -133,7 +134,26 @@ public static class ProjectDocsGenerator
             d.Table(new[] { "Naslov", "Tip", "Član", "Pomen" }, sig.Where(x => x.Direction == FromPlc).Select(x => Row(x.Address, x.Type, x.Member, x.Meaning)));
         }
 
-        d.H(1, "7. Zagon – preizkus");
+        d.H(1, "7. Zaslon KTP700");
+        d.P($"Za vsako postajo je generiran zaslon za panel KTP700 Basic (800×480, WinCC Basic/Comfort V20) v obliki TIA Openness XML za uvoz s **TIA_ToolKit**: " +
+            "stanje strojnega vida (LED), izbira recepta, START/Reset, zadnji rezultati, števca OK/NOK in vnos DMC. Zaslon uporablja predlogo " +
+            $"`{HmiScreenGenerator.DefaultTemplate}` (glava in noga panela).");
+        d.Table(new[] { "Postaja", "Datoteka", "Ime zaslona", "Številka" },
+            m.Stations.Select((s, i) => Row(Id(i + 1), $"`PLC\\{HmiScreenGenerator.RelativePath(i + 1)}`", HmiScreenGenerator.ScreenName(i + 1), HmiScreenGenerator.ScreenNumber(i + 1).ToString())));
+        d.Steps(
+            $"HMI → **HMI tags** → tabela tagov: povleci vanjo DB-je `{SystemDbName}` in `VISION_<Postaja>_HMI` (po uvozu PLC dela). TIA ustvari tage z imeni `<DB>_<član>`, npr. `{HmiDbName(1)}_Start`.",
+            $"V predlogi `{HmiScreenGenerator.DefaultTemplate}` mora obstajati notranji tag `{HmiScreenGenerator.DefaultScreenNumberTag}` (UInt) – zaslon vanj ob odprtju zapiše svojo številko.",
+            "V TIA ustvari prazne zaslone z imeni iz tabele (TIA_ToolKit uvaža samo zaslone, ki v projektu že obstajajo).",
+            "TIA_ToolKit: izvozi HMI napravo, nato generirano datoteko skopiraj čez `<izvoz>\\<HMI naprava>\\Screens\\<ime zaslona>.xml`.",
+            "TIA_ToolKit: uvozi zaslone (prepiše obstoječe), nato HMI → Compile.",
+            "Na zaslon postaje dodaj navigacijski gumb (ActivateScreen) v predlogi ali na začetnem zaslonu.");
+        d.Bullets(
+            $"HMI polja so od 0: PLC `Result[1]` je na panelu `…_Result[0]`. Kartica »Zadnji rezultat« pokaže prve {HmiScreenGenerator.MaxShownResults} rezultate.",
+            $"Številke zaslonov 100 + postaja (101, 102 …) morajo biti v HMI projektu proste; ime in številko lahko po uvozu spremeniš v TIA.",
+            "Prikaz na panelu je začetna vrednost tagov, dokler PLC programa (DB-jev) ne naložiš na PLC – po spremembi DB vedno naredi Download.",
+            "Napaka »tag does not exist« pri prevajanju: tagi DB-jev niso povlečeni v tabelo tagov ali se ime DB razlikuje od generiranega.");
+
+        d.H(1, "8. Zagon – preizkus");
         d.Steps(
             "Aurora: Nastavitve → Komunikacija – IP, Rack/Slot in številke DB se ujemajo s PLC. Diagnostika → stanje povezave »povezan«.",
             $"PLC: `{SystemDbName}.Alive` = 1, `Ready` postaj = 1, `Error` = 0.",
@@ -142,6 +162,14 @@ public static class ProjectDocsGenerator
             "Meje rezultata v Aurori nastavi tako, da je kos NOK → `PartBad` = 1.",
             "`ResetReq` → Trigger 0, Aurora takoj vrne 0 (brez cikla).",
             $"Aurora ustavi → po ~2 s `{SystemDbName}.Alive` = 0 in `AnyError` = 1.");
+        d.P("**Pogoste napake pri zagonu:**");
+        d.Table(new[] { "Znak", "Vzrok", "Rešitev" }, new[]
+        {
+            Row("Aurora: »Connection Lost« / »Read Failed«, lučka PLC povezave ugaša", "DB-ji nimajo pravih številk, so optimizirani ali niso naloženi", "številke po tabeli v poglavju 3, Optimized block access = OFF, Download"),
+            Row("`…_Write` se polni, `…_Read` ostane 0, panel se ne spreminja", $"`{CycleFcName}` se ne izvaja", $"klic `{CycleFcName}` v OB1, Download programa (ne samo DB-jev), PLC v RUN"),
+            Row("`Start` ne naredi ničesar", "pogoji za Start niso izpolnjeni", "Ready = 1, Error = 0, RecipeOk = 1 (Type/Program obstoječega recepta), Alive = 1"),
+            Row("Panel kaže začetne vrednosti", "DB-ji niso naloženi na PLC", "Download DB-jev (ne samo Start vrednosti)"),
+        });
         return d;
     }
 

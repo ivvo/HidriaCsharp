@@ -104,6 +104,9 @@ public class UpdateTests
         Assert.Contains("<Name>NavStation2</Name>", hmi);
         Assert.True(Directory.Exists(Path.Combine(dir, "Recipes", "Station2")));
         Assert.Contains("Station2", File.ReadAllText(Path.Combine(dir, "PLC", "Proj_PLC.scl")));
+        // podmape PLC se posodobijo: zaslon KTP postaje 1 dobi rezultat 3, postaja 2 dobi svoj zaslon
+        Assert.Contains("VISION_Station1_HMI_Result[2]", File.ReadAllText(Path.Combine(dir, "PLC", "HMI_KTP700", "Screens", "Vision_Station1.xml")));
+        Assert.True(File.Exists(Path.Combine(dir, "PLC", "HMI_KTP700", "Screens", "Vision_Station2.xml")));
         Assert.Equal(2, ProjectUpdater.LoadStoredModel(dir).Stations.Count);
 
         // druga posodobitev z istim opisom: nič novega, brez konfliktov

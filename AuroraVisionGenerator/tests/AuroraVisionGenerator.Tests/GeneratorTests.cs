@@ -237,6 +237,40 @@ public class GeneratorTests
         Assert.Contains(ProjectValidator.Validate(code, hmi), i => i.Message.Contains("con_x je uporabljena pred svojim izvorom"));
     }
 
+    /// <summary>Zaslon KTP700 (TIA Openness XML): veljaven XML, enolični ID-ji, tagi postaje od 0, ime/številka po postaji.</summary>
+    [Fact]
+    public void HmiScreen_PerStation_ValidXmlAndTags()
+    {
+        var m = TemplateModel(2);
+        for (var r = 0; r < 4; r++) m.Stations[1].Results.Add(new ResultModel { Name = $"R{r + 3}", Unit = "mm", Decimals = 1 });
+        var xml = AuroraVisionGenerator.Core.Generation.Plc.HmiScreenGenerator.Generate(m, 2);
+        var doc = System.Xml.Linq.XDocument.Parse(xml);
+        var ids = doc.Descendants().Select(e => (string?)e.Attribute("ID")).Where(i => i != null).ToList();
+        Assert.Equal(ids.Count, ids.Distinct().Count());
+        var screen = doc.Root!.Element("Hmi.Screen.Screen")!.Element("AttributeList")!;
+        Assert.Equal("Vision_Station2", screen.Element("Name")!.Value);
+        Assert.Equal("102", screen.Element("Number")!.Value);
+        Assert.Contains("<Name>VISION_Station2_HMI_Result[0]</Name>", xml);
+        Assert.Contains("<Name>VISION_Station2_HMI_Result[3]</Name>", xml);
+        Assert.DoesNotContain("_Result[4]", xml);
+        Assert.Contains("<Name>VISION_System_Alive</Name>", xml);
+        Assert.DoesNotContain("VISION_Station1_", xml);
+        Assert.Contains("Zadnji rezultat (1–4 od 6)", xml);
+        Assert.Contains("<FormatPattern>9999.9</FormatPattern>", xml);
+
+        // 2 rezultata: postavitev kot preizkušeni zaslon (brez »od«)
+        var one = AuroraVisionGenerator.Core.Generation.Plc.HmiScreenGenerator.Generate(m, 1);
+        System.Xml.Linq.XDocument.Parse(one);
+        Assert.DoesNotContain(" od ", Regex.Match(one, "CardTitle_Res.*?</p>").Value);
+
+        // generator zapiše zaslone v PLC\HMI_KTP700\Screens
+        var outDir = NewOutputDir("Ktp");
+        var res = ProjectGenerator.Generate(m, outDir, TemplatePaths.Dir);
+        Assert.False(res.HasErrors, string.Join("\n", res.Issues));
+        Assert.True(File.Exists(Path.Combine(outDir, "PLC", "HMI_KTP700", "Screens", "Vision_Station2.xml")));
+        Assert.Contains("Zaslon KTP700", File.ReadAllText(Path.Combine(outDir, "Navodila", "Ktp_PLC_navodila.md")));
+    }
+
     [Fact]
     public void Validator_ReportsPrevInNonStepFunction()
     {

@@ -31,9 +31,12 @@ public static class PlcSclGenerator
             L($"//   DB{s.ReadDb,-4} \"{ReadDbName(k)}\" - {Id(k)}: PLC -> strojni vid, {ReadDbLength} B");
         }
         L("// Uvoz: External source files -> Add new external file -> ta datoteka -> desni klik ->");
-        L("//       Generate blocks from source. Nato vsakemu DB nastavi stevilko (Properties -> General ->");
-        L("//       Number, Manual) kot zgoraj in preveri Optimized block access = OFF pri heartbeat/Write/Read.");
-        L($"// V OB1 \"Main\" poklici FC \"{CycleFcName}\" (en klic, brez parametrov).");
+        L("//       Generate blocks from source.");
+        L("// !!! OBVEZNO 1: TIA DB-jem dodeli PRVE PROSTE stevilke, ne zgornjih. Heartbeat, Write in Read DB-jem");
+        L("// !!!            stevilko nastavi rocno (Properties -> General -> Number, Manual) kot zgoraj in preveri");
+        L("// !!!            Optimized block access = OFF. Sicer Aurora javlja Connection Lost / Read Failed.");
+        L($"// !!! OBVEZNO 2: V OB1 \"Main\" poklici FC \"{CycleFcName}\" (en klic, brez parametrov). Sicer Read DB");
+        L("// !!!            ostane prazen in HMI se ne spreminja. Nato Compile (rebuild all) in Download.");
         L("// =====================================================================");
         L();
 

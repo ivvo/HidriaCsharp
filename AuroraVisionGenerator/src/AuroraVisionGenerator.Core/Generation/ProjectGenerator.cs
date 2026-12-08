@@ -92,6 +92,15 @@ public static class ProjectGenerator
         var csv = Path.Combine(plcDir, name + "_Signali.csv");
         WriteUtf8Bom(scl, Plc.PlcSclGenerator.Generate(model));
         WriteUtf8Bom(csv, Plc.SignalListGenerator.Generate(model));
+        // zaslon KTP700 (TIA Openness XML za uvoz s TIA_ToolKit), en na postajo
+        var screens = new List<string>();
+        for (var k = 1; k <= model.Stations.Count; k++)
+        {
+            var sp = Path.Combine(plcDir, Plc.HmiScreenGenerator.RelativePath(k));
+            Directory.CreateDirectory(Path.GetDirectoryName(sp)!);
+            WriteUtf8Bom(sp, Plc.HmiScreenGenerator.Generate(model, k));
+            screens.Add(sp);
+        }
         string Rel(string p) => Path.GetRelativePath(result.OutputDirectory, p);
         var locked = new List<string>();
         foreach (var (doc, file) in new[] { (Docs.ProjectDocsGenerator.PlcGuide(model, Rel(result.ProjectFile), Rel(scl), Rel(csv)), "PLC_navodila"), (Docs.ProjectDocsGenerator.HmiGuide(model, Rel(result.ProjectFile)), "HMI_navodila"), (Docs.ProjectDocsGenerator.PlcSignalsSheet(model), "PLC_signali"), (Docs.ProjectDocsGenerator.VisionGuide(model, Rel(result.ProjectFile)), "Vision_navodila") })
@@ -113,7 +122,7 @@ public static class ProjectGenerator
 
         result.Messages.Add($"Projekt: {result.ProjectFile}");
         result.Messages.Add($"Postaj: {model.Stations.Count}, rezultatov: {model.Stations.Sum(s => s.Results.Count)}; mape Files\\Log, Recipes\\StationN, SavedFiles\\StationN\\OK|NOK ustvarjene.");
-        result.Messages.Add($"PLC: {Rel(scl)}, {Rel(csv)}; navodila: Navodila\\{name}_PLC_navodila, {name}_PLC_signali, {name}_Vision_navodila, {name}_HMI_navodila (.docx, .html, .md)");
+        result.Messages.Add($"PLC: {Rel(scl)}, {Rel(csv)}; zasloni KTP700: {string.Join(", ", screens.Select(Rel))}; navodila: Navodila\\{name}_PLC_navodila, {name}_PLC_signali, {name}_Vision_navodila, {name}_HMI_navodila (.docx, .html, .md)");
         foreach (var l in locked) result.Messages.Add($"OPOZORILO: {l} je odprta v drugem programu (Word?) – ni posodobljena. Zapri jo in generiraj znova.");
         return result;
     }

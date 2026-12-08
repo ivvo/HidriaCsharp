@@ -9,7 +9,8 @@ Specifikacija: `D:\Claude\Dokumentacije\AuroraVision\Generator\AVG_SPEC.md`.
 | Pot | Vsebina |
 |---|---|
 | `src/AuroraVisionGenerator.Core` | model (`Model/VisionProject.cs`, JSON), `Avcode/AvcodeDocument` (funkcije, globali, direktive – zapis bajt-v-bajt), `Avhmi/AvhmiDocument` (kontrole po imenu, lastnosti, vezave), `Validation/ProjectValidator` (statična preverba), `Text/TextFile` (BOM + CRLF) |
-| `src/AuroraVisionGenerator.Core/Generation` | `ProjectGenerator` (orkestracija + mape), `AvcodeGenerator`, `AvhmiGenerator`, `LanguageFileGenerator`, `ResultGenerator` (rezultat 2 = vzorec za 2..R), `StationText` (pravila Station1 → StationK); `Plc/` (PlcLayout, PlcSclGenerator, SignalListGenerator), `Docs/` (DocBuilder, ProjectDocsGenerator) |
+| `src/AuroraVisionGenerator.Core/Generation` | `ProjectGenerator` (orkestracija + mape), `AvcodeGenerator`, `AvhmiGenerator`, `LanguageFileGenerator`, `ResultGenerator` (rezultat 2 = vzorec za 2..R), `StationText` (pravila Station1 → StationK); `Plc/` (PlcLayout, PlcSclGenerator, SignalListGenerator, HmiScreenGenerator), `Docs/` (DocBuilder, ProjectDocsGenerator) |
+| izhod generiranega projekta | `<ime>.avproj/.avcode/.avhmi/.avview`, `Files`, `Recipes\StationK`, `SavedFiles`; `PLC\<ime>_PLC.scl` + `<ime>_Signali.csv`; `PLC\HMI_KTP700\Screens\Vision_StationK.xml` (zaslon KTP700 v TIA Openness XML za uvoz s TIA_ToolKit – postopek v PLC navodilih, pogl. 7); `Navodila\` (.docx/.html/.md) |
 | `src/AuroraVisionGenerator.Core/Merge` + `Generation/ProjectUpdater.cs` | posodobitev obstoječega projekta: `LineMerge` (Myers + diff3), `AvcodeMerge` (po funkcijah/globalih), `.avg` v projektu = opis + baseline + varnostne kopije |
 | `src/AuroraVisionGenerator.Wpf` | okno: projekt, PLC, postaje, rezultati; Odpri/Shrani (*.avg.json), Preveri, Generiraj projekt |
 | `src/AuroraVisionGenerator.Cli` | `AuroraVisionGenerator.Cli <projekt.avg.json> <izhodna mapa>` ali `--primer <datoteka>` |

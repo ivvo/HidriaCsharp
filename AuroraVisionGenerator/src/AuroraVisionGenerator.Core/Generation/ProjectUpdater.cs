@@ -133,10 +133,11 @@ public static class ProjectUpdater
             // izpeljane datoteke (PLC, navodila) – vedno nove; nove mape (postaje) – kopiraj, kar manjka
             var locked = new List<string>();
             foreach (var d in new[] { "PLC", "Navodila" })
-                foreach (var f in Directory.GetFiles(Path.Combine(newDir, d)))
+                foreach (var f in Directory.GetFiles(Path.Combine(newDir, d), "*", SearchOption.AllDirectories))
                 {
-                    try { CopyFile(f, Path.Combine(projectDir, d, Path.GetFileName(f))); }
-                    catch (IOException) { locked.Add(Path.Combine(d, Path.GetFileName(f))); }
+                    var rel = Path.GetRelativePath(newDir, f);   // npr. PLC\HMI_KTP700\Screens\Vision_Station1.xml
+                    try { CopyFile(f, Path.Combine(projectDir, rel)); }
+                    catch (IOException) { locked.Add(rel); }
                 }
             CopyMissing(newDir, projectDir, newDir);
 
