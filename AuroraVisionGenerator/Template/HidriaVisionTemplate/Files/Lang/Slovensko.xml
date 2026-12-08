@@ -29,8 +29,6 @@
   <SettingsStation1ReadDBLabel>Postaja 1 READ DB (PLC →):</SettingsStation1ReadDBLabel>
   <SettingsStation1WriteDBLabel>Postaja 1 WRITE DB (→ PLC):</SettingsStation1WriteDBLabel>
   <SettingsPLCHeartbeatDBLabel>Heartbeat DB:</SettingsPLCHeartbeatDBLabel>
-  <SettingsCommWatchdogHeader>  Nadzor povezave</SettingsCommWatchdogHeader>
-  <SettingsPLCStaleThresholdLabel>Prag zastoja povezave (s):</SettingsPLCStaleThresholdLabel>
   <SettingsTabPageDiagnostics>Diagnostika</SettingsTabPageDiagnostics>
   <SettingsPLCDiagnosticsHeader>  Stanje povezave</SettingsPLCDiagnosticsHeader>
   <SettingsPLCStatusLabel>Stanje:</SettingsPLCStatusLabel>

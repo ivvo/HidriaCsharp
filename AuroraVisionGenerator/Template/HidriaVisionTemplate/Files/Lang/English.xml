@@ -29,8 +29,6 @@
   <SettingsStation1ReadDBLabel>Station 1 READ DB (PLC →):</SettingsStation1ReadDBLabel>
   <SettingsStation1WriteDBLabel>Station 1 WRITE DB (→ PLC):</SettingsStation1WriteDBLabel>
   <SettingsPLCHeartbeatDBLabel>Heartbeat DB:</SettingsPLCHeartbeatDBLabel>
-  <SettingsCommWatchdogHeader>  Connection watchdog</SettingsCommWatchdogHeader>
-  <SettingsPLCStaleThresholdLabel>Stale connection threshold (s):</SettingsPLCStaleThresholdLabel>
   <SettingsTabPageDiagnostics>Diagnostics</SettingsTabPageDiagnostics>
   <SettingsPLCDiagnosticsHeader>  Connection status</SettingsPLCDiagnosticsHeader>
   <SettingsPLCStatusLabel>Status:</SettingsPLCStatusLabel>

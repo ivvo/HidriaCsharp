@@ -949,62 +949,6 @@
                         <Input Property="BackColor" Macro="HmiThemeColors" Variable="con_thm_card" VariantIndex="0" />
                       </Binding>
                     </Panel>
-                    <Panel>
-                      <BackColor>White</BackColor>
-                      <Location>10, 156</Location>
-                      <Name>SettingsCardCommWatchdog</Name>
-                      <Size>1730, 72</Size>
-                      <TabIndex>2</TabIndex>
-                      <Controls>
-                        <Label>
-                          <BackColor>29, 83, 131</BackColor>
-                          <Font>Microsoft Sans Serif, 9.75pt, style=Bold</Font>
-                          <ForeColor>White</ForeColor>
-                          <Location>0, 0</Location>
-                          <Name>SettingsCommWatchdogHeader</Name>
-                          <Size>1730, 26</Size>
-                          <TabIndex>0</TabIndex>
-                          <Text>  Nadzor povezave</Text>
-                          <TextAlign>MiddleLeft</TextAlign>
-                          <Binding>
-                            <Input Property="Text" Macro="HmiLanguageTexts" Variable="con_lng_SettingsCommWatchdogHeader" VariantIndex="0" />
-                            <Input Property="BackColor" Macro="HmiThemeColors" Variable="con_thm_cardhead" VariantIndex="0" />
-                            <Input Property="ForeColor" Macro="HmiThemeColors" Variable="con_thm_cardheadtext" VariantIndex="0" />
-                          </Binding>
-                        </Label>
-                        <Label>
-                          <ForeColor>White</ForeColor>
-                          <Location>10, 38</Location>
-                          <Name>SettingsPLCStaleThresholdLabel</Name>
-                          <Size>200, 20</Size>
-                          <TabIndex>1</TabIndex>
-                          <Text>Prag zastoja povezave (s):</Text>
-                          <Binding>
-                            <Input Property="Text" Macro="HmiLanguageTexts" Variable="con_lng_SettingsPLCStaleThresholdLabel" VariantIndex="0" />
-                            <Input Property="ForeColor" Macro="HmiThemeColors" Variable="con_thm_text" VariantIndex="0" />
-                          </Binding>
-                        </Label>
-                        <NumericUpDown>
-                          <DecimalPlaces>1</DecimalPlaces>
-                          <Location>220, 38</Location>
-                          <Maximum>3600</Maximum>
-                          <Minimum>0.1</Minimum>
-                          <Name>SettingsPLCStaleThreshold</Name>
-                          <Size>80, 20</Size>
-                          <TabIndex>2</TabIndex>
-                          <Value>5</Value>
-                          <Binding>
-                            <Input Property="BackColor" Macro="HmiThemeColors" Variable="con_thm_inbg" VariantIndex="0" />
-                            <Input Property="ForeColor" Macro="HmiThemeColors" Variable="con_thm_intext" VariantIndex="0" />
-                            <Input Property="Value" Macro="SettingsLoadAll" Variable="con_ld_communication_StaleThresholdSeconds" VariantIndex="0" />
-                            <Output Property="Value" Variable="CommunicationStaleThresholdSeconds" />
-                          </Binding>
-                        </NumericUpDown>
-                      </Controls>
-                      <Binding>
-                        <Input Property="BackColor" Macro="HmiThemeColors" Variable="con_thm_card" VariantIndex="0" />
-                      </Binding>
-                    </Panel>
                   </Controls>
                   <Binding>
                     <Input Property="Text" Macro="HmiLanguageTexts" Variable="con_lng_SettingsTabPageCommunication" VariantIndex="0" />
@@ -1024,7 +968,7 @@
                       <BackColor>White</BackColor>
                       <Location>10, 12</Location>
                       <Name>SettingsCardPLCDiagnostics</Name>
-                      <Size>1730, 139</Size>
+                      <Size>1730, 108</Size>
                       <TabIndex>0</TabIndex>
                       <Controls>
                         <Label>
@@ -1089,24 +1033,6 @@
                             <Input Property="Text" Macro="CommunicationMain" Variable="con_a1b2c3d4_0025_4025_8025_000000000025" VariantIndex="0" />
                           </Binding>
                         </TextBox>
-                        <BoolIndicatorBoard>
-                          <ColorOff>DarkGray</ColorOff>
-                          <ColorOn>Red</ColorOn>
-                          <ForeColor>White</ForeColor>
-                          <Location>220, 98</Location>
-                          <Name>SettingsPLCStaleWarning</Name>
-                          <Size>200, 27</Size>
-                          <TabIndex>5</TabIndex>
-                          <Variables>
-                            <ListContent>
-                              <Item type="System.String">POVEZAVA ZASTALA</Item>
-                            </ListContent>
-                          </Variables>
-                          <Binding>
-                            <Input Property="ForeColor" Macro="HmiThemeColors" Variable="con_thm_text" VariantIndex="0" />
-                            <Input Property="Values" Macro="CommunicationMain" Variable="con_a1b2c3d4_002b_402b_802b_00000000002b" VariantIndex="0" />
-                          </Binding>
-                        </BoolIndicatorBoard>
                       </Controls>
                       <Binding>
                         <Input Property="BackColor" Macro="HmiThemeColors" Variable="con_thm_card" VariantIndex="0" />
@@ -1114,7 +1040,7 @@
                     </Panel>
                     <Panel>
                       <BackColor>White</BackColor>
-                      <Location>10, 163</Location>
+                      <Location>10, 132</Location>
                       <Name>SettingsCardStation1DiagSignals</Name>
                       <Size>1730, 382</Size>
                       <TabIndex>1</TabIndex>

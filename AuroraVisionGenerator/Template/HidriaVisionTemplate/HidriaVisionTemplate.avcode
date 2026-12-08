@@ -36,7 +36,6 @@ extern public Integer CommunicationSlot = 1
 extern public Integer CommunicationStation1ReadDB = 203
 extern public Integer CommunicationStation1WriteDB = 202
 extern public Integer CommunicationHeartbeatDB = 201
-extern public Real CommunicationStaleThresholdSeconds = 5.000000
 extern public String ImagesSaveMode = "Oboje"
 extern public String ImagesNamingMode = "Index"
 extern public Integer ImagesMaxCountOK = 100
@@ -226,21 +225,6 @@ public CommunicationMain() step
 		inDetails: con_a1b2c3d4_0024_4024_8024_000000000024
 	)
 
-	//PLC je nominalno povezan, a ni bilo uspešnega branja/pisanja že dlje časa kot je dovoljeno.
-	expression
-	{
-		Real inSeconds
-		Bool inOffline
-		Real inThreshold
-		Bool outStale = "inSeconds >= 0.0 and inSeconds > inThreshold and inOffline == False"
-	}
-	(
-		inSeconds: con_a1b2c3d4_0025_4025_8025_000000000025
-		inOffline: con_a1b2c3d4_0020_4020_8020_000000000020
-		inThreshold: CommunicationStaleThresholdSeconds
-		outStale: con_a1b2c3d4_0026_4026_8026_000000000026
-	)
-
 	//:HIDDENPORT[inValue2] TRUE
 	//:HIDDENPORT[inValue3] TRUE
 	//:HIDDENPORT[inValue4] TRUE
@@ -301,26 +285,6 @@ public CommunicationMain() step
 		outArray: Nil
 	)
 
-	//:HIDDENPORT[inValue2] TRUE
-	//:HIDDENPORT[inValue3] TRUE
-	//:HIDDENPORT[inValue4] TRUE
-	//:HIDDENPORT[inValue5] TRUE
-	//:HIDDENPORT[inValue6] TRUE
-	//:HIDDENPORT[inValue7] TRUE
-	//:HIDDENPORT[inValue8] TRUE
-	CreateArray<Bool>
-	(
-		inValue1: con_a1b2c3d4_0026_4026_8026_000000000026
-		inValue2: Nil
-		inValue3: Nil
-		inValue4: Nil
-		inValue5: Nil
-		inValue6: Nil
-		inValue7: Nil
-		inValue8: Nil
-		outArray: con_a1b2c3d4_002b_402b_802b_00000000002b
-	)
-
 	//Povratno branje heartbeat bajta (CommunicationHeartbeatDB@0: bit0 Offline, bit1 Online/heartbeat, bit2 Error - pise ga HidriaPLCConnectionStatus).
 	HidriaPLCReadBits
 	(
@@ -357,14 +321,13 @@ public CommunicationMain() step
 		inConnected: con_9a347ae1_c031_4f4d_8a02_44d6b4ae25c2
 		inConnectedOk: con_5af98be8_decc_4b91_9ef2_2f421d8c46ee
 		inErrorType: con_a1b2c3d4_0023_4023_8023_000000000023
-		inStale: con_a1b2c3d4_0026_4026_8026_000000000026
 		inHb0: con_b6152c5c_b91d_4848_8a90_2d182685fd57
 		inHb1: con_067d54c6_dfab_4412_808c_62c39d0ba717
 		inHb2: con_8f003c10_78a1_44a2_aea6_2e4baa6eb29b
 	)
 }
 
-public CommunicationStation1(Integer inConnected, Bool inConnectedOk, Integer inErrorType, Bool inStale, Bool inHb0, Bool inHb1, Bool inHb2)
+public CommunicationStation1(Integer inConnected, Bool inConnectedOk, Integer inErrorType, Bool inHb0, Bool inHb1, Bool inHb2)
 {
 	//PLC izmenjava postaje Station1 (vzorec za generator AVG: Station1 -> <Id>). Skupni vhodi iz CommunicationMain: povezava (inConnected / inConnectedOk), tip napake, zastoj, biti heartbeata (za Status in tabelo signalov). Izhod: zadnji VELJAVNO prebrani Trigger (trigger v Main).
 	//READ DB (CommunicationStation1ReadDB, razporeditev kot Hidria C# 071A): TypeNo@0, ProgramNo@1, Trigger@2, DMC@6 (66 bajtov).
@@ -545,21 +508,19 @@ public CommunicationStation1(Integer inConnected, Bool inConnectedOk, Integer in
 		outConnected: Nil
 	)
 
-	//Ready/Error status bita za PLC (kot C# Station03_Status: bit0=Ready, bit1=Error) na CommunicationStation1WriteDB@2. Error = napaka komunikacije, zastarela povezava ali manjkajoc recept za Type/Program iz PLC. Napaka kamere/zajema (Station1Error) tudi postavi Error in pobrise Ready.
+	//Ready/Error status bita za PLC (kot C# Station03_Status: bit0=Ready, bit1=Error) na CommunicationStation1WriteDB@2. Error = napaka komunikacije ali manjkajoc recept za Type/Program iz PLC. Napaka kamere/zajema (Station1Error) tudi postavi Error in pobrise Ready.
 	expression
 	{
 		Bool inConnected
 		Integer inErrorType
-		Bool inStale
 		Bool inStation1RecipeError
 		Bool inCameraError
-		Bool outReady = "inConnected and inErrorType == 0 and not inStale and not inStation1RecipeError and not inCameraError"
-		Bool outError = "inErrorType <> 0 or inStale or inStation1RecipeError or inCameraError"
+		Bool outReady = "inConnected and inErrorType == 0 and not inStation1RecipeError and not inCameraError"
+		Bool outError = "inErrorType <> 0 or inStation1RecipeError or inCameraError"
 	}
 	(
 		inConnected: inConnectedOk
 		inErrorType: inErrorType
-		inStale: inStale
 		inStation1RecipeError: Station1RecipeError
 		inCameraError: Station1Error
 		outReady: con_a1b2c3d4_0142_4142_8142_000000000142
@@ -3737,16 +3698,6 @@ public SettingsLoadAll()
 	)
 
 	//:HIDDENPORT[inXPath] TRUE
-	Xml_SelectSingleNodeValue_AsReal
-	(
-		inNode: con_ld_root
-		inXPath: "/Settings/Communication/StaleThresholdSeconds"
-		inDefault: CommunicationStaleThresholdSeconds
-		outNode: Nil
-		outNodeValue: con_ld_communication_StaleThresholdSeconds
-	)
-
-	//:HIDDENPORT[inXPath] TRUE
 	Xml_SelectSingleNodeValue_AsString
 	(
 		inNode: con_ld_root
@@ -5334,24 +5285,6 @@ public HmiLanguageTexts(File inFile)
 	Xml_SelectSingleNodeValue_AsString
 	(
 		inNode: con_lng_root
-		inXPath: "/Language/SettingsCommWatchdogHeader"
-		inDefault: "  Nadzor povezave"
-		outNode: Nil
-		outNodeValue: con_lng_SettingsCommWatchdogHeader
-	)
-
-	Xml_SelectSingleNodeValue_AsString
-	(
-		inNode: con_lng_root
-		inXPath: "/Language/SettingsPLCStaleThresholdLabel"
-		inDefault: "Prag zastoja povezave (s):"
-		outNode: Nil
-		outNodeValue: con_lng_SettingsPLCStaleThresholdLabel
-	)
-
-	Xml_SelectSingleNodeValue_AsString
-	(
-		inNode: con_lng_root
 		inXPath: "/Language/SettingsTabPageDiagnostics"
 		inDefault: "Diagnostika"
 		outNode: Nil
@@ -6057,33 +5990,6 @@ public SettingsSaveAll()
 		outNode: con_svcommunication_n_HeartbeatDB
 	)
 
-	FormatRealToString
-	(
-		inReal: CommunicationStaleThresholdSeconds
-		inIntegerDigitCount: 0
-		inFractionalDigitCount: 6
-		inDecimalMark: "."
-		inTrailingCharacter: "0"
-		inForceSignPrinting: False
-		inSuffix: ""
-		outString: con_svcommunication_s_StaleThresholdSeconds
-	)
-
-	//:HIDDENPORT[inAttributeNames] TRUE
-	//:HIDDENPORT[inAttributeValues] TRUE
-	Xml_CreateNode
-	(
-		inName: "StaleThresholdSeconds"
-		inText: con_svcommunication_s_StaleThresholdSeconds
-		inAttributeNames:
-			{
-			}
-		inAttributeValues:
-			{
-			}
-		outNode: con_svcommunication_n_StaleThresholdSeconds
-	)
-
 	//:HIDDENPORT[inAttributeNames] TRUE
 	//:HIDDENPORT[inAttributeValues] TRUE
 	Xml_CreateNode
@@ -6106,7 +6012,7 @@ public SettingsSaveAll()
 		inChild2: con_svcommunication_n_Rack
 		inChild3: con_svcommunication_n_Slot
 		inChild4: con_svcommunication_n_HeartbeatDB
-		inChild5: con_svcommunication_n_StaleThresholdSeconds
+		inChild5: Nil
 		inChild6: Nil
 		inChild7: Nil
 		inChild8: Nil
