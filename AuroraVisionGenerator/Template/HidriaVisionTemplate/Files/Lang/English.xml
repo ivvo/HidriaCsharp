@@ -17,6 +17,13 @@
   <Station1StartStopButton>Start / Stop</Station1StartStopButton>
   <Station1ResetCountersButton>Reset</Station1ResetCountersButton>
   <TriggerButtonStation1>Trigger</TriggerButtonStation1>
+  <Station1ServiceHeader>Service</Station1ServiceHeader>
+  <Station1CameraExposureLabel>Exposure [µs]</Station1CameraExposureLabel>
+  <Station1CameraGainLabel>Gain</Station1CameraGainLabel>
+  <Station1ServiceHint>0 / -1 = value from the camera. Applies from the next grab; save with »Save settings«.</Station1ServiceHint>
+  <SettingsStation1CameraExposureParamLabel>Exposure parameter:</SettingsStation1CameraExposureParamLabel>
+  <SettingsStation1CameraGainParamLabel>Gain parameter:</SettingsStation1CameraGainParamLabel>
+  <SettingsStation1CameraGainTypeLabel>Gain type:</SettingsStation1CameraGainTypeLabel>
   <ErrorLogView><Col>Timestamp (UTC)</Col><Col>Severity</Col><Col>Station</Col><Col>Message</Col><Col>Details</Col></ErrorLogView>
   <ClearErrorLogButton>Clear</ClearErrorLogButton>
   <ExportErrorLogButton>Export data</ExportErrorLogButton>
@@ -87,4 +94,6 @@
   <NavStation1>Station 1</NavStation1>
   <NavStation1Classic>Station 1</NavStation1Classic>
   <SettingsLanguageLabel>Language:</SettingsLanguageLabel>
+  <SettingsServiceMode>Service mode</SettingsServiceMode>
+  <SettingsLogoutButton>Log out</SettingsLogoutButton>
 </Language>

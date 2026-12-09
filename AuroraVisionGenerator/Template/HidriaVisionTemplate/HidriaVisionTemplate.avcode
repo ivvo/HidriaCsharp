@@ -36,8 +36,11 @@ extern public String HmiLastStatusMessage = ""
 extern public String HmiLanguagePrevious = ""
 extern public StringArray HmiLanguageList = {}
 extern public Bool HmiFileListRefresh = True
+extern public Integer Station1GraphResult = 0
 extern public Integer Station1SelectedRow
 extern public Bool Station1TriggerButtonClick = False
+extern public Real Station1CameraExposure = 0.000000
+extern public Real Station1CameraGain = -1.000000
 extern public String CommunicationIpAddress = "192.168.0.10"
 extern public Integer CommunicationRack = 0
 extern public Integer CommunicationSlot = 1
@@ -54,6 +57,9 @@ extern public Directory Station1ImagesFolderNOK = "SavedFiles/Station1/NOK"
 extern public Directory Station1ImageFolder
 extern public String Station1AcquisitionMode = "Directory"
 extern public GevAddress Station1CameraAddress
+extern public String Station1CameraExposureParam = "ExposureTimeAbs"
+extern public String Station1CameraGainParam = "GainRaw"
+extern public String Station1CameraGainType = "Integer"
 extern public Real Station1Result1Lower = 0.000000
 extern public Real Station1Result1Upper = 300.000000
 extern public Integer Station1Result1Decimals = 3
@@ -64,15 +70,16 @@ extern public Real Station1Result2Upper = 180.000000
 extern public Integer Station1Result2Decimals = 2
 extern public Real Station1Result2YMin = -18.000000
 extern public Real Station1Result2YMax = 198.000000
-extern public Integer Station1GraphResult = 0
 extern public Integer Station1GraphPointCount = 50
+extern public Real Station1MeasureLineY = 523.880005
 extern public String Station1RecipeSource = "Ročno"
 extern public String Station1RecipeSelected
-extern public Real Station1MeasureLineY = 523.880005
 extern public Integer Station1RecipeNewType = 1
 extern public Integer Station1RecipeNewProgram = 1
-extern public String HmiTheme = "Hidria svetla"
+extern public Bool HmiServiceMode = False
 extern public String HmiLanguage = "Slovensko"
+extern public String HmiTheme = "Hidria svetla"
+extern public Bool HmiSettingsLocked = True
 extern public Bool HmiLogButtonClick = False
 extern public Bool HmiLogButtonClickClassic = False
 extern public Bool HmiSettingsButtonClick = False
@@ -130,7 +137,7 @@ section PROCESS:
 	}
 	(
 		inPeriod: 10
-		outTick: con_main_listtick
+		outTick: Nil
 		outRefresh: con_main_listrefresh
 	)
 
@@ -1239,6 +1246,38 @@ public Station1Acquire(String inAcquisitionMode, Image? outImage) step(inAcquisi
 		inFirst: con_acq_first
 	)
 
+	//Osvetlitev/ojacanje (servisni panel na strani postaje; imena parametrov in tip ojacanja v Nastavitvah postaje): v kamero se zapiseta ob prvem zajemu in ob vsaki spremembi vrednosti, imena parametra ali tipa. Osvetlitev 0 / ojacanje -1 = ne nastavljaj (ostane vrednost iz kamere).
+	expression
+	{
+		Bool inFirst
+		Real inExposure
+		Real inGain
+		String inExposureParam
+		String inGainParam
+		String inGainType
+		Real outExposure = "inExposure"
+		Real outGain = "inGain"
+		String outParams = "inExposureParam + \"|\" + inGainParam + \"|\" + inGainType"
+		Bool outApply = "inFirst or inExposure <> prev(outExposure, -2.0) or inGain <> prev(outGain, -2.0) or (inExposureParam + \"|\" + inGainParam + \"|\" + inGainType) <> prev(outParams, \"\")"
+	}
+	(
+		inFirst: con_acq_first
+		inExposure: Station1CameraExposure
+		inGain: Station1CameraGain
+		inExposureParam: Station1CameraExposureParam
+		inGainParam: Station1CameraGainParam
+		inGainType: Station1CameraGainType
+		outExposure: Nil
+		outGain: Nil
+		outParams: Nil
+		outApply: con_acq_apply
+	)
+
+	Station1CameraApplyParams
+	(
+		inApply: con_acq_apply
+	)
+
 	GigEVision_ExecuteCommand
 	(
 		inAddress: Station1CameraAddress
@@ -1902,6 +1941,107 @@ True:
 	)
 }
 
+public Station1CameraApplyParams(Bool inApply) step(inApply)
+{
+False:
+	//brez spremembe osvetlitve/ojacanja
+
+True:
+	expression
+	{
+		Real inExposure
+		Real inGain
+		String inGainType
+		Bool outSetExposure = "inExposure > 0.0"
+		String outGainMode = "(inGain < 0.0) ? \"Skip\" : inGainType"
+	}
+	(
+		inExposure: Station1CameraExposure
+		inGain: Station1CameraGain
+		inGainType: Station1CameraGainType
+		outSetExposure: con_cap_setexp
+		outGainMode: con_cap_gainmode
+	)
+
+	Station1CameraSetExposure
+	(
+		inSet: con_cap_setexp
+	)
+
+	Station1CameraSetGain
+	(
+		inGainMode: con_cap_gainmode
+	)
+}
+
+public Station1CameraSetExposure(Bool inSet) step(inSet)
+{
+False:
+	//osvetlitev 0 = ostane vrednost iz kamere
+
+True:
+	//Ime parametra je v nastavitvah String (TextBox), filter zahteva GevParameterName.
+	StringToGevParameterName
+	(
+		inString: Station1CameraExposureParam
+		outParameterName: con_cse_param
+	)
+
+	GigEVision_SetRealParameter
+	(
+		inAddress: Station1CameraAddress
+		inParameterName: con_cse_param
+		inValue: Station1CameraExposure
+		inVerify: True
+	)
+}
+
+public Station1CameraSetGain(String inGainMode) step(inGainMode)
+{
+"Integer":
+	//npr. Basler ace GigE: GainRaw (celo stevilo)
+	//Ime parametra je v nastavitvah String (TextBox), filter zahteva GevParameterName.
+	StringToGevParameterName
+	(
+		inString: Station1CameraGainParam
+		outParameterName: con_csg_iparam
+	)
+
+	RealToInteger
+	(
+		inReal: Station1CameraGain
+		outInteger: con_csg_int
+	)
+
+	GigEVision_SetIntegerParameter
+	(
+		inAddress: Station1CameraAddress
+		inParameterName: con_csg_iparam
+		inValue: con_csg_int
+		inVerify: True
+	)
+
+"Real":
+	//npr. SFNC: Gain (dB, realno)
+	//Ime parametra je v nastavitvah String (TextBox), filter zahteva GevParameterName.
+	StringToGevParameterName
+	(
+		inString: Station1CameraGainParam
+		outParameterName: con_csg_rparam
+	)
+
+	GigEVision_SetRealParameter
+	(
+		inAddress: Station1CameraAddress
+		inParameterName: con_csg_rparam
+		inValue: Station1CameraGain
+		inVerify: True
+	)
+
+default:
+	//ojacanje -1 = ostane vrednost iz kamere
+}
+
 public Station1CameraRecordGrab(ClockTime inStartTime, Image inImage)
 {
 	//Klice Station1MainLoop takoj po uspesnem zajemu (nit postaje). inStartTime = zacetek cikla tik pred zajemom, zato je pretecen cas = cas zajema.
@@ -2484,6 +2624,19 @@ public Station1HmiUpdate(Integer inStationIndex, Integer inActive, Bool inPhase)
 		outResult2Text: con_s1_result2last
 		outResult2Back: con_s1_result2lastbg
 		outResult2Fore: con_s1_result2lastfg
+	)
+
+	//Servisni panel (Trigger, osvetlitev, ojacanje) na strani postaje je viden le, ko je v Nastavitvah vklopljen Servisni nacin IN so Nastavitve odklenjene z geslom (PasswordPanel.IsLocked -> HmiSettingsLocked). Ob odjavi ali samodejnem zaklepu se skrije. Obe globali imata HMI Output -> beremo ju po imenu.
+	expression
+	{
+		Bool inServiceMode
+		Bool inLocked
+		Bool outVisible = "inServiceMode and not inLocked"
+	}
+	(
+		inServiceMode: HmiServiceMode
+		inLocked: HmiSettingsLocked
+		outVisible: con_s1_servicevisible
 	)
 }
 
@@ -4057,6 +4210,52 @@ public Station1SettingsLoad(XmlNode inRoot)
 		outNode: Nil
 		outNodeValue: con_ld1_RecipeSelected
 	)
+
+	//Servisne nastavitve kamere (osvetlitev/ojacanje s strani postaje, imena parametrov in tip ojacanja z zavihka postaje).
+	Xml_SelectSingleNodeValue_AsReal
+	(
+		inNode: inRoot
+		inXPath: "/Settings/Station1/CameraExposure"
+		inDefault: Station1CameraExposure
+		outNode: Nil
+		outNodeValue: con_ld1_CameraExposure
+	)
+
+	Xml_SelectSingleNodeValue_AsReal
+	(
+		inNode: inRoot
+		inXPath: "/Settings/Station1/CameraGain"
+		inDefault: Station1CameraGain
+		outNode: Nil
+		outNodeValue: con_ld1_CameraGain
+	)
+
+	Xml_SelectSingleNodeValue_AsString
+	(
+		inNode: inRoot
+		inXPath: "/Settings/Station1/CameraExposureParam"
+		inDefault: Station1CameraExposureParam
+		outNode: Nil
+		outNodeValue: con_ld1_CameraExposureParam
+	)
+
+	Xml_SelectSingleNodeValue_AsString
+	(
+		inNode: inRoot
+		inXPath: "/Settings/Station1/CameraGainParam"
+		inDefault: Station1CameraGainParam
+		outNode: Nil
+		outNodeValue: con_ld1_CameraGainParam
+	)
+
+	Xml_SelectSingleNodeValue_AsString
+	(
+		inNode: inRoot
+		inXPath: "/Settings/Station1/CameraGainType"
+		inDefault: Station1CameraGainType
+		outNode: Nil
+		outNodeValue: con_ld1_CameraGainType
+	)
 }
 
 public SettingsLoadAll()
@@ -4695,6 +4894,7 @@ public Station1RecipeUpdate()
 		inStation1RecipePrevious: Station1RecipeSelected
 	)
 }
+
 public Station1RecipeListRefresh(Bool inRefresh) step(inRefresh)
 {
 False:
@@ -5136,6 +5336,7 @@ public HmiLanguageUpdate()
 		inHmiLanguagePrevious: HmiLanguage
 	)
 }
+
 public HmiLanguageListRefresh(Bool inRefresh) step(inRefresh)
 {
 False:
@@ -5308,6 +5509,69 @@ public Station1LanguageTexts(XmlNode inRoot)
 		inDefault: "Proži"
 		outNode: Nil
 		outNodeValue: con_lng_TriggerButtonStation1
+	)
+
+	Xml_SelectSingleNodeValue_AsString
+	(
+		inNode: inRoot
+		inXPath: "/Language/Station1ServiceHeader"
+		inDefault: "Servis"
+		outNode: Nil
+		outNodeValue: con_lng_Station1ServiceHeader
+	)
+
+	Xml_SelectSingleNodeValue_AsString
+	(
+		inNode: inRoot
+		inXPath: "/Language/Station1CameraExposureLabel"
+		inDefault: "Osvetlitev [µs]"
+		outNode: Nil
+		outNodeValue: con_lng_Station1CameraExposureLabel
+	)
+
+	Xml_SelectSingleNodeValue_AsString
+	(
+		inNode: inRoot
+		inXPath: "/Language/Station1CameraGainLabel"
+		inDefault: "Ojačanje"
+		outNode: Nil
+		outNodeValue: con_lng_Station1CameraGainLabel
+	)
+
+	Xml_SelectSingleNodeValue_AsString
+	(
+		inNode: inRoot
+		inXPath: "/Language/Station1ServiceHint"
+		inDefault: "0 / -1 = vrednost iz kamere. Velja od naslednjega zajema; shrani z »Shrani nastavitve«."
+		outNode: Nil
+		outNodeValue: con_lng_Station1ServiceHint
+	)
+
+	Xml_SelectSingleNodeValue_AsString
+	(
+		inNode: inRoot
+		inXPath: "/Language/SettingsStation1CameraExposureParamLabel"
+		inDefault: "Parameter osvetlitve:"
+		outNode: Nil
+		outNodeValue: con_lng_SettingsStation1CameraExposureParamLabel
+	)
+
+	Xml_SelectSingleNodeValue_AsString
+	(
+		inNode: inRoot
+		inXPath: "/Language/SettingsStation1CameraGainParamLabel"
+		inDefault: "Parameter ojačanja:"
+		outNode: Nil
+		outNodeValue: con_lng_SettingsStation1CameraGainParamLabel
+	)
+
+	Xml_SelectSingleNodeValue_AsString
+	(
+		inNode: inRoot
+		inXPath: "/Language/SettingsStation1CameraGainTypeLabel"
+		inDefault: "Tip ojačanja:"
+		outNode: Nil
+		outNodeValue: con_lng_SettingsStation1CameraGainTypeLabel
 	)
 
 	Xml_SelectSingleNodeValue_AsString
@@ -5981,6 +6245,24 @@ public HmiLanguageTexts(File inFile)
 		outNodeValue: con_lng_SettingsLanguageLabel
 	)
 
+	Xml_SelectSingleNodeValue_AsString
+	(
+		inNode: con_lng_root
+		inXPath: "/Language/SettingsServiceMode"
+		inDefault: "Servisni način"
+		outNode: Nil
+		outNodeValue: con_lng_SettingsServiceMode
+	)
+
+	Xml_SelectSingleNodeValue_AsString
+	(
+		inNode: con_lng_root
+		inXPath: "/Language/SettingsLogoutButton"
+		inDefault: "Odjava"
+		outNode: Nil
+		outNodeValue: con_lng_SettingsLogoutButton
+	)
+
 	//Napisi postaje 1 (generator AVG doda klic za vsako postajo).
 	Station1LanguageTexts
 	(
@@ -6376,6 +6658,105 @@ public Station1SettingsSave(XmlNode outNode)
 		outNode: con_sv1_n_RecipeSelected
 	)
 
+	FormatRealToString
+	(
+		inReal: Station1CameraExposure
+		inIntegerDigitCount: 0
+		inFractionalDigitCount: 6
+		inDecimalMark: "."
+		inTrailingCharacter: "0"
+		inForceSignPrinting: False
+		inSuffix: ""
+		outString: con_sv1_s_CameraExposure
+	)
+
+	//:HIDDENPORT[inAttributeNames] TRUE
+	//:HIDDENPORT[inAttributeValues] TRUE
+	Xml_CreateNode
+	(
+		inName: "CameraExposure"
+		inText: con_sv1_s_CameraExposure
+		inAttributeNames:
+			{
+			}
+		inAttributeValues:
+			{
+			}
+		outNode: con_sv1_n_CameraExposure
+	)
+
+	FormatRealToString
+	(
+		inReal: Station1CameraGain
+		inIntegerDigitCount: 0
+		inFractionalDigitCount: 6
+		inDecimalMark: "."
+		inTrailingCharacter: "0"
+		inForceSignPrinting: False
+		inSuffix: ""
+		outString: con_sv1_s_CameraGain
+	)
+
+	//:HIDDENPORT[inAttributeNames] TRUE
+	//:HIDDENPORT[inAttributeValues] TRUE
+	Xml_CreateNode
+	(
+		inName: "CameraGain"
+		inText: con_sv1_s_CameraGain
+		inAttributeNames:
+			{
+			}
+		inAttributeValues:
+			{
+			}
+		outNode: con_sv1_n_CameraGain
+	)
+
+	//:HIDDENPORT[inAttributeNames] TRUE
+	//:HIDDENPORT[inAttributeValues] TRUE
+	Xml_CreateNode
+	(
+		inName: "CameraExposureParam"
+		inText: Station1CameraExposureParam
+		inAttributeNames:
+			{
+			}
+		inAttributeValues:
+			{
+			}
+		outNode: con_sv1_n_CameraExposureParam
+	)
+
+	//:HIDDENPORT[inAttributeNames] TRUE
+	//:HIDDENPORT[inAttributeValues] TRUE
+	Xml_CreateNode
+	(
+		inName: "CameraGainParam"
+		inText: Station1CameraGainParam
+		inAttributeNames:
+			{
+			}
+		inAttributeValues:
+			{
+			}
+		outNode: con_sv1_n_CameraGainParam
+	)
+
+	//:HIDDENPORT[inAttributeNames] TRUE
+	//:HIDDENPORT[inAttributeValues] TRUE
+	Xml_CreateNode
+	(
+		inName: "CameraGainType"
+		inText: Station1CameraGainType
+		inAttributeNames:
+			{
+			}
+		inAttributeValues:
+			{
+			}
+		outNode: con_sv1_n_CameraGainType
+	)
+
 	//:HIDDENPORT[inAttributeNames] TRUE
 	//:HIDDENPORT[inAttributeValues] TRUE
 	Xml_CreateNode
@@ -6423,11 +6804,11 @@ public Station1SettingsSave(XmlNode outNode)
 	(
 		inParent: con_sv1_add_2
 		inChild1: con_sv1_n_RecipeSelected
-		inChild2: Nil
-		inChild3: Nil
-		inChild4: Nil
-		inChild5: Nil
-		inChild6: Nil
+		inChild2: con_sv1_n_CameraExposure
+		inChild3: con_sv1_n_CameraGain
+		inChild4: con_sv1_n_CameraExposureParam
+		inChild5: con_sv1_n_CameraGainParam
+		inChild6: con_sv1_n_CameraGainType
 		inChild7: Nil
 		inChild8: Nil
 		outNode: con_sv1_add_3

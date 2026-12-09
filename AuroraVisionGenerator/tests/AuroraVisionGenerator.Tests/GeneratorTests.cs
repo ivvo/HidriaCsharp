@@ -133,7 +133,7 @@ public class GeneratorTests
         Assert.Null(hmi.FindControl("Station1LastResult2Value"));
         Assert.DoesNotContain("outResult2Text", Body("Station1HmiUpdate"));
         Assert.Equal("352, 132", hmi.GetControl("ControlsStation1").GetProperty("Size"));
-        Assert.Equal("80, 142", hmi.GetControl("TriggerButtonStation1").GetProperty("Location"));
+        Assert.Equal("0, 142", hmi.GetControl("Station1ServicePanel").GetProperty("Location"));
 
         // postaja 2: rezultat 3
         Assert.Equal("2.000000", code.FindGlobal("Station2Result3Upper")!.Value);
@@ -144,7 +144,9 @@ public class GeneratorTests
         Assert.Equal("210, 158", hmi.GetControl("Station2LastResult3Value").GetProperty("Location"));
         Assert.Contains(hmi.Lines, l => l.Contains("Macro=\"Station2HmiUpdate\" Variable=\"con_s1_result3lastbg\""));
         Assert.Equal("352, 192", hmi.GetControl("ControlsStation2").GetProperty("Size"));
-        Assert.Equal("80, 202", hmi.GetControl("TriggerButtonStation2").GetProperty("Location"));
+        Assert.Equal("0, 202", hmi.GetControl("Station2ServicePanel").GetProperty("Location"));
+        Assert.Contains(hmi.Lines, l => l.Contains("Macro=\"Station2HmiUpdate\" Variable=\"con_s1_servicevisible\""));
+        Assert.Contains("inString: Station2CameraExposureParam", Body("Station2CameraSetExposure"));
         Assert.Contains("(inSel == 3) ? inA3 : ((inSel == 2) ? inA2 : inA1)", Body("Station2UpdateGraph"));
         Assert.Contains("out10thColumn: con_s1_result3col", Body("Station2UpdateTable"));
         Assert.Contains("\"/Settings/Station2/Result3Decimals\"", Body("Station2SettingsLoad"));

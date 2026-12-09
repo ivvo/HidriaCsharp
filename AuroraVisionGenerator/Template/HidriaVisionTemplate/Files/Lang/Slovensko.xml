@@ -17,6 +17,13 @@
   <Station1StartStopButton>Start / Stop</Station1StartStopButton>
   <Station1ResetCountersButton>Ponastavi</Station1ResetCountersButton>
   <TriggerButtonStation1>Proži</TriggerButtonStation1>
+  <Station1ServiceHeader>Servis</Station1ServiceHeader>
+  <Station1CameraExposureLabel>Osvetlitev [µs]</Station1CameraExposureLabel>
+  <Station1CameraGainLabel>Ojačanje</Station1CameraGainLabel>
+  <Station1ServiceHint>0 / -1 = vrednost iz kamere. Velja od naslednjega zajema; shrani z »Shrani nastavitve«.</Station1ServiceHint>
+  <SettingsStation1CameraExposureParamLabel>Parameter osvetlitve:</SettingsStation1CameraExposureParamLabel>
+  <SettingsStation1CameraGainParamLabel>Parameter ojačanja:</SettingsStation1CameraGainParamLabel>
+  <SettingsStation1CameraGainTypeLabel>Tip ojačanja:</SettingsStation1CameraGainTypeLabel>
   <ErrorLogView><Col>Čas (UTC)</Col><Col>Resnost</Col><Col>Postaja</Col><Col>Sporočilo</Col><Col>Podrobnosti</Col></ErrorLogView>
   <ClearErrorLogButton>Počisti</ClearErrorLogButton>
   <ExportErrorLogButton>Izvoz podatkov</ExportErrorLogButton>
@@ -87,4 +94,6 @@
   <NavStation1>Postaja 1</NavStation1>
   <NavStation1Classic>Postaja 1</NavStation1Classic>
   <SettingsLanguageLabel>Jezik:</SettingsLanguageLabel>
+  <SettingsServiceMode>Servisni način</SettingsServiceMode>
+  <SettingsLogoutButton>Odjava</SettingsLogoutButton>
 </Language>

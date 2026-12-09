@@ -67,6 +67,12 @@ public static class ProjectGenerator
             LanguageFileGenerator.Generate(TextFile.Load(lang), model).Save(Path.Combine(outputDirectory, "Files", "Lang", Path.GetFileName(lang)));
 
         Directory.CreateDirectory(Path.Combine(outputDirectory, "Files", "Log"));
+        // gesla za Nastavitve (PasswordPanel, CredentialsFileName = Files\Servis.avuser): kopija iz predloge, če obstaja; obstoječe se ne prepiše
+        foreach (var u in Directory.GetFiles(Path.Combine(tpl, "Files"), "*.avuser"))
+        {
+            var target = Path.Combine(outputDirectory, "Files", Path.GetFileName(u));
+            if (!File.Exists(target)) File.Copy(u, target);
+        }
         var recipeTemplate = Directory.GetFiles(Path.Combine(tpl, "Recipes", "Station1"), "*.xml");
         for (var k = 1; k <= model.Stations.Count; k++)
         {

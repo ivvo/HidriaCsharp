@@ -267,15 +267,18 @@ public static class ProjectDocsGenerator
             "**Graf** – zgodovina izbranega rezultata z mejama; rezultat izbereš v seznamu **»Rezultat v grafu:«** nad grafom. Os Y in število točk se nastavita v Nastavitvah postaje.",
             $"**Tabela** – zadnji cikli: tip, Start ID, čas cikla, slika, OK/NOK, rezultati in DMC (na zaslonu do {ResultGenerator.MaxResultsInGrid} rezultatov, izvoz vsebuje vse). Dvoklik na vrstico odpre shranjeno sliko.",
             "**Izvoz podatkov** – tabela v novo datoteko `Files\\<Postaja>_Rezultati_<datum_čas>.csv`; **Počisti** – izprazni tabelo in graf.",
-            "**Proži** – ročni zajem (enako kot zahteva iz PLC); **Proizvodnja** – števca OK/NOK, Start/Stop štetja, Ponastavi.");
+            "**Zadnji rezultat** – vrstica na rezultat, zelena = v mejah, rdeča = izven mej, »---« = ni meritve; **Proizvodnja** – števca OK/NOK, Start/Stop štetja, Ponastavi.",
+            "**Servis** (le v servisnem načinu, glej Nastavitve) – **Proži** (ročni zajem, enako kot zahteva iz PLC), **Osvetlitev [µs]** in **Ojačanje** kamere (0 / −1 = vrednost iz kamere; velja od naslednjega zajema, shrani s »Shrani nastavitve«).");
 
         d.H(1, "3. Nastavitve");
+        d.P("Nastavitve so zaščitene z geslom (Aurora `PasswordPanel`): namesto vsebine je prijavno okno. Uporabniki in gesla so v `Files\\Servis.avuser` (ustvari/uredi v Aurora Vision Studiu: **Tools → Edit HMI User Credentials File…**; datoteko kopiraj skupaj s projektom). Odjava: gumb **Odjava** ali samodejno po 10 min nedejavnosti.");
         d.Bullets(
             "**Komunikacija** – IP naslov PLC, Rack, Slot, številke DB (heartbeat, WRITE/READ za vsako postajo).",
             "**Diagnostika** – stanje povezave in tabela signalov v živo za vsako postajo (vrednosti, ki jih strojni vid bere iz PLC in piše v PLC).",
             "**Diagnostika – Kamera** (desno od tabele signalov, za vsako postajo) – stanje zajema (OK / NAPAKA ZAJEMA / še ni zajema / slike iz mape), število zajetih slik in napak od zagona, sekunde od zadnjega uspešnega zajema, čas zajema (ms), ločljivost slike, čas zadnje napake (UTC) in nasvet, kaj preveriti. Besedilo same napake je v oknu Console Aurore (Aurora ga programu ne posreduje).",
             "**Shranjevanje slik** – kaj shranjevati (Oboje / Samo OK / Samo NOK / Ne shranjuj), poimenovanje (Index / Timestamp / DMC), največ OK/NOK slik, največja starost; mapi OK/NOK za vsako postajo.",
-            "**Zavihek postaje** – način zajema (mapa slik ali GigE kamera s programskim proženjem: strojni vid kamero ob prvem zajemu sam nastavi na Trigger Mode = On / Software in ob vsakem ciklu pošlje TriggerSoftware; kamere ne odpiraj hkrati v pylon Viewerju); kartica Meritev in graf (spodnja/zgornja meja, decimalke in os Y grafa vsakega rezultata, število točk v grafu, merilna črta Y); recept (vir Ročno/PLC, shrani, naloži, ustvari nov, kopiraj).",
+            "**Zavihek postaje** – način zajema (mapa slik ali GigE kamera s programskim proženjem: strojni vid kamero ob prvem zajemu sam nastavi na Trigger Mode = On / Software in ob vsakem ciklu pošlje TriggerSoftware; kamere ne odpiraj hkrati v pylon Viewerju); kartica Meritev in graf (spodnja/zgornja meja, decimalke in os Y grafa vsakega rezultata, število točk v grafu, merilna črta Y); recept (vir Ročno/PLC, shrani, naloži, ustvari nov, kopiraj). Na kartici Zajem tudi imeni parametrov kamere za osvetlitev in ojačanje ter tip ojačanja (Basler ace GigE: `ExposureTimeAbs`, `GainRaw`, Integer; kamere SFNC: `ExposureTime`, `Gain`, Real).",
+            "**Servisni način** (spodnji pas) – na strani vsake postaje prikaže panel Servis (Proži, osvetlitev, ojačanje), dokler so Nastavitve odklenjene; ob odjavi ali samodejnem zaklepu se panel skrije. Ne shrani se (ob zagonu izklopljen).",
             "**Tema** in **Jezik** (spodnji pas). Nov jezik = kopija datoteke v `Files\\Lang\\` z novim imenom.");
         d.Warning("Spremembe nastavitev se shranijo šele s klikom **Shrani nastavitve** (vse v `Files\\AppSettings.xml`, potrditev v Dnevniku). Ob zagonu se naložijo samodejno. **Meje rezultatov so v receptu:** po spremembi meja klikni **Shrani recept** (zapiše v aktivni recept); ob zagonu se naloži nazadnje izbrani recept (način Ročno) oz. recept, ki ga zahteva PLC.");
 
@@ -293,6 +296,7 @@ public static class ProjectDocsGenerator
         d.Table(new[] { "Pot", "Vsebina" }, new[]
         {
             Row("Files\\AppSettings.xml", "vse nastavitve"),
+            Row("Files\\Servis.avuser", "uporabniki in gesla za Nastavitve"),
             Row("Files\\Lang\\*.xml", "napisi HMI (jezik)"),
             Row("Files\\Log\\", "dnevnik po dnevih + dnevnik sprememb HMI"),
             Row("Recipes\\<Postaja>\\T<ttt>_P<ppp>.xml", "recepti (Type / Program)"),
