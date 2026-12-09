@@ -146,7 +146,10 @@ public static class ProjectDocsGenerator
             "V TIA ustvari prazne zaslone z imeni iz tabele (TIA_ToolKit uvaža samo zaslone, ki v projektu že obstajajo).",
             "TIA_ToolKit: izvozi HMI napravo, nato generirano datoteko skopiraj čez `<izvoz>\\<HMI naprava>\\Screens\\<ime zaslona>.xml`.",
             "TIA_ToolKit: uvozi zaslone (prepiše obstoječe), nato HMI → Compile.",
-            "Na zaslon postaje dodaj navigacijski gumb (ActivateScreen) v predlogi ali na začetnem zaslonu.");
+            "**Text and graphic lists → `TextList_ScreenNames`:** za vsak zaslon dodaj vnos Value = številka zaslona (tabela zgoraj), Text = ime za glavo (npr. »Strojni vid – " +
+                $"{(m.Stations.Count > 0 ? m.Stations[0].DisplayName : "Postaja 1")}«). Spustni seznam v glavi predloge prikazuje in preklaplja zaslone po tem seznamu (`ActivateScreenByNumber`) – brez vnosa zaslona ni na izbiro. Besedilo vpiši v vseh jezikih Runtime.",
+            "Download na panel: desni klik **HMI_1 → Download to device → Software (all)**; v Load preview obkljukaj **Overwrite all**, **Fit pusti neobkljukan**. Po nalaganju preveri **Info → General**: »Loading completed (errors: 0)«.");
+        d.Warning("Pri nalaganju na panel **ne obkljukaj Fit**, razen če so v TIA nameščene slike panelov (HMI device images) za verzijo naprave v projektu. Sicer nalaganje propade z »Adaptation of target device failed … missing panel image« in na panelu ostane stari projekt – simulacija pa medtem deluje, zato je videti kot napaka v projektu. Če TIA brez Fit ne pusti naložiti, v Device configuration nastavi verzijo naprave HMI enako, kot je na panelu (Change device).");
         d.Bullets(
             $"HMI polja so od 0: PLC `Result[1]` je na panelu `…_Result[0]`. Kartica »Zadnji rezultat« pokaže prve {HmiScreenGenerator.MaxShownResults} rezultate.",
             $"Številke zaslonov 100 + postaja (101, 102 …) morajo biti v HMI projektu proste; ime in številko lahko po uvozu spremeniš v TIA.",
@@ -169,6 +172,8 @@ public static class ProjectDocsGenerator
             Row("`…_Write` se polni, `…_Read` ostane 0, panel se ne spreminja", $"`{CycleFcName}` se ne izvaja", $"klic `{CycleFcName}` v OB1, Download programa (ne samo DB-jev), PLC v RUN"),
             Row("`Start` ne naredi ničesar", "pogoji za Start niso izpolnjeni", "Ready = 1, Error = 0, RecipeOk = 1 (Type/Program obstoječega recepta), Alive = 1"),
             Row("Panel kaže začetne vrednosti", "DB-ji niso naloženi na PLC", "Download DB-jev (ne samo Start vrednosti)"),
+            Row("Zaslona strojnega vida ni v spustnem seznamu v glavi panela", "manjka vnos v `TextList_ScreenNames` ali na panelu teče stari projekt", "vnos s številko zaslona (poglavje 7); Info → General: zadnje nalaganje mora biti »Loading completed«"),
+            Row("Nalaganje na panel: »Adaptation of target device failed … missing panel image«", "obkljukan Fit, slike panela za to verzijo niso nameščene v TIA", "naloži samo z Overwrite all (brez Fit) ali uskladi verzijo naprave s panelom"),
         });
         return d;
     }
