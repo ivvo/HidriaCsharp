@@ -298,51 +298,15 @@
                   <Dock>Top</Dock>
                   <Location>0, 0</Location>
                   <Name>ControlsStation1</Name>
-                  <Size>352, 205</Size>
+                  <Size>352, 162</Size>
                   <TabIndex>0</TabIndex>
                   <Controls>
                     <BoolIndicatorBoard>
                       <ForeColor>White</ForeColor>
-                      <Location>0, 95</Location>
-                      <Name>Station1PLCConnectedLed</Name>
-                      <Size>138, 34</Size>
-                      <TabIndex>7</TabIndex>
-                      <Variables>
-                        <ListContent>
-                          <Item type="System.String">PLC povezan</Item>
-                        </ListContent>
-                      </Variables>
-                      <Binding>
-                        <Input Property="ForeColor" Macro="HmiThemeColors" Variable="con_thm_text" VariantIndex="0" />
-                        <Input Property="Values" Macro="CommunicationMain" Variable="con_e6281903_de96_47e1_af7b_a90d9341616f" VariantIndex="0" />
-                      </Binding>
-                    </BoolIndicatorBoard>
-                    <BoolIndicatorBoard>
-                      <ForeColor>White</ForeColor>
-                      <Location>3, 62</Location>
-                      <Name>Station1boolIndicatorClear</Name>
-                      <Size>108, 27</Size>
-                      <TabIndex>4</TabIndex>
-                      <Values>
-                        <ListContent>
-                          <Item type="HMI.Controls.BoolIndicatorBoard+ValueState">Unknown</Item>
-                        </ListContent>
-                      </Values>
-                      <Variables>
-                        <ListContent>
-                          <Item type="System.String">CLEAR</Item>
-                        </ListContent>
-                      </Variables>
-                      <Binding>
-                        <Input Property="ForeColor" Macro="HmiThemeColors" Variable="con_thm_text" VariantIndex="0" />
-                      </Binding>
-                    </BoolIndicatorBoard>
-                    <BoolIndicatorBoard>
-                      <ForeColor>White</ForeColor>
-                      <Location>3, 29</Location>
+                      <Location>3, 6</Location>
                       <Name>Station1boolIndicatorMain</Name>
                       <Size>108, 27</Size>
-                      <TabIndex>2</TabIndex>
+                      <TabIndex>0</TabIndex>
                       <Variables>
                         <ListContent>
                           <Item type="System.String">PRIPRAVLJEN</Item>
@@ -357,10 +321,10 @@
                       <ColorOff>DarkGray</ColorOff>
                       <ColorOn>Red</ColorOn>
                       <ForeColor>White</ForeColor>
-                      <Location>115, 29</Location>
+                      <Location>115, 6</Location>
                       <Name>Station1PartBadLed</Name>
                       <Size>235, 27</Size>
-                      <TabIndex>3</TabIndex>
+                      <TabIndex>1</TabIndex>
                       <Variables>
                         <ListContent>
                           <Item type="System.String">NAPAKA</Item>
@@ -372,11 +336,41 @@
                         <Input Property="Values" Macro="Station1HmiUpdate" Variable="con_a1b2c3d4_0184_4184_8184_000000000184" VariantIndex="0" />
                       </Binding>
                     </BoolIndicatorBoard>
+                    <BoolIndicatorBoard>
+                      <ForeColor>White</ForeColor>
+                      <Location>3, 38</Location>
+                      <Name>Station1PLCConnectedLed</Name>
+                      <Size>138, 27</Size>
+                      <TabIndex>2</TabIndex>
+                      <Variables>
+                        <ListContent>
+                          <Item type="System.String">PLC povezan</Item>
+                        </ListContent>
+                      </Variables>
+                      <Binding>
+                        <Input Property="ForeColor" Macro="HmiThemeColors" Variable="con_thm_text" VariantIndex="0" />
+                        <Input Property="Values" Macro="CommunicationMain" Variable="con_e6281903_de96_47e1_af7b_a90d9341616f" VariantIndex="0" />
+                      </Binding>
+                    </BoolIndicatorBoard>
+                    <Label>
+                      <ForeColor>White</ForeColor>
+                      <Location>150, 43</Location>
+                      <Name>Station1CycleTimeText</Name>
+                      <Size>128, 20</Size>
+                      <TabIndex>3</TabIndex>
+                      <Text>Čas cikla [ms]:</Text>
+                      <TextAlign>MiddleRight</TextAlign>
+                      <Binding>
+                        <Input Property="Text" Macro="Station1LanguageTexts" Variable="con_lng_Station1CycleTimeText" VariantIndex="0" />
+                        <Input Property="BackColor" Macro="HmiThemeColors" Variable="con_thm_card" VariantIndex="0" />
+                        <Input Property="ForeColor" Macro="HmiThemeColors" Variable="con_thm_text" VariantIndex="0" />
+                      </Binding>
+                    </Label>
                     <TextBox>
-                      <Location>280, 62</Location>
+                      <Location>284, 42</Location>
                       <Name>Station1CycleTime</Name>
-                      <Size>43, 20</Size>
-                      <TabIndex>6</TabIndex>
+                      <Size>60, 20</Size>
+                      <TabIndex>4</TabIndex>
                       <Binding>
                         <Input Property="BackColor" Macro="HmiThemeColors" Variable="con_thm_outbg" VariantIndex="0" />
                         <Input Property="ForeColor" Macro="HmiThemeColors" Variable="con_thm_outtext" VariantIndex="0" />
@@ -386,45 +380,71 @@
                         <InputPortName Property="Text" Name="inStation1Cycle" />
                       </DesignerAttributes>
                     </TextBox>
-                    <TextBox>
-                      <BackColor>Black</BackColor>
-                      <BorderStyle>None</BorderStyle>
+                    <Label>
+                      <Font>Microsoft Sans Serif, 9pt, style=Bold</Font>
                       <ForeColor>White</ForeColor>
-                      <Location>3, 3</Location>
-                      <Name>Station1AngleFoundText</Name>
-                      <Size>100, 13</Size>
-                      <TabIndex>0</TabIndex>
-                      <Text>Rezultat:</Text>
-                      <Binding>
-                        <Input Property="Text" Macro="Station1LanguageTexts" Variable="con_lng_Station1AngleFoundText" VariantIndex="0" />
-                        <Input Property="BackColor" Macro="HmiThemeColors" Variable="con_thm_card" VariantIndex="0" />
-                        <Input Property="ForeColor" Macro="HmiThemeColors" Variable="con_thm_text" VariantIndex="0" />
-                      </Binding>
-                    </TextBox>
-                    <TextBox>
-                      <BackColor>Black</BackColor>
-                      <BorderStyle>None</BorderStyle>
-                      <ForeColor>White</ForeColor>
-                      <Location>174, 62</Location>
-                      <Name>Station1CycleTimeText</Name>
-                      <Size>100, 13</Size>
+                      <Location>3, 74</Location>
+                      <Name>Station1LastResultHeader</Name>
+                      <Size>340, 20</Size>
                       <TabIndex>5</TabIndex>
-                      <Text>Čas cikla:</Text>
+                      <Text>Zadnji rezultat</Text>
                       <Binding>
-                        <Input Property="Text" Macro="Station1LanguageTexts" Variable="con_lng_Station1CycleTimeText" VariantIndex="0" />
+                        <Input Property="Text" Macro="Station1LanguageTexts" Variable="con_lng_Station1LastResultHeader" VariantIndex="0" />
+                        <Input Property="ForeColor" Macro="HmiThemeColors" Variable="con_thm_accent" VariantIndex="0" />
+                      </Binding>
+                    </Label>
+                    <Label>
+                      <ForeColor>White</ForeColor>
+                      <Location>6, 101</Location>
+                      <Name>Station1LastResult1Label</Name>
+                      <Size>200, 20</Size>
+                      <TabIndex>6</TabIndex>
+                      <Text>1 – Razdalja [mm]</Text>
+                      <TextAlign>MiddleLeft</TextAlign>
+                      <Binding>
+                        <Input Property="Text" Macro="Station1LanguageTexts" Variable="con_lng_SettingsStation1Result1Label" VariantIndex="0" />
                         <Input Property="BackColor" Macro="HmiThemeColors" Variable="con_thm_card" VariantIndex="0" />
                         <Input Property="ForeColor" Macro="HmiThemeColors" Variable="con_thm_text" VariantIndex="0" />
                       </Binding>
-                    </TextBox>
+                    </Label>
                     <TextBox>
-                      <Location>109, 3</Location>
-                      <Name>Station1AngleFound</Name>
-                      <Size>47, 20</Size>
-                      <TabIndex>1</TabIndex>
+                      <Font>Microsoft Sans Serif, 11pt, style=Bold</Font>
+                      <Location>210, 98</Location>
+                      <Name>Station1LastResult1Value</Name>
+                      <Size>134, 24</Size>
+                      <TabIndex>7</TabIndex>
+                      <Text>---</Text>
                       <Binding>
-                        <Input Property="BackColor" Macro="HmiThemeColors" Variable="con_thm_outbg" VariantIndex="0" />
-                        <Input Property="ForeColor" Macro="HmiThemeColors" Variable="con_thm_outtext" VariantIndex="0" />
-                        <Input Property="Text" Macro="Station1Measure" Variable="con_a1b2c3d4_0220_4220_8220_000000000220" VariantIndex="0" />
+                        <Input Property="Text" Macro="Station1HmiUpdate" Variable="con_s1_result1last" VariantIndex="0" />
+                        <Input Property="BackColor" Macro="Station1HmiUpdate" Variable="con_s1_result1lastbg" VariantIndex="0" />
+                        <Input Property="ForeColor" Macro="Station1HmiUpdate" Variable="con_s1_result1lastfg" VariantIndex="0" />
+                      </Binding>
+                    </TextBox>
+                    <Label>
+                      <ForeColor>White</ForeColor>
+                      <Location>6, 131</Location>
+                      <Name>Station1LastResult2Label</Name>
+                      <Size>200, 20</Size>
+                      <TabIndex>8</TabIndex>
+                      <Text>2 – Kot [°]</Text>
+                      <TextAlign>MiddleLeft</TextAlign>
+                      <Binding>
+                        <Input Property="Text" Macro="Station1LanguageTexts" Variable="con_lng_SettingsStation1Result2Label" VariantIndex="0" />
+                        <Input Property="BackColor" Macro="HmiThemeColors" Variable="con_thm_card" VariantIndex="0" />
+                        <Input Property="ForeColor" Macro="HmiThemeColors" Variable="con_thm_text" VariantIndex="0" />
+                      </Binding>
+                    </Label>
+                    <TextBox>
+                      <Font>Microsoft Sans Serif, 11pt, style=Bold</Font>
+                      <Location>210, 128</Location>
+                      <Name>Station1LastResult2Value</Name>
+                      <Size>134, 24</Size>
+                      <TabIndex>9</TabIndex>
+                      <Text>---</Text>
+                      <Binding>
+                        <Input Property="Text" Macro="Station1HmiUpdate" Variable="con_s1_result2last" VariantIndex="0" />
+                        <Input Property="BackColor" Macro="Station1HmiUpdate" Variable="con_s1_result2lastbg" VariantIndex="0" />
+                        <Input Property="ForeColor" Macro="Station1HmiUpdate" Variable="con_s1_result2lastfg" VariantIndex="0" />
                       </Binding>
                     </TextBox>
                   </Controls>
@@ -569,7 +589,7 @@
                   </Binding>
                 </Panel>
                 <ImpulseButton>
-                  <Location>80, 215</Location>
+                  <Location>80, 172</Location>
                   <Name>TriggerButtonStation1</Name>
                   <Size>194, 55</Size>
                   <TabIndex>1</TabIndex>

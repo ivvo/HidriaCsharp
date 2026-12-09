@@ -129,11 +129,22 @@ public class GeneratorTests
         Assert.Contains("inSel: con_s1_graphsel", Body("Station2UpdateGraph"));
         Assert.Null(hmi.FindControl("SettingsStation1Result2Lower"));
         Assert.Contains("StringArray outGraphList = \"{inLabel1}\"", Body("Station1LanguageTexts"));
+        // kartica »Zadnji rezultat«: brez vrstice 2, panel manjši, Trigger višje
+        Assert.Null(hmi.FindControl("Station1LastResult2Value"));
+        Assert.DoesNotContain("outResult2Text", Body("Station1HmiUpdate"));
+        Assert.Equal("352, 132", hmi.GetControl("ControlsStation1").GetProperty("Size"));
+        Assert.Equal("80, 142", hmi.GetControl("TriggerButtonStation1").GetProperty("Location"));
 
         // postaja 2: rezultat 3
         Assert.Equal("2.000000", code.FindGlobal("Station2Result3Upper")!.Value);
         Assert.Contains("Real? outResult3", code.FindFunction("Station2Measure")!.Parameters);
         Assert.Contains("inOffset: 12", Body("CommunicationStation2"));
+        Assert.Contains("String outResult3Text = \"(inResult3 < -100000000.0) ? \\\"---\\\" : inResult3Text\"", Body("Station2HmiUpdate"));
+        Assert.Contains("inFractionalDigitCount: Station2Result3Decimals", Body("Station2HmiUpdate"));
+        Assert.Equal("210, 158", hmi.GetControl("Station2LastResult3Value").GetProperty("Location"));
+        Assert.Contains(hmi.Lines, l => l.Contains("Macro=\"Station2HmiUpdate\" Variable=\"con_s1_result3lastbg\""));
+        Assert.Equal("352, 192", hmi.GetControl("ControlsStation2").GetProperty("Size"));
+        Assert.Equal("80, 202", hmi.GetControl("TriggerButtonStation2").GetProperty("Location"));
         Assert.Contains("(inSel == 3) ? inA3 : ((inSel == 2) ? inA2 : inA1)", Body("Station2UpdateGraph"));
         Assert.Contains("out10thColumn: con_s1_result3col", Body("Station2UpdateTable"));
         Assert.Contains("\"/Settings/Station2/Result3Decimals\"", Body("Station2SettingsLoad"));

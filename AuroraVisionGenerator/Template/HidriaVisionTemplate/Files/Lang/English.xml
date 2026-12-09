@@ -9,8 +9,8 @@
   <Station1ToggleTableButton>Show/hide table</Station1ToggleTableButton>
   <Station1ClearButton>Clear</Station1ClearButton>
   <Station1ExportButton>Export data</Station1ExportButton>
-  <Station1AngleFoundText>Result:</Station1AngleFoundText>
-  <Station1CycleTimeText>Cycle time:</Station1CycleTimeText>
+  <Station1LastResultHeader>Last result</Station1LastResultHeader>
+  <Station1CycleTimeText>Cycle time [ms]:</Station1CycleTimeText>
   <Station1ProdTitle>Production</Station1ProdTitle>
   <Station1OkCell>OK</Station1OkCell>
   <Station1NokCell>NOK</Station1NokCell>

@@ -216,7 +216,7 @@ public static class ProjectDocsGenerator
             "**Za izris:** `outImage` (slika naprej), `outConnectingSegment` (en `Segment2D`), `outArray` (`Segment2DArray`) – gredo v `StationKDraw`.",
             "Imen in tipov izhodov **ne spreminjaj** – nanje so vezani OK/NOK, PLC, tabela in graf. Algoritem znotraj je poljuben.",
             "Primer v predlogi: `FitSegmentToEdges` (robna črta) → merilna črta iz `StationKMeasureLineY` (nastavitev) → `SegmentToSegmentDistance` (rezultat 1); `SegmentOrientation` (kot, rezultat 2). Pri generiranih postajah so rezultati ≥ 2 kopija tega primera – **zamenjaj jih z lastnim algoritmom**.",
-            "Prikaz zadnje vrednosti na strani postaje (»Rezultat:«) formatira `FormatRealToString` v istem makrofiltru (decimalke iz Nastavitev).");
+            "Kartica »Zadnji rezultat« na strani postaje (ena vrstica na rezultat, zelena/rdeča po mejah, »---« = ni meritve) se izračuna v `StationKHmiUpdate` iz globalov `StationKResult<k>` – v `StationKMeasure` zanjo ni treba ničesar dodati.");
 
         d.H(1, "3. Izris – `StationKDraw`");
         d.Bullets(

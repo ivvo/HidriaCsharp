@@ -1,4 +1,3 @@
-extern public ClockTime Station1StartTime = 0L
 extern public Integer HmiActiveStation = 1
 extern public StringArrayArray Station1Results = {}
 extern public StringArrayArray UtilEmptyArray = {}
@@ -31,9 +30,12 @@ extern public Bool Station1CountingEnabled = True
 extern public Integer HmiBlinkCounter = 0
 extern public Bool HmiBlinkPhase = False
 extern public String Station1RecipePrevious = ""
+extern public StringArray Station1RecipeList = {}
 extern public String Station1RecipeActive = ""
 extern public String HmiLastStatusMessage = ""
 extern public String HmiLanguagePrevious = ""
+extern public StringArray HmiLanguageList = {}
+extern public Bool HmiFileListRefresh = True
 extern public Integer Station1SelectedRow
 extern public Bool Station1TriggerButtonClick = False
 extern public String CommunicationIpAddress = "192.168.0.10"
@@ -117,6 +119,27 @@ section PROCESS:
 
 	HmiThemeColors
 	(
+	)
+
+	//Seznama datotek (jeziki Files/Lang, recepti Recipes/Station<N>) se osvezita le vsak 10. prehod (~1 s) namesto vsakih 100 ms - FindFiles bere disk. Prvi prehod osvezi takoj (prev zacne pri 9).
+	expression
+	{
+		Integer inPeriod
+		Integer outTick = "(prev(outTick, 9) + 1 >= inPeriod) ? 0 : prev(outTick, 9) + 1"
+		Bool outRefresh = "prev(outTick, 9) + 1 >= inPeriod"
+	}
+	(
+		inPeriod: 10
+		outTick: con_main_listtick
+		outRefresh: con_main_listrefresh
+	)
+
+	parameters write
+	{
+		inputs: HmiFileListRefresh
+	}
+	(
+		inHmiFileListRefresh: con_main_listrefresh
 	)
 
 	//Jezik HMI: seznam jezikov (Files/Lang/*.xml) in nalaganje napisov ob menjavi jezika.
@@ -1013,14 +1036,6 @@ True:
 	(
 		outStartTime: Nil
 	)
-
-	parameters write
-	{
-		inputs: Station1StartTime
-	}
-	(
-		inStation1StartTime: 0L
-	)
 }
 
 //:USETYPE WORKERTASK
@@ -1394,19 +1409,6 @@ public Station1Measure(Image inImage, Real? outDistance, Real? outResult2, Image
 		outArray: con_5d33c817_5d4d_44b1_b7e3_19ebc99b7953
 	)
 
-	//AngleFound prikaz na nastavljivo st. decimalk (Station1Result1Decimals); surova meritev outDistance ostane Real za pass/fail in graf.
-	FormatRealToString
-	(
-		inReal: con_1e22cc7f_2469_4ffe_b80b_addcabbed7a7
-		inIntegerDigitCount: 0
-		inFractionalDigitCount: Station1Result1Decimals
-		inDecimalMark: "."
-		inTrailingCharacter: "0"
-		inForceSignPrinting: False
-		inSuffix: ""
-		outString: con_a1b2c3d4_0220_4220_8220_000000000220
-	)
-
 	//Result2 (primer): kot najdene robne crte v stopinjah (0-180). Generirane postaje imajo tu svoje rezultate - algoritem je odvisen od aplikacije.
 	SegmentOrientation
 	(
@@ -1693,7 +1695,7 @@ public Station1ProcessResult(ClockTime inStartTime, Real? inResult, Real? inResu
 		outSavedFile: con_a1b2c3d4_0101_4101_8101_000000000101
 	)
 
-	//Meritev v tabeli formatirana z ISTO globalo kot HMI AngleFound (Station1Result1Decimals) - privzeto 3 decimalke.
+	//Meritev v tabeli formatirana z ISTO globalo kot kartica Zadnji rezultat (Station1Result1Decimals) - privzeto 3 decimalke.
 	FormatRealToString
 	(
 		inReal: inResult
@@ -2421,6 +2423,67 @@ public Station1HmiUpdate(Integer inStationIndex, Integer inActive, Bool inPhase)
 	(
 		inShow: con_a1b2c3d4_0190_4190_8190_000000000190
 		outHidden: con_a1b2c3d4_0191_4191_8191_000000000191
+	)
+
+	//Kartica "Zadnji rezultat" (stran postaje): vsak rezultat na svoje st. decimalk (Station1Result<k>Decimals), ozadje po mejah (barve OK/NOK kot v HmiThemeColors). Bere globale Station1Result<k> (-1e9 = ni meritve -> "---", NOK). Racuna se vsak prehod Main, zato barve takoj sledijo menjavi teme.
+	FormatRealToString
+	(
+		inReal: Station1Result1
+		inIntegerDigitCount: 0
+		inFractionalDigitCount: Station1Result1Decimals
+		inDecimalMark: "."
+		inTrailingCharacter: "0"
+		inForceSignPrinting: False
+		inSuffix: ""
+		outString: con_s1_result1fmt
+	)
+
+	FormatRealToString
+	(
+		inReal: Station1Result2
+		inIntegerDigitCount: 0
+		inFractionalDigitCount: Station1Result2Decimals
+		inDecimalMark: "."
+		inTrailingCharacter: "0"
+		inForceSignPrinting: False
+		inSuffix: ""
+		outString: con_s1_result2fmt
+	)
+
+	expression
+	{
+		String inTheme
+		Real inResult1
+		Real inLower1
+		Real inUpper1
+		String inResult1Text
+		Real inResult2
+		Real inLower2
+		Real inUpper2
+		String inResult2Text
+		String outResult1Text = "(inResult1 < -100000000.0) ? \"---\" : inResult1Text"
+		Pixel outResult1Back = "(inResult1 < inLower1 or inResult1 > inUpper1) ? ((inTheme == \"Prvotna (črna)\") ? Pixel(178,34,34,0) : Pixel(255,153,153,0)) : ((inTheme == \"Prvotna (črna)\") ? Pixel(50,205,50,0) : Pixel(153,204,0,0))"
+		Pixel outResult1Fore = "(inTheme == \"Prvotna (črna)\") ? ((inResult1 < inLower1 or inResult1 > inUpper1) ? Pixel(255,255,255,0) : Pixel(0,0,0,0)) : Pixel(30,42,56,0)"
+		String outResult2Text = "(inResult2 < -100000000.0) ? \"---\" : inResult2Text"
+		Pixel outResult2Back = "(inResult2 < inLower2 or inResult2 > inUpper2) ? ((inTheme == \"Prvotna (črna)\") ? Pixel(178,34,34,0) : Pixel(255,153,153,0)) : ((inTheme == \"Prvotna (črna)\") ? Pixel(50,205,50,0) : Pixel(153,204,0,0))"
+		Pixel outResult2Fore = "(inTheme == \"Prvotna (črna)\") ? ((inResult2 < inLower2 or inResult2 > inUpper2) ? Pixel(255,255,255,0) : Pixel(0,0,0,0)) : Pixel(30,42,56,0)"
+	}
+	(
+		inTheme: HmiTheme
+		inResult1: Station1Result1
+		inLower1: Station1Result1Lower
+		inUpper1: Station1Result1Upper
+		inResult1Text: con_s1_result1fmt
+		inResult2: Station1Result2
+		inLower2: Station1Result2Lower
+		inUpper2: Station1Result2Upper
+		inResult2Text: con_s1_result2fmt
+		outResult1Text: con_s1_result1last
+		outResult1Back: con_s1_result1lastbg
+		outResult1Fore: con_s1_result1lastfg
+		outResult2Text: con_s1_result2last
+		outResult2Back: con_s1_result2lastbg
+		outResult2Fore: con_s1_result2lastfg
 	)
 }
 
@@ -4563,24 +4626,18 @@ True:
 
 public Station1RecipeUpdate()
 {
-	//Klicano vsak Main cikel: (1) seznam obstojecih receptov Recipes/T???_P???.xml za ComboBox (SettingsStation1RecipeList, Input "List"); (2) prikaz aktivnega recepta; (3) ime novega recepta iz polj Type/Program; (4) v nacinu Rocno samodejni load ob spremembi izbire v seznamu.
-	FindFiles
+	//Klicano vsak Main cikel: (1) seznam obstojecih receptov Recipes/T???_P???.xml za ComboBox (SettingsStation1RecipeList, Input "List") - disk bere Station1RecipeListRefresh le vsak ~1 s, sicer globala Station1RecipeList; (2) prikaz aktivnega recepta; (3) ime novega recepta iz polj Type/Program; (4) v nacinu Rocno samodejni load ob spremembi izbire v seznamu.
+	Station1RecipeListRefresh
 	(
-		inStartDirectory: "Recipes\\Station1"
-		inMask: "T???_P???.xml"
-		inSubdirs: False
-		inSortingOrder: Name
-		outFilePaths: Nil
-		outFileNames: con_rcl_files
-		outFound: Nil
+		inRefresh: HmiFileListRefresh
 	)
 
-	ReplaceInString
+	parameters read
+	{
+		outputs: Station1RecipeList
+	}
 	(
-		inString: con_rcl_files
-		inFind: ".xml"
-		inReplacement: ""
-		outString: con_rcl_list
+		outStation1RecipeList: con_rcl_list
 	)
 
 	expression
@@ -4636,6 +4693,39 @@ public Station1RecipeUpdate()
 	}
 	(
 		inStation1RecipePrevious: Station1RecipeSelected
+	)
+}
+public Station1RecipeListRefresh(Bool inRefresh) step(inRefresh)
+{
+False:
+	//seznam ostane v Station1RecipeList
+
+True:
+	FindFiles
+	(
+		inStartDirectory: "Recipes\\Station1"
+		inMask: "T???_P???.xml"
+		inSubdirs: False
+		inSortingOrder: Name
+		outFilePaths: Nil
+		outFileNames: con_rlr_files
+		outFound: Nil
+	)
+
+	ReplaceInString
+	(
+		inString: con_rlr_files
+		inFind: ".xml"
+		inReplacement: ""
+		outString: con_rlr_list
+	)
+
+	parameters write
+	{
+		inputs: Station1RecipeList
+	}
+	(
+		inStation1RecipeList: con_rlr_list
 	)
 }
 
@@ -4974,24 +5064,18 @@ public HmiThemeColors()
 
 public HmiLanguageUpdate()
 {
-	//Vsak prehod Main: seznam jezikov za ComboBox SettingsLanguage (imena datotek Files/Lang/*.xml brez koncnice) in edge-detect izbranega jezika HmiLanguage. HmiLanguage ima HMI Output (ComboBox) -> beremo ga DIREKTNO PO IMENU (Gotcha 9); prejsnjo vrednost hranimo v internem HmiLanguagePrevious. Napisi se nalozijo samo ob menjavi (in ob zagonu), ne vsak prehod.
-	FindFiles
+	//Vsak prehod Main: seznam jezikov za ComboBox SettingsLanguage (imena datotek Files/Lang/*.xml brez koncnice; disk bere HmiLanguageListRefresh le vsak ~1 s, sicer globala HmiLanguageList) in edge-detect izbranega jezika HmiLanguage. HmiLanguage ima HMI Output (ComboBox) -> beremo ga DIREKTNO PO IMENU (Gotcha 9); prejsnjo vrednost hranimo v internem HmiLanguagePrevious. Napisi se nalozijo samo ob menjavi (in ob zagonu), ne vsak prehod.
+	HmiLanguageListRefresh
 	(
-		inStartDirectory: "Files\\Lang"
-		inMask: "*.xml"
-		inSubdirs: False
-		inSortingOrder: Name
-		outFilePaths: Nil
-		outFileNames: con_lng_files
-		outFound: Nil
+		inRefresh: HmiFileListRefresh
 	)
 
-	ReplaceInString
+	parameters read
+	{
+		outputs: HmiLanguageList
+	}
 	(
-		inString: con_lng_files
-		inFind: ".xml"
-		inReplacement: ""
-		outString: con_lng_list
+		outHmiLanguageList: con_lng_list
 	)
 
 	expression
@@ -5050,6 +5134,39 @@ public HmiLanguageUpdate()
 	}
 	(
 		inHmiLanguagePrevious: HmiLanguage
+	)
+}
+public HmiLanguageListRefresh(Bool inRefresh) step(inRefresh)
+{
+False:
+	//seznam ostane v HmiLanguageList
+
+True:
+	FindFiles
+	(
+		inStartDirectory: "Files\\Lang"
+		inMask: "*.xml"
+		inSubdirs: False
+		inSortingOrder: Name
+		outFilePaths: Nil
+		outFileNames: con_lnr_files
+		outFound: Nil
+	)
+
+	ReplaceInString
+	(
+		inString: con_lnr_files
+		inFind: ".xml"
+		inReplacement: ""
+		outString: con_lnr_list
+	)
+
+	parameters write
+	{
+		inputs: HmiLanguageList
+	}
+	(
+		inHmiLanguageList: con_lnr_list
 	)
 }
 
@@ -5124,17 +5241,17 @@ public Station1LanguageTexts(XmlNode inRoot)
 	Xml_SelectSingleNodeValue_AsString
 	(
 		inNode: inRoot
-		inXPath: "/Language/Station1AngleFoundText"
-		inDefault: "Rezultat:"
+		inXPath: "/Language/Station1LastResultHeader"
+		inDefault: "Zadnji rezultat"
 		outNode: Nil
-		outNodeValue: con_lng_Station1AngleFoundText
+		outNodeValue: con_lng_Station1LastResultHeader
 	)
 
 	Xml_SelectSingleNodeValue_AsString
 	(
 		inNode: inRoot
 		inXPath: "/Language/Station1CycleTimeText"
-		inDefault: "Čas cikla:"
+		inDefault: "Čas cikla [ms]:"
 		outNode: Nil
 		outNodeValue: con_lng_Station1CycleTimeText
 	)

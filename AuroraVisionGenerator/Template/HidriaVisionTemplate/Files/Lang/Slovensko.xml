@@ -9,8 +9,8 @@
   <Station1ToggleTableButton>Skrij/pokaži tabelo</Station1ToggleTableButton>
   <Station1ClearButton>Počisti</Station1ClearButton>
   <Station1ExportButton>Izvoz podatkov</Station1ExportButton>
-  <Station1AngleFoundText>Rezultat:</Station1AngleFoundText>
-  <Station1CycleTimeText>Čas cikla:</Station1CycleTimeText>
+  <Station1LastResultHeader>Zadnji rezultat</Station1LastResultHeader>
+  <Station1CycleTimeText>Čas cikla [ms]:</Station1CycleTimeText>
   <Station1ProdTitle>Proizvodnja</Station1ProdTitle>
   <Station1OkCell>OK</Station1OkCell>
   <Station1NokCell>NOK</Station1NokCell>

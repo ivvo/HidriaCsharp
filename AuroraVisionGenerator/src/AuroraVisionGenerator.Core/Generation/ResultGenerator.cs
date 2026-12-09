@@ -23,6 +23,8 @@ public static class ResultGenerator
     public const int MaxResultsInGrid = MaxGridColumns - FixedColumns + 1;
     /// <summary>Vrstice rezultatov na kartici Nastavitve → Meritev in graf.</summary>
     public const int SettingsRowStep = 30;
+    /// <summary>Vrstice kartice »Zadnji rezultat« na strani postaje (panel ControlsStationK).</summary>
+    public const int LastResultRowStep = 30;
 
     private static readonly Regex R2 = new(@"([Rr]esult)2(?!\d)", RegexOptions.Compiled);
     /// <summary>Indeksirani vhodi/izhodi izrazov, ki združujejo rezultate (inLower1/inLower2 …).</summary>
@@ -398,6 +400,7 @@ public static class ResultGenerator
             if (n != TemplateResults)
             {
                 SettingsRows(doc, k, n);
+                LastResultRows(doc, k, n);
                 GridColumns(doc, k, n);
             }
             // privzete vrednosti v poljih Nastavitev = model (sicer bi kontrola ob zagonu kazala vrednosti predloge)
@@ -447,6 +450,30 @@ public static class ResultGenerator
         // kartica zraste, kartice pod njo se zamaknejo
         var need = bottom + SettingsRowStep * (n - 2) + Math.Max(margin, 10);
         if (need > ch) AvhmiGenerator.GrowAndShift(doc, cardName, need - ch);
+    }
+
+    /// <summary>
+    /// Kartica »Zadnji rezultat« (stran postaje): vrstica rezultata 2 (StationKLastResult2Label/Value) je vzorec za 3..n,
+    /// pri n = 1 se odstrani. Panel ControlsStationK zraste (ali se skrči), gumb Trigger pod njim se zamakne.
+    /// </summary>
+    private static void LastResultRows(AvhmiDocument doc, int k, int n)
+    {
+        var rowRx = new Regex($@"^Station{k}LastResult2[A-Z]\w*$");
+        var rows = doc.Controls.Where(c => rowRx.IsMatch(c.Name)).OrderBy(c => c.Start).ToList();
+        if (rows.Count == 0) throw new InvalidDataException($"Predloga: ni kontrol vrstice zadnjega rezultata 2 (Station{k}LastResult2…).");
+        var panelName = $"ControlsStation{k}";
+        if (n < 2)
+        {
+            foreach (var c in rows.OrderByDescending(c => c.Start)) doc.Lines.RemoveRange(c.Start, c.End - c.Start + 1);
+            AvhmiGenerator.GrowAndShift(doc, panelName, -LastResultRowStep);
+            return;
+        }
+        var lines = new List<string>();
+        for (var r = 3; r <= n; r++)
+            foreach (var c in rows)
+                lines.AddRange(AvhmiGenerator.CloneLines(c, x => ToResult(x, r), LastResultRowStep * (r - 2)));
+        doc.Lines.InsertRange(rows.Max(c => c.End) + 1, lines);
+        AvhmiGenerator.GrowAndShift(doc, panelName, LastResultRowStep * (n - 2));
     }
 
     private static void GridColumns(AvhmiDocument doc, int k, int n)
