@@ -132,7 +132,7 @@ public static class PlcSclGenerator
             L("      // ukazi");
             L("      Start : Bool;          // zahteva za inspekcijo (dvizni rob)");
             L("      ResetReq : Bool;       // reset handshake -> Trigger = 0");
-            L("      TypeSel : Byte;        // izbrani tip (0 = ni izbire)");
+            L("      TypeSel : Byte;        // izbrani tip (0 = ni recepta -> Error)");
             L("      ProgramSel : Byte;     // izbrani program");
             L($"      DmcText : String[{DmcLength}];  // DMC za strojni vid");
             L("      DmcSet : Bool;         // prenesi DmcText v READ DB (PLC ga pobrise)");
@@ -166,7 +166,7 @@ public static class PlcSclGenerator
         L("   VAR_INPUT");
         L("      Start : Bool;              // zahteva za inspekcijo (dvizni rob)");
         L("      ResetReq : Bool;           // reset handshake (Trigger = 0)");
-        L("      TypeSel : Byte;            // izbrani tip (0 = ni izbire)");
+        L("      TypeSel : Byte;            // izbrani tip (0 = ni recepta -> Error)");
         L("      ProgramSel : Byte;         // izbrani program");
         L($"      Alive : Bool;              // {SystemDbName}.Alive (strojni vid tece)");
         L("      TypeNoAck : Byte;          // WRITE DB @0");

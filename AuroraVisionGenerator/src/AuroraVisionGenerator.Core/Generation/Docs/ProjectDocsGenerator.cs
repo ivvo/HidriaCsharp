@@ -79,7 +79,7 @@ public static class ProjectDocsGenerator
         d.H(1, "4. Protokol (handshake)");
         d.Bullets(
             $"**Življenjski signal:** strojni vid v heartbeat DB menja bit1 vsakih 500 ms; `{SystemDbName}.Alive` ugasne, če se bit ne spremeni v 2 s.",
-            "**Recept:** PLC zapiše `TypeNo`/`ProgramNo` (READ @0/@1). Strojni vid naloži recept `Recipes\\<Postaja>\\T<ttt>_P<ppp>.xml` in ju vrne v `TypeNo_Ack`/`ProgramNo_Ack` (WRITE @0/@1) → `RecipeOk`. Če recepta ni: ni echa, Status.Error = 1 (Ready = 0). V načinu »Ročno« (Nastavitve postaje → Vir recepta) strojni vid vrne echo takoj.",
+            "**Recept:** PLC zapiše `TypeNo`/`ProgramNo` (READ @0/@1). Strojni vid naloži recept `Recipes\\<Postaja>\\T<ttt>_P<ppp>.xml` in ju vrne v `TypeNo_Ack`/`ProgramNo_Ack` (WRITE @0/@1) → `RecipeOk`. Če recepta ni ali je `TypeNo` = 0 (ni izbire): ni echa, Status.Error = 1 (Ready = 0), `RecipeOk` = 0 – Start ne deluje. V načinu »Ročno« (Nastavitve postaje → Vir recepta) strojni vid vrne echo takoj.",
             "**Status (WRITE @2):** bit0 Ready (povezava, brez napake, recept naložen, kamera v redu), bit1 Error, bit2 PartBad (katerikoli rezultat izven mej ali brez meritve).",
             "**Cikel:** PLC v `Trigger` (READ @2) zapiše novo številko 1..254 → en zajem + meritev. Strojni vid zapiše Status, vse rezultate in na koncu **potrditev** `Trigger_Ack` = ista številka v WRITE @3. Ob potrditvi so Status.PartBad in rezultati že veljavni (`FB_Vision.Done` jih zaklene).",
             "**Reset:** vrednost 0 ali 255 v `Trigger` – strojni vid jo takoj vrne v `Trigger_Ack`, brez cikla.",
@@ -109,7 +109,7 @@ public static class ProjectDocsGenerator
         {
             Row("Start", "Bool", "ukaz", "dvižni rob = zahteva za inšpekcijo (samo ko Ready, ni Error, RecipeOk, Alive in ni Busy)"),
             Row("ResetReq", "Bool", "ukaz", "dvižni rob = reset protokola (Trigger 0)"),
-            Row("TypeSel / ProgramSel", "Byte", "ukaz", "izbrani recept (0 = ni izbire)"),
+            Row("TypeSel / ProgramSel", "Byte", "ukaz", "izbrani recept (0 = ni recepta: Error, Start ne deluje)"),
             Row("DmcText / DmcSet", "String[66] / Bool", "ukaz", "DmcSet = 1 prepiše DmcText v READ DB (PLC bit sam pobriše)"),
             Row("Ready / Error / RecipeOk", "Bool", "stanje", "stanje strojnega vida za to postajo"),
             Row("Alive", "Bool", "stanje", $"kopija `{SystemDbName}.Alive` (za panel postaje)"),
@@ -160,7 +160,7 @@ public static class ProjectDocsGenerator
         d.Steps(
             "Aurora: Nastavitve → Komunikacija – IP, Rack/Slot in številke DB se ujemajo s PLC. Diagnostika → stanje povezave »povezan«.",
             $"PLC: `{SystemDbName}.Alive` = 1, `Ready` postaj = 1, `Error` = 0.",
-            $"Type/Program obstoječega recepta (v načinu PLC) → `RecipeOk` = 1; ko so vse postaje pripravljene, `{SystemDbName}.AllReady` = 1. Neobstoječ recept → `Error` = 1, `AnyError` = 1, `Start` ne deluje.",
+            $"Type/Program obstoječega recepta (v načinu PLC) → `RecipeOk` = 1; ko so vse postaje pripravljene, `{SystemDbName}.AllReady` = 1. Neobstoječ recept ali Type = 0 → `Error` = 1, `AnyError` = 1, `Start` ne deluje.",
             "`Start` → kratko `Busy`, nato `Done`; `ReqNo` +1, `Result[…]` enak vrednostim v Aurora tabeli, OK/NOK števec +1, brez lažnih ciklov.",
             "Meje rezultata v Aurori nastavi tako, da je kos NOK → `PartBad` = 1.",
             "`ResetReq` → Trigger 0, Aurora takoj vrne 0 (brez cikla).",

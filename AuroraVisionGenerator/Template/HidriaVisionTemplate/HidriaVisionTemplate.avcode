@@ -717,7 +717,7 @@ public CommunicationStation1TypeProgram(Integer inEnable, Integer inType, Intege
 		outString: con_plcr_pstr
 	)
 
-	//Akcija le ob spremembi kljuca (Type, Program, vir recepta): "Load" = nalozi recept (nacin PLC, Type > 0); "Echo" = takoj vrni Type/Program brez nalaganja (rocni nacin ali Type 0 = PLC ne izbira recepta); "None" = brez spremembe ali brez povezave.
+	//Akcija le ob spremembi kljuca (Type, Program, vir recepta): "Load" = nalozi recept (nacin PLC; Type 0 = ni recepta -> kot manjkajoc recept); "Echo" = takoj vrni Type/Program brez nalaganja (rocni nacin); "None" = brez spremembe ali brez povezave.
 	expression
 	{
 		String inSource
@@ -728,7 +728,7 @@ public CommunicationStation1TypeProgram(Integer inEnable, Integer inType, Intege
 		Bool inError
 		String inTStr
 		String inPStr
-		String outAction = "(inEnable <= 0 or (inType * 256 + inProgram + ((inSource == \"PLC\") ? 65536 : 0)) == inLast) ? \"None\" : ((inSource == \"PLC\" and inType > 0) ? \"Load\" : \"Echo\")"
+		String outAction = "(inEnable <= 0 or (inType * 256 + inProgram + ((inSource == \"PLC\") ? 65536 : 0)) == inLast) ? \"None\" : ((inSource == \"PLC\") ? \"Load\" : \"Echo\")"
 		Integer outNewLast = "(inEnable <= 0) ? inLast : (inType * 256 + inProgram + ((inSource == \"PLC\") ? 65536 : 0))"
 		String outName = "\"T\" + inTStr + \"_P\" + inPStr"
 		String outDisplay = "(inSource == \"PLC\") ? (\"T\" + inTStr + \"_P\" + inPStr + (inError ? \"  (NI NAJDEN)\" : \"\")) : \"(ročni način)\""
@@ -816,9 +816,22 @@ public CommunicationStation1TypeProgramAction(String inAction, Integer inType, I
 		outSuccess: con_plcr_exists
 	)
 
-	CommunicationStation1TypeProgramApply
+	//Type 0 = PLC ni izbral recepta: obravnavaj kot manjkajoc recept (brez echa, Error, Ready = 0), tudi ce datoteka T000_* obstaja.
+	expression
+	{
+		Bool inExists
+		Integer inType
+		Bool outExists = "inExists and inType > 0"
+	}
 	(
 		inExists: con_plcr_exists
+		inType: inType
+		outExists: con_plcr_exists_type
+	)
+
+	CommunicationStation1TypeProgramApply
+	(
+		inExists: con_plcr_exists_type
 		inFile: con_plcr_file
 		inType: inType
 		inProgram: inProgram
