@@ -18,6 +18,7 @@ extern public String CommunicationStation1DMCCode = ""
 extern public Bool Station1Error = False
 extern public Bool Station1CameraArmed = False
 extern public Bool Station1Busy = False
+extern public ClockTime Station1LastCheckTime = 0L
 extern public Integer Station1CameraGrabCount = 0
 extern public Integer Station1CameraErrorCount = 0
 extern public Long Station1CameraLastOkUnix = 0L
@@ -1094,7 +1095,7 @@ public Station1Task()
 	)
 }
 
-//:TIP Čakanje na trigger postaje (do 1 s) in en korak: trigger -> cikel (Station1Cycle); brez triggerja v načinu GigE -> preverjanje kamere (Station1CameraCheck), da Ready pade ob izpadu kamere in se po vrnitvi sam dvigne. catch IO_ERROR je tu (ne na Station1Task): napaka konča le ta korak, Station1Task MainLoop takoj kliče znova in Aurora ob tem kamero na novo poveže.
+//:TIP Čakanje na trigger postaje (do 1 s; v načinu ene niti 20 ms) in en korak: trigger -> cikel (Station1Cycle); brez triggerja v načinu GigE -> preverjanje kamere (Station1CameraCheck, največ ~1x na sekundo), da Ready pade ob izpadu kamere in se po vrnitvi sam dvigne. catch IO_ERROR je tu (ne na Station1Task): napaka konča le ta korak, Station1Task MainLoop takoj kliče znova in Aurora ob tem kamero na novo poveže.
 public Station1MainLoop()
 {
 
@@ -1121,16 +1122,25 @@ section ACQUIRE:
 	)
 
 section PROCESS:
-	//Cycle = trigger v vrsti; Check = ni triggerja, nacin GigE (preverjanje kamere, kot C# heartbeat + ponovno odpiranje kamere); Idle = ni triggerja, nacin mapa.
+	//Cas od zadnjega preverjanja kamere (Station1LastCheckTime nastavi Station1MainLoopStep pred Station1CameraCheck; 0 ob zagonu = takoj).
+	GetClockTime
+	(
+		inStartTime: Station1LastCheckTime
+		outElapsedTime: con_mlp_sincecheck
+	)
+
+	//Cycle = trigger v vrsti; Check = ni triggerja, nacin GigE in vsaj 900 ms od zadnjega preverjanja (preverjanje kamere, kot C# heartbeat + ponovno odpiranje kamere; omejitev velja, ko generator postaje pozene v eni niti in Peek caka le 20 ms); Idle = sicer.
 	expression
 	{
 		Bool inTrigger
 		String inMode
-		String outAction = "inTrigger ? \"Cycle\" : (inMode == \"GigE Camera\" ? \"Check\" : \"Idle\")"
+		Real inSinceCheck
+		String outAction = "inTrigger ? \"Cycle\" : (inMode == \"GigE Camera\" and inSinceCheck >= 900.0 ? \"Check\" : \"Idle\")"
 	}
 	(
 		inTrigger: con_mlp_trigger
 		inMode: Station1AcquisitionMode
+		inSinceCheck: con_mlp_sincecheck
 		outAction: con_mlp_action
 	)
 
@@ -1187,6 +1197,20 @@ public Station1MainLoopStep(String inAction) step(inAction)
 	)
 
 "Check":
+	StartClock
+	(
+		outStartTime: con_mls_checktime
+	)
+
+	//Cas preverjanja zapisi PRED preverjanjem: tudi ce kamera vrze napako (catch v Station1MainLoop), je naslednji poskus sele cez ~1 s.
+	parameters write
+	{
+		inputs: Station1LastCheckTime
+	}
+	(
+		inStation1LastCheckTime: con_mls_checktime
+	)
+
 	Station1CameraCheck
 	(
 	)

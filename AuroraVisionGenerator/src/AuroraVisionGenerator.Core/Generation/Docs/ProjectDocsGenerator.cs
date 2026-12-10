@@ -201,11 +201,16 @@ public static class ProjectDocsGenerator
 
         d.H(1, "1. Kje se dela");
         d.P("Vsaka postaja ima isto verigo makrofiltrov; programer strojnega vida ureja **samo dva**: meritev in izris. Vse ostalo (zajem, OK/NOK, PLC, tabela, graf, shranjevanje slik) je pripravljeno in se ne spreminja.");
-        d.Code("StationKTask → StationKMainLoop (čaka trigger; brez triggerja preverja kamero: StationKCameraCheck)\n" +
+        var single = m.Threading == StationThreading.SingleThread;
+        d.Code((single ? "StationsTask (ena nit) → Station1MainLoop … StationNMainLoop po vrsti; StationKMainLoop\n             " : "StationKTask → StationKMainLoop")
+               + " (čaka trigger; brez triggerja preverja kamero: StationKCameraCheck)\n" +
                "             → StationKCycle → StationKAcquire (zajem)\n" +
                "                             → StationKMeasure   ← MERITEV (vision program)\n" +
                "                             → StationKDraw      ← IZRIS na sliko\n" +
                "                             → StationKProcessResult (OK/NOK, PLC, shranjevanje) → StationKUpdateTable");
+        d.P(single
+            ? $"**Niti: ena nit (SingleThread).** Vse postaje tečejo v eni niti `StationsTask` po vrsti; vsaka čaka trigger največ {AvcodeGenerator.SingleThreadTriggerWaitMs} ms. Cikel ene postaje zadrži ostale (trigger druge postaje počaka do konca cikla). Primerno za počasnejše takte, šibkejši PC ali kamere na skupni GigE povezavi (zajemi si ne delijo pasovne širine)."
+            : "**Niti: vsaka postaja svoja nit (MultiThread).** Postaje tečejo neodvisno in hkrati; cikel ene ne zadrži drugih.");
         d.Table(new[] { "Postaja", "Ime", "Meritev (vision program)", "Izris", "Prej (stara imena)" },
             m.Stations.Select((s, i) => Row(Id(i + 1), s.DisplayName, $"`{Id(i + 1)}Measure`", $"`{Id(i + 1)}Draw`", $"{Id(i + 1)}_HMI_ImageProcessing / {Id(i + 1)}_HMI_Drawing")));
         d.P("V Aurori: Project Explorer → dvoklik na makrofilter (npr. `Station1Measure`).");

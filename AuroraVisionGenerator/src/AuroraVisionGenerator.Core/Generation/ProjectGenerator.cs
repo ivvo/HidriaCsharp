@@ -50,7 +50,7 @@ public static class ProjectGenerator
         AvcodeGenerator.Generate(code, model);
         var hmi = AvhmiDocument.Load(Path.Combine(tpl, TemplateName + ".avhmi"));
         AvhmiGenerator.Generate(hmi, model);
-        var view = File.ReadAllText(Path.Combine(tpl, TemplateName + ".avview"));
+        var view = ViewText(File.ReadAllText(Path.Combine(tpl, TemplateName + ".avview")), model);
 
         var result = new GenerationResult { OutputDirectory = Path.GetFullPath(outputDirectory), ProjectFile = Path.Combine(Path.GetFullPath(outputDirectory), name + ".avproj") };
         result.Issues.AddRange(ProjectValidator.Validate(code, hmi, view));
@@ -58,7 +58,7 @@ public static class ProjectGenerator
 
         code.Save(Path.Combine(outputDirectory, name + ".avcode"));
         hmi.Save(Path.Combine(outputDirectory, name + ".avhmi"));
-        CopyText(Path.Combine(tpl, TemplateName + ".avview"), Path.Combine(outputDirectory, name + ".avview"), s => s);
+        CopyText(Path.Combine(tpl, TemplateName + ".avview"), Path.Combine(outputDirectory, name + ".avview"), s => ViewText(s, model));
         CopyText(Path.Combine(tpl, TemplateName + ".avproj"), result.ProjectFile, s => s
             .Replace($"Name=\"{TemplateName}\"", $"Name=\"{name}\"")
             .Replace($"Path=\"{TemplateName}.", $"Path=\"{name}."));
@@ -145,6 +145,10 @@ public static class ProjectGenerator
         }
         return sb.Append("</Recipe>\r\n").ToString();
     }
+
+    /// <summary>.avview (predogled) se sklicuje na nit Station1Task; v načinu ene niti je to StationsTask.</summary>
+    private static string ViewText(string s, VisionProject model) =>
+        model.Threading == StationThreading.SingleThread ? s.Replace("Start=\"Station1Task\"", "Start=\"StationsTask\"") : s;
 
     private static void WriteUtf8Bom(string path, string text) => File.WriteAllText(path, text, new System.Text.UTF8Encoding(true));
 

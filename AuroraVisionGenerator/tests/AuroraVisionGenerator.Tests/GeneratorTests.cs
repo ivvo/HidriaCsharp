@@ -91,6 +91,99 @@ public class GeneratorTests
     }
 
     [Fact]
+    public void ThreeStations_MultiThread_IsDefault()
+    {
+        var model = TemplateModel(3);
+        Assert.Equal(StationThreading.MultiThread, model.Threading);
+        // stari JSON brez polja Threading -> MultiThread
+        var json = model.ToJson().Replace("\"Threading\": \"MultiThread\",", "");
+        Assert.DoesNotContain("Threading", json);
+        Assert.Equal(StationThreading.MultiThread, VisionProject.FromJson(json).Threading);
+
+        var outDir = NewOutputDir("Multi");
+        var r = ProjectGenerator.Generate(model, outDir, TemplatePaths.Dir);
+        Assert.False(r.HasErrors, string.Join("\n", r.Issues));
+        var code = AvcodeDocument.Load(Path.Combine(outDir, "Multi.avcode"));
+        for (var k = 1; k <= 3; k++)
+        {
+            Assert.True(code.FindFunction($"Station{k}Task")!.IsWorkerTask);
+            Assert.Contains("\t\tinTimeout: 1000", code.FindFunction($"Station{k}MainLoop")!.Body);
+        }
+        Assert.Null(code.FindFunction("StationsTask"));
+        // časovna omejitev preverjanja kamere je v predlogi (velja za oba načina)
+        Assert.Contains("inStartTime: Station3LastCheckTime", string.Join("\n", code.FindFunction("Station3MainLoop")!.Body));
+        Assert.Contains("inStation3LastCheckTime: con_mls_checktime", string.Join("\n", code.FindFunction("Station3MainLoopStep")!.Body));
+    }
+
+    [Fact]
+    public void ThreeStations_SingleThread_OneWorkerCallsStationsInOrder()
+    {
+        var model = TemplateModel(3);
+        model.Threading = StationThreading.SingleThread;
+        Assert.Contains("\"Threading\": \"SingleThread\"", model.ToJson());
+        Assert.Equal(StationThreading.SingleThread, VisionProject.FromJson(model.ToJson()).Threading);
+
+        var outDir = NewOutputDir("Single");
+        var r = ProjectGenerator.Generate(model, outDir, TemplatePaths.Dir);
+        foreach (var i in r.Issues) _out.WriteLine(i.ToString());
+        Assert.False(r.HasErrors);
+        Assert.DoesNotContain(r.Issues, i => i.ToString().Contains(".avview"));
+
+        var code = AvcodeDocument.Load(Path.Combine(outDir, "Single.avcode"));
+        for (var k = 1; k <= 3; k++) Assert.Null(code.FindFunction($"Station{k}Task"));
+        var workers = code.Functions.Where(f => f.IsWorkerTask).Select(f => f.Name).ToList();
+        Assert.Equal(new[] { "Main", "StationsTask" }, workers.OrderBy(x => x, StringComparer.Ordinal).ToArray());
+
+        var task = code.FindFunction("StationsTask")!;
+        var calls = task.Body.Where(l => Regex.IsMatch(l, @"^\tStation\dMainLoop$")).Select(l => l.Trim()).ToList();
+        Assert.Equal(new[] { "Station1MainLoop", "Station2MainLoop", "Station3MainLoop" }, calls);
+        Assert.Contains("\tLoop", task.Body);
+        Assert.Contains(task.Directives, d => d.StartsWith("//:TIP") && d.Contains("Station3MainLoop"));
+        Assert.DoesNotContain("catch", string.Join("\n", task.Body));
+
+        for (var k = 1; k <= 3; k++)
+        {
+            var loop = code.FindFunction($"Station{k}MainLoop")!;
+            Assert.Contains($"\t\tinTimeout: {AvcodeGenerator.SingleThreadTriggerWaitMs}", loop.Body);
+            Assert.DoesNotContain("\t\tinTimeout: 1000", loop.Body);
+            Assert.Contains("catch IO_ERROR:", string.Join("\n", loop.Body));
+        }
+        var view = File.ReadAllText(Path.Combine(outDir, "Single.avview"));
+        Assert.DoesNotContain("Start=\"Station1Task\"", view);
+        Assert.Contains("Start=\"StationsTask\"", view);
+        var guide = Directory.GetFiles(Path.Combine(outDir, "Navodila"), "*.md").Select(File.ReadAllText).ToList();
+        Assert.Contains(guide, g => g.Contains("SingleThread"));
+    }
+
+    [Fact]
+    public void OneStation_SingleThread_Valid()
+    {
+        var model = TemplateModel(1);
+        model.Threading = StationThreading.SingleThread;
+        var outDir = NewOutputDir("Single1");
+        var r = ProjectGenerator.Generate(model, outDir, TemplatePaths.Dir);
+        Assert.False(r.HasErrors, string.Join("\n", r.Issues));
+        var code = AvcodeDocument.Load(Path.Combine(outDir, "Single1.avcode"));
+        Assert.Null(code.FindFunction("Station1Task"));
+        Assert.Equal(new[] { "\tStation1MainLoop" }, code.FindFunction("StationsTask")!.Body.Where(l => l.StartsWith("\tStation")).ToArray());
+    }
+
+    [Fact]
+    public void ServisAvuser_CopiedFromTemplate_NotOverwritten()
+    {
+        // Files\Servis.avuser (gesla PasswordPanel) je v predlogi generatorja samo lokalno (.gitignore) - brez nje test nima kaj preveriti
+        var src = Path.Combine(TemplatePaths.Dir, "Files", "Servis.avuser");
+        if (!File.Exists(src)) return;
+        var outDir = NewOutputDir("Gesla");
+        ProjectGenerator.Generate(TemplateModel(2), outDir, TemplatePaths.Dir);
+        var target = Path.Combine(outDir, "Files", "Servis.avuser");
+        Assert.Equal(File.ReadAllBytes(src), File.ReadAllBytes(target));
+        File.WriteAllBytes(target, new byte[] { 1, 2, 3 });
+        ProjectGenerator.Generate(TemplateModel(2), outDir, TemplatePaths.Dir);
+        Assert.Equal(new byte[] { 1, 2, 3 }, File.ReadAllBytes(target));
+    }
+
+    [Fact]
     public void ResultCountOutOfRange_IsRejected()
     {
         var m = TemplateModel(1);

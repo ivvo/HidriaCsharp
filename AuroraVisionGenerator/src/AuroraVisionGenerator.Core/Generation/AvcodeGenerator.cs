@@ -27,6 +27,52 @@ public static class AvcodeGenerator
         BuildSettingsRoot(doc, n);
         ResultGenerator.ApplyAvcode(doc, model);
         ApplyModelValues(doc, model);
+        if (model.Threading == StationThreading.SingleThread) ApplySingleThread(doc, n);
+    }
+
+    // ---------- niti postaj ----------
+    /// <summary>Čakanje na trigger v StationKMainLoop v načinu ene niti (ms): kratko, da postaje pridejo hitro na vrsto.</summary>
+    public const int SingleThreadTriggerWaitMs = 20;
+
+    /// <summary>
+    /// Način ene niti (kot SingleThread v primeru Aurore "Two-camera application"): niti StationKTask se odstranijo,
+    /// nova nit StationsTask v zanki po vrsti kliče Station1MainLoop … StationNMainLoop; vsaka postaja čaka trigger le
+    /// SingleThreadTriggerWaitMs (predloga: 1000 ms). Preverjanje kamere je v predlogi časovno omejeno (~1 s, Station1LastCheckTime).
+    /// </summary>
+    private static void ApplySingleThread(AvcodeDocument doc, int n)
+    {
+        var task1 = doc.FindFunction("Station1Task") ?? throw new InvalidDataException("Predloga: funkcija Station1Task ne obstaja.");
+        if (!task1.IsWorkerTask) throw new InvalidDataException("Predloga: Station1Task ni WORKERTASK.");
+        var loopAt = task1.Body.FindIndex(l => l.TrimStart().StartsWith("//:HIDDENPORT[inDelay]") || l == "\tLoop");
+        if (loopAt < 0) throw new InvalidDataException("Predloga: Station1Task nima bloka Loop.");
+
+        var body = new List<string> { "\t//Postaje po vrsti v eni niti (nacin SingleThread generatorja AVG). Vsaka caka trigger najvec " + SingleThreadTriggerWaitMs + " ms." };
+        for (var k = 1; k <= n; k++) body.AddRange(new[] { $"\tStation{k}MainLoop", "\t(", "\t)", "" });
+        body.AddRange(task1.Body.Skip(loopAt));
+        var directives = task1.Directives.Select(d => d.StartsWith("//:TIP")
+            ? $"//:TIP Skupna nit vseh postaj (WORKERTASK, način ene niti): v zanki po vrsti kliče Station1MainLoop … Station{n}MainLoop; vsaka postaja čaka trigger največ {SingleThreadTriggerWaitMs} ms in med čakanjem (največ ~1x na sekundo) preverja kamero."
+            : d).ToList();
+        var at = doc.Items.IndexOf(task1);
+        doc.Items[at] = new AvcodeFunction("StationsTask", task1.Parameters, task1.IsStep, task1.StepOn, directives, body);
+
+        for (var k = 2; k <= n; k++)
+        {
+            var t = doc.FindFunction($"Station{k}Task") ?? throw new InvalidDataException($"Station{k}Task ne obstaja.");
+            var i = doc.Items.IndexOf(t);
+            doc.Items.RemoveAt(i);
+            if (i > 0 && doc.Items[i - 1] is AvcodeRawLine { Text: "" }) doc.Items.RemoveAt(i - 1);
+        }
+
+        for (var k = 1; k <= n; k++)
+        {
+            var f = doc.FindFunction($"Station{k}MainLoop") ?? throw new InvalidDataException($"Station{k}MainLoop ne obstaja.");
+            var peek = f.Body.FindIndex(l => l == "\tqueue Peek_Timeout");
+            var wait = peek < 0 ? -1 : f.Body.FindIndex(peek, l => l == "\t\tinTimeout: 1000");
+            if (wait < 0) throw new InvalidDataException($"Predloga: Station{k}MainLoop nima queue Peek_Timeout z inTimeout: 1000.");
+            f.Body[wait] = $"\t\tinTimeout: {SingleThreadTriggerWaitMs}";
+            for (var d = 0; d < f.Directives.Count; d++)
+                if (f.Directives[d].StartsWith("//:TIP")) f.Directives[d] = f.Directives[d].Replace("(do 1 s; v načinu ene niti 20 ms)", $"(do {SingleThreadTriggerWaitMs} ms, skupna nit StationsTask)");
+        }
     }
 
     // ---------- globali in funkcije ----------

@@ -13,6 +13,11 @@
         <local:IndexToStationIdConverter x:Key="IndexToStationId"/>
         <local:IndexToNumberConverter x:Key="IndexToNumber"/>
         <local:IndexToOffsetConverter x:Key="IndexToOffset"/>
+        <ObjectDataProvider x:Key="ThreadingModes" MethodName="GetValues" ObjectType="{x:Type sys:Enum}">
+            <ObjectDataProvider.MethodParameters>
+                <x:Type TypeName="model:StationThreading"/>
+            </ObjectDataProvider.MethodParameters>
+        </ObjectDataProvider>
         <ObjectDataProvider x:Key="AcquisitionModes" MethodName="GetValues" ObjectType="{x:Type sys:Enum}">
             <ObjectDataProvider.MethodParameters>
                 <x:Type TypeName="model:AcquisitionMode"/>
@@ -94,8 +99,12 @@
                 <GroupBox DockPanel.Dock="Top" Header="Projekt">
                     <Grid>
                         <Grid.ColumnDefinitions><ColumnDefinition Width="110"/><ColumnDefinition/></Grid.ColumnDefinitions>
+                        <Grid.RowDefinitions><RowDefinition/><RowDefinition/></Grid.RowDefinitions>
                         <Label Content="Ime (naslov HMI):"/>
                         <TextBox Grid.Column="1" Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}"/>
+                        <Label Grid.Row="1" Content="Niti postaj:"/>
+                        <ComboBox Grid.Row="1" Grid.Column="1" Margin="0,2" ItemsSource="{Binding Source={StaticResource ThreadingModes}}" SelectedItem="{Binding Threading}"
+                                  ToolTip="MultiThread = vsaka postaja svoja nit (hkrati, privzeto). SingleThread = vse postaje v eni niti po vrsti (cikel ene zadrži ostale; primerno za počasnejše takte ali kamere na skupni GigE povezavi)."/>
                     </Grid>
                 </GroupBox>
                 <GroupBox DockPanel.Dock="Top" Header="PLC (Siemens S7)" DataContext="{Binding Plc}">

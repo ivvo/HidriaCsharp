@@ -4,3 +4,5 @@ obj/
 *.user
 TestResults/
 artifacts/
+# gesla HMI (PasswordPanel) - samo lokalno, nikoli v git
+*.avuser

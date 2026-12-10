@@ -24,8 +24,12 @@ public abstract class ObservableObject : INotifyPropertyChanged
 public sealed class VisionProject : ObservableObject
 {
     private string _name = "Project Template";
+    private StationThreading _threading = StationThreading.MultiThread;
 
     public string Name { get => _name; set => Set(ref _name, value); }
+
+    /// <summary>Niti postaj: MultiThread = vsaka postaja svoja nit StationKTask (privzeto); SingleThread = ena nit StationsTask kliče postaje po vrsti (primer Aurore "Two-camera application").</summary>
+    public StationThreading Threading { get => _threading; set => Set(ref _threading, value); }
     public PlcSettings Plc { get; set; } = new();
     public ObservableCollection<StationModel> Stations { get; set; } = new();
 
@@ -114,6 +118,9 @@ public sealed class PlcSettings : ObservableObject
 }
 
 public enum AcquisitionMode { Directory, GigECamera }
+
+/// <summary>Kako se postaje izvajajo: vsaka v svoji niti ali vse v eni niti po vrsti.</summary>
+public enum StationThreading { MultiThread, SingleThread }
 
 public sealed class StationModel : ObservableObject
 {
