@@ -749,18 +749,23 @@
                 <ListContent>
                   <Item type="HMI.Controls.DetailedListViewColumn">
                     <Name>Timestamp (UTC)</Name>
+                    <Width>150</Width>
                   </Item>
                   <Item type="HMI.Controls.DetailedListViewColumn">
                     <Name>Severity</Name>
+                    <Width>80</Width>
                   </Item>
                   <Item type="HMI.Controls.DetailedListViewColumn">
                     <Name>Station</Name>
+                    <Width>90</Width>
                   </Item>
                   <Item type="HMI.Controls.DetailedListViewColumn">
                     <Name>Message</Name>
+                    <Width>420</Width>
                   </Item>
                   <Item type="HMI.Controls.DetailedListViewColumn">
                     <Name>Details</Name>
+                    <Width>990</Width>
                   </Item>
                 </ListContent>
               </Columns>
