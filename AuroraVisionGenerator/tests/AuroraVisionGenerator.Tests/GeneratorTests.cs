@@ -190,6 +190,10 @@ public class GeneratorTests
         Assert.Contains("Station3CameraRecordError", Body("Station3CameraFault"));
         Assert.Contains("queue Peek_Timeout", Body("Station3MainLoop"));
         Assert.Contains("Station3CameraArmed", Body("Station3CameraSetup"));
+        // Ready = 0 med ciklom (Station3Busy: trigger -> konec cikla / napaka)
+        Assert.Contains("Station3Busy", Body("Station3Trigger"));
+        Assert.Contains("Station3Busy", Body("Station3Cycle"));
+        Assert.Contains("inBusy: Station3Busy", Body("CommunicationStation3"));
         Assert.DoesNotContain("catch IO_ERROR:", Body("Station3Task"));
         Assert.Contains(hmi.GetControl("SettingsStation3CamState").BlockLines, l => l.Contains("Macro=\"Station3CameraDiagnostics\" Variable=\"con_cmd_state\""));
         // programsko proženje: nastavitev kamere ob prvem zajemu, TriggerSoftware vsak cikel (naslov kamere postaje 3)

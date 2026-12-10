@@ -17,6 +17,7 @@ extern public Bool Station1RecipeError = False
 extern public String CommunicationStation1DMCCode = ""
 extern public Bool Station1Error = False
 extern public Bool Station1CameraArmed = False
+extern public Bool Station1Busy = False
 extern public Integer Station1CameraGrabCount = 0
 extern public Integer Station1CameraErrorCount = 0
 extern public Long Station1CameraLastOkUnix = 0L
@@ -558,14 +559,15 @@ public CommunicationStation1(Integer inConnected, Bool inConnectedOk, Integer in
 		outConnected: Nil
 	)
 
-	//Ready/Error status bita za PLC (kot C# Station03_Status: bit0=Ready, bit1=Error) na CommunicationStation1WriteDB@2. Error = napaka komunikacije ali manjkajoc recept za Type/Program iz PLC. Napaka kamere/zajema (Station1Error) tudi postavi Error in pobrise Ready.
+	//Ready/Error status bita za PLC (kot C# Station03_Status: bit0=Ready, bit1=Error) na CommunicationStation1WriteDB@2. Error = napaka komunikacije ali manjkajoc recept za Type/Program iz PLC. Napaka kamere/zajema (Station1Error) tudi postavi Error in pobrise Ready. Med ciklom (Station1Busy, od triggerja do konca cikla) je Ready = 0 brez Error.
 	expression
 	{
 		Bool inConnected
 		Integer inErrorType
 		Bool inStation1RecipeError
 		Bool inCameraError
-		Bool outReady = "inConnected and inErrorType == 0 and not inStation1RecipeError and not inCameraError"
+		Bool inBusy
+		Bool outReady = "inConnected and inErrorType == 0 and not inStation1RecipeError and not inCameraError and not inBusy"
 		Bool outError = "inErrorType <> 0 or inStation1RecipeError or inCameraError"
 	}
 	(
@@ -573,6 +575,7 @@ public CommunicationStation1(Integer inConnected, Bool inConnectedOk, Integer in
 		inErrorType: inErrorType
 		inStation1RecipeError: Station1RecipeError
 		inCameraError: Station1Error
+		inBusy: Station1Busy
 		outReady: con_a1b2c3d4_0142_4142_8142_000000000142
 		outError: con_a1b2c3d4_0143_4143_8143_000000000143
 	)
@@ -1043,7 +1046,7 @@ public Station1Update() step
 	)
 }
 
-//:TIP Ob zahtevi za cikel doda trigger v vrsto (queue) Station1, ki jo prazni nit postaje (Station1Task).
+//:TIP Ob zahtevi za cikel doda trigger v vrsto (queue) Station1, ki jo prazni nit postaje (Station1Task), in postavi Station1Busy (Ready = 0 do konca cikla).
 public Station1Trigger(Bool inRun) step(inRun)
 {
 False:
@@ -1058,6 +1061,15 @@ True:
 		inOverflowControl: Nil
 		inValue: True
 		outOverflow: Nil
+	)
+
+	//Postaja zasedena od sprejema triggerja do konca cikla: Ready za PLC in lucka READY na HMI sta 0 (Station1Cycle oz. catch v Station1MainLoop jo pobriseta).
+	parameters write
+	{
+		inputs: Station1Busy
+	}
+	(
+		inStation1Busy: True
 	)
 
 	StartClock
@@ -1146,11 +1158,12 @@ catch IO_ERROR:
 
 	parameters write
 	{
-		inputs: Station1Error, Station1CameraArmed
+		inputs: Station1Error, Station1CameraArmed, Station1Busy
 	}
 	(
 		inStation1Error: True
 		inStation1CameraArmed: False
+		inStation1Busy: False
 	)
 
 	//Neuspeli trigger odstrani iz vrste, sicer bi Peek isti cikel ponavljal v nedogled, dokler kamere ni. S casovno omejitvijo 0: ce je napaka nastala pri preverjanju kamere, je vrsta prazna in navadni Pop bi nit ustavil do naslednjega triggerja (in ga pojedel). PLC ack ne dobi (vidi Status Error; FB_Vision po casu javi Timeout).
@@ -1296,6 +1309,15 @@ public Station1Cycle() step
 	}
 	(
 		inCommunicationStation1TriggerAck: con_acq_ack
+	)
+
+	//Cikel koncan (tudi brez slike): postaja ni vec zasedena. Za Trigger_Ack, da PLC Ready = 1 in ack dobi v istem prehodu CommunicationMain.
+	parameters write
+	{
+		inputs: Station1Busy
+	}
+	(
+		inStation1Busy: False
 	)
 
 	queue Pop
@@ -3029,7 +3051,7 @@ public Station1HmiUpdate(Integer inStationIndex, Integer inActive, Bool inPhase)
 		outNav: con_thm_navstation1
 	)
 
-	//Zvezno gnanje status boardov (vsak Main cikel): READY (locen board, zelena paleta) = not Station<N>Error; skupni ERROR+PART BAD board (ColorOn=Red/ColorOff=DarkGray) = [Station<N>Error, Station<N>PartBad]. Gnano tu (ne v Station<N>ProcessResult), da ERROR in PART BAD sledita stanju tudi ko cikel ne stece do konca.
+	//Zvezno gnanje status boardov (vsak Main cikel): READY (locen board, zelena paleta) = not Station<N>Error and not Station<N>Busy (enako kot Ready za PLC brez stanja povezave); skupni ERROR+PART BAD board (ColorOn=Red/ColorOff=DarkGray) = [Station<N>Error, Station<N>PartBad]. Gnano tu (ne v Station<N>ProcessResult), da ERROR in PART BAD sledita stanju tudi ko cikel ne stece do konca.
 	parameters read
 	{
 		outputs: Station1PartBad
@@ -3041,6 +3063,7 @@ public Station1HmiUpdate(Integer inStationIndex, Integer inActive, Bool inPhase)
 	HmiComputeStationBoards
 	(
 		inError: con_a1b2c3d4_0164_4164_8164_000000000164
+		inBusy: Station1Busy
 		inPartBad: con_a1b2c3d4_0182_4182_8182_000000000182
 		outReadyBoard: con_a1b2c3d4_0171_4171_8171_000000000171
 		outErrorPartBadBoard: con_a1b2c3d4_0184_4184_8184_000000000184
@@ -3141,16 +3164,18 @@ public Station1HmiUpdate(Integer inStationIndex, Integer inActive, Bool inPhase)
 }
 
 //:TIP Polja za statusne LED-e postaje: READY = ni napake; ERROR in SLAB KOS. Vsa mesta polja so pravi Bool (CreateArray z Nil bi premaknil indekse).
-public HmiComputeStationBoards(Bool inError, Bool inPartBad, BoolArray outReadyBoard, BoolArray outErrorPartBadBoard)
+public HmiComputeStationBoards(Bool inError, Bool inBusy, Bool inPartBad, BoolArray outReadyBoard, BoolArray outErrorPartBadBoard)
 {
-	//Deljena gradnja status boardov (klicano per postaja iz HmiMain): READY board = [not inError] (1 stanje, zelena paleta); skupni ERROR+PART BAD board = [inError, inPartBad] (ColorOn=Red/ColorOff=DarkGray). Izhodna arraya se vezeta na HMI Values.
+	//Deljena gradnja status boardov (klicano per postaja iz HmiMain): READY board = [not inError and not inBusy] (1 stanje, zelena paleta); skupni ERROR+PART BAD board = [inError, inPartBad] (ColorOn=Red/ColorOff=DarkGray). Izhodna arraya se vezeta na HMI Values.
 	expression
 	{
 		Bool inError
-		Bool outReady = "not inError"
+		Bool inBusy
+		Bool outReady = "not inError and not inBusy"
 	}
 	(
 		inError: inError
+		inBusy: inBusy
 		outReady: con_a1b2c3d4_0236_4236_8236_000000000236
 	)
 

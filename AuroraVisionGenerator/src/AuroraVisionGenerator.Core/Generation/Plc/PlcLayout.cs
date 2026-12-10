@@ -81,7 +81,7 @@ public static class PlcLayout
             R($"DBB{DmcOffset}..{DmcOffset + DmcLength - 1}", $"Array[0..{DmcLength - 1}] of Char", "DMC", "DMC / serijska številka kosa (ostanek $00); uporabi se za ime slike in v tabeli rezultatov");
             W("DBB0", "Byte", "TypeNo_Ack", "echo Type – recept naložen");
             W("DBB1", "Byte", "ProgramNo_Ack", "echo Program – recept naložen");
-            W("DBX2.0", "Bool", "Status.%X0 (Ready)", "pripravljen: povezava, brez napake, recept naložen, kamera v redu");
+            W("DBX2.0", "Bool", "Status.%X0 (Ready)", "pripravljen: povezava, brez napake, recept naložen, kamera v redu, ni cikla v teku (med ciklom 0)");
             W("DBX2.1", "Bool", "Status.%X1 (Error)", "napaka: komunikacija, zastarela povezava, manjkajoč recept ali kamera");
             W("DBX2.2", "Bool", "Status.%X2 (PartBad)", "zadnji kos NOK (katerikoli rezultat izven mej ali brez meritve)");
             W("DBB3", "Byte", "Trigger_Ack", "potrditev (ack) = echo zahteve; zapisana ZADNJA, ko so Status in rezultati že v DB");
