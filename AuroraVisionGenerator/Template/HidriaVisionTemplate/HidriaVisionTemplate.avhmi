@@ -164,30 +164,39 @@
                         <ListContent>
                           <Item type="HMI.Controls.DetailedListViewColumn">
                             <Name><![CDATA[]]></Name>
+                            <Width>20</Width>
                           </Item>
                           <Item type="HMI.Controls.DetailedListViewColumn">
                             <Name>Tip</Name>
+                            <Width>50</Width>
                           </Item>
                           <Item type="HMI.Controls.DetailedListViewColumn">
                             <Name>Start ID</Name>
+                            <Width>150</Width>
                           </Item>
                           <Item type="HMI.Controls.DetailedListViewColumn">
                             <Name>Čas cikla [ms]</Name>
+                            <Width>100</Width>
                           </Item>
                           <Item type="HMI.Controls.DetailedListViewColumn">
                             <Name>Slika</Name>
+                            <Width>520</Width>
                           </Item>
                           <Item type="HMI.Controls.DetailedListViewColumn">
                             <Name>OK/NOK</Name>
+                            <Width>70</Width>
                           </Item>
                           <Item type="HMI.Controls.DetailedListViewColumn">
                             <Name>Razdalja [mm]</Name>
+                            <Width>120</Width>
                           </Item>
                           <Item type="HMI.Controls.DetailedListViewColumn">
                             <Name>DMC</Name>
+                            <Width>200</Width>
                           </Item>
                           <Item type="HMI.Controls.DetailedListViewColumn">
                             <Name>Kot [°]</Name>
+                            <Width>120</Width>
                           </Item>
                         </ListContent>
                       </Columns>
@@ -1201,18 +1210,23 @@
                                 <ListContent>
                                   <Item type="HMI.Controls.DetailedListViewColumn">
                                     <Name>Signal</Name>
+                                    <Width>130</Width>
                                   </Item>
                                   <Item type="HMI.Controls.DetailedListViewColumn">
                                     <Name>Smer</Name>
+                                    <Width>90</Width>
                                   </Item>
                                   <Item type="HMI.Controls.DetailedListViewColumn">
                                     <Name>Naslov</Name>
+                                    <Width>140</Width>
                                   </Item>
                                   <Item type="HMI.Controls.DetailedListViewColumn">
                                     <Name>Tip</Name>
+                                    <Width>80</Width>
                                   </Item>
                                   <Item type="HMI.Controls.DetailedListViewColumn">
                                     <Name>Vrednost</Name>
+                                    <Width>440</Width>
                                   </Item>
                                 </ListContent>
                               </Columns>
