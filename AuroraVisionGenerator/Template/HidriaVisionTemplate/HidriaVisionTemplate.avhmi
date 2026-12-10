@@ -2054,6 +2054,59 @@
                                 <Output Property="Text" Variable="Station1CameraTemperatureParam" />
                               </Binding>
                             </TextBox>
+                            <Label>
+                              <ForeColor>White</ForeColor>
+                              <Location>450, 68</Location>
+                              <Name>SettingsStation1LightOutputLabel</Name>
+                              <Size>200, 20</Size>
+                              <TabIndex>19</TabIndex>
+                              <Text>Izhod kamere za luč:</Text>
+                              <Binding>
+                                <Input Property="BackColor" Macro="HmiThemeColors" Variable="con_thm_card" VariantIndex="0" />
+                                <Input Property="ForeColor" Macro="HmiThemeColors" Variable="con_thm_text" VariantIndex="0" />
+                                <Input Property="Text" Macro="Station1LanguageTexts" Variable="con_lng_SettingsStation1LightOutputLabel" VariantIndex="0" />
+                              </Binding>
+                            </Label>
+                            <TextBox>
+                              <Location>660, 68</Location>
+                              <LogChanges Provider="changeLogger1">True</LogChanges>
+                              <Name>SettingsStation1LightOutput</Name>
+                              <Size>200, 20</Size>
+                              <TabIndex>20</TabIndex>
+                              <Binding>
+                                <Input Property="BackColor" Macro="HmiThemeColors" Variable="con_thm_inbg" VariantIndex="0" />
+                                <Input Property="ForeColor" Macro="HmiThemeColors" Variable="con_thm_intext" VariantIndex="0" />
+                                <Input Property="Text" Macro="Station1SettingsLoad" Variable="con_ld1_LightOutput" VariantIndex="0" />
+                                <Output Property="Text" Variable="Station1LightOutput" />
+                              </Binding>
+                            </TextBox>
+                            <Label>
+                              <ForeColor>White</ForeColor>
+                              <Location>450, 98</Location>
+                              <Name>SettingsStation1LightDelayLabel</Name>
+                              <Size>200, 20</Size>
+                              <TabIndex>21</TabIndex>
+                              <Text>Zakasnitev luči (ms):</Text>
+                              <Binding>
+                                <Input Property="BackColor" Macro="HmiThemeColors" Variable="con_thm_card" VariantIndex="0" />
+                                <Input Property="ForeColor" Macro="HmiThemeColors" Variable="con_thm_text" VariantIndex="0" />
+                                <Input Property="Text" Macro="Station1LanguageTexts" Variable="con_lng_SettingsStation1LightDelayLabel" VariantIndex="0" />
+                              </Binding>
+                            </Label>
+                            <NumericUpDown>
+                              <Location>660, 98</Location>
+                              <LogChanges Provider="changeLogger1">True</LogChanges>
+                              <Maximum>1000</Maximum>
+                              <Name>SettingsStation1LightDelay</Name>
+                              <Size>100, 20</Size>
+                              <TabIndex>22</TabIndex>
+                              <Binding>
+                                <Input Property="BackColor" Macro="HmiThemeColors" Variable="con_thm_inbg" VariantIndex="0" />
+                                <Input Property="ForeColor" Macro="HmiThemeColors" Variable="con_thm_intext" VariantIndex="0" />
+                                <Input Property="Value" Macro="Station1SettingsLoad" Variable="con_ld1_LightDelay" VariantIndex="0" />
+                                <Output Property="Value" Variable="Station1LightDelay" />
+                              </Binding>
+                            </NumericUpDown>
                           </Controls>
                           <Binding>
                             <Input Property="BackColor" Macro="HmiThemeColors" Variable="con_thm_card" VariantIndex="0" />

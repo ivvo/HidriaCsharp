@@ -69,6 +69,8 @@ extern public String Station1CameraGainType = "Integer"
 extern public String Station1CameraSerialParam = "DeviceID"
 extern public String Station1CameraFirmwareParam = "DeviceFirmwareVersion"
 extern public String Station1CameraTemperatureParam = "TemperatureAbs"
+extern public String Station1LightOutput = ""
+extern public Integer Station1LightDelay = 0
 extern public Real Station1Result1Lower = 0.000000
 extern public Real Station1Result1Upper = 300.000000
 extern public Integer Station1Result1Decimals = 3
@@ -1471,6 +1473,17 @@ public Station1Acquire(String inAcquisitionMode, Image? outImage) step(inAcquisi
 		inApply: con_acq_apply
 	)
 
+	//Luc prek izhoda kamere (Station1LightOutput, prazno = ne krmili): prizgi pred prozenjem, pocakaj Station1LightDelay ms (0 = takoj), po zajemu ugasni - tudi ce slike ni (kot C# SetCameraOutput true/false).
+	Station1LightSet
+	(
+		inOn: True
+	)
+
+	Delay
+	(
+		inTime: Station1LightDelay
+	)
+
 	GigEVision_ExecuteCommand
 	(
 		inAddress: Station1CameraAddress
@@ -1494,6 +1507,11 @@ public Station1Acquire(String inAcquisitionMode, Image? outImage) step(inAcquisi
 		outFrame: con_a1b2c3d4_0037_4037_8037_000000000037
 		outFrameID: Nil
 		outTimestamp: Nil
+	)
+
+	Station1LightSet
+	(
+		inOn: False
 	)
 
 	outImage = con_a1b2c3d4_0037_4037_8037_000000000037
@@ -2091,6 +2109,51 @@ True:
 	)
 }
 
+//:TIP Luč prek digitalnega izhoda kamere (kot C# SetCameraOutput): Station1LightOutput = ime uporabniškega izhoda (Basler ace GigE: UserOutput1), prazno = luči ne krmili. Povezavo izhoda (LineSelector Line2 -> LineSource UserOutput1) nastaviš v pylon Viewerju in shraniš v UserSet1 (privzeti ob vklopu kamere).
+public Station1LightSet(Bool inOn) step
+{
+	//Klic: Station1Acquire (prizgi pred TriggerSoftware, ugasni po zajemu) in Station1CameraSetup (ugasni po povezavi). Napacno ime izhoda sprozi napako kamere (Ready 0) - v oknu Console: "Device is not supporting ...".
+	expression
+	{
+		String inOutput
+		Bool outUse = "inOutput <> \"\""
+	}
+	(
+		inOutput: Station1LightOutput
+		outUse: con_lgt_use
+	)
+
+	Station1LightWrite
+	(
+		inUse: con_lgt_use
+		inOn: inOn
+	)
+}
+
+//:TIP Zapis izhoda za luč v kamero: UserOutputSelector = Station1LightOutput, UserOutputValue = inOn (SFNC; Basler ace GigE). inUse = False (ime prazno) = nič.
+public Station1LightWrite(Bool inUse, Bool inOn) step(inUse)
+{
+False:
+	//luc ni krmiljena iz programa (ali jo krmili kamera sama, npr. LineSource = ExposureActive)
+
+True:
+	GigEVision_SetEnumParameter
+	(
+		inAddress: Station1CameraAddress
+		inParameterName: "UserOutputSelector"
+		inValue: Station1LightOutput
+		inVerify: True
+	)
+
+	GigEVision_SetBoolParameter
+	(
+		inAddress: Station1CameraAddress
+		inParameterName: "UserOutputValue"
+		inValue: inOn
+		inVerify: True
+	)
+}
+
 //:TIP Ko kamera še ni nastavljena (po zagonu in po vsaki napaki kamere) nastavi GigE kamero na programsko proženje (Continuous, FrameStart, Trigger Mode On, Software) in zažene zajem.
 public Station1CameraSetup(Bool inFirst) step(inFirst)
 {
@@ -2136,6 +2199,12 @@ True:
 		inAddress: Station1CameraAddress
 		inPixelFormat: "Mono8"
 		inInputQueueSize: 1
+	)
+
+	//Luc ugasnjena - znano stanje po vsaki (ponovni) povezavi.
+	Station1LightSet
+	(
+		inOn: False
 	)
 
 	//Kamera nastavljena - do naslednjega vstopa v Station1MainLoop (po napaki) se nastavitev ne ponavlja (AcquisitionMode med tekocim zajemom ni zapisljiv).
@@ -4741,6 +4810,24 @@ public Station1SettingsLoad(XmlNode inRoot)
 		outNode: Nil
 		outNodeValue: con_ld1_CameraTemperatureParam
 	)
+
+	Xml_SelectSingleNodeValue_AsString
+	(
+		inNode: inRoot
+		inXPath: "/Settings/Station1/LightOutput"
+		inDefault: Station1LightOutput
+		outNode: Nil
+		outNodeValue: con_ld1_LightOutput
+	)
+
+	Xml_SelectSingleNodeValue_AsInteger
+	(
+		inNode: inRoot
+		inXPath: "/Settings/Station1/LightDelay"
+		inDefault: Station1LightDelay
+		outNode: Nil
+		outNodeValue: con_ld1_LightDelay
+	)
 }
 
 //:TIP Nalaganje vseh nastavitev iz Files/AppSettings.xml ob zagonu: skupne skupine (Communication, Images, Log, Hmi) in Station<N>SettingsLoad za vsako postajo.
@@ -6111,6 +6198,24 @@ public Station1LanguageTexts(XmlNode inRoot)
 	Xml_SelectSingleNodeValue_AsString
 	(
 		inNode: inRoot
+		inXPath: "/Language/SettingsStation1LightOutputLabel"
+		inDefault: "Izhod kamere za luč:"
+		outNode: Nil
+		outNodeValue: con_lng_SettingsStation1LightOutputLabel
+	)
+
+	Xml_SelectSingleNodeValue_AsString
+	(
+		inNode: inRoot
+		inXPath: "/Language/SettingsStation1LightDelayLabel"
+		inDefault: "Zakasnitev luči (ms):"
+		outNode: Nil
+		outNodeValue: con_lng_SettingsStation1LightDelayLabel
+	)
+
+	Xml_SelectSingleNodeValue_AsString
+	(
+		inNode: inRoot
 		inXPath: "/Language/SettingsStation1ReadDBLabel"
 		inDefault: "Postaja 1 READ DB (PLC →):"
 		outNode: Nil
@@ -7387,6 +7492,42 @@ public Station1SettingsSave(XmlNode outNode)
 	//:HIDDENPORT[inAttributeValues] TRUE
 	Xml_CreateNode
 	(
+		inName: "LightOutput"
+		inText: Station1LightOutput
+		inAttributeNames:
+			{
+			}
+		inAttributeValues:
+			{
+			}
+		outNode: con_sv1_n_LightOutput
+	)
+
+	IntegerToString
+	(
+		inInteger: Station1LightDelay
+		outString: con_sv1_s_LightDelay
+	)
+
+	//:HIDDENPORT[inAttributeNames] TRUE
+	//:HIDDENPORT[inAttributeValues] TRUE
+	Xml_CreateNode
+	(
+		inName: "LightDelay"
+		inText: con_sv1_s_LightDelay
+		inAttributeNames:
+			{
+			}
+		inAttributeValues:
+			{
+			}
+		outNode: con_sv1_n_LightDelay
+	)
+
+	//:HIDDENPORT[inAttributeNames] TRUE
+	//:HIDDENPORT[inAttributeValues] TRUE
+	Xml_CreateNode
+	(
 		inName: "Station1"
 		inText: ""
 		inAttributeNames:
@@ -7444,8 +7585,8 @@ public Station1SettingsSave(XmlNode outNode)
 	(
 		inParent: con_sv1_add_3
 		inChild1: con_sv1_n_CameraTemperatureParam
-		inChild2: Nil
-		inChild3: Nil
+		inChild2: con_sv1_n_LightOutput
+		inChild3: con_sv1_n_LightDelay
 		inChild4: Nil
 		inChild5: Nil
 		inChild6: Nil

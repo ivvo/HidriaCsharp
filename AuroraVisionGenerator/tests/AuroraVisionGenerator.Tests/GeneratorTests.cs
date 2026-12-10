@@ -178,6 +178,11 @@ public class GeneratorTests
         Assert.Contains("Station3CameraReadInfo", Body("Station3CameraSetup"));
         Assert.Contains("inParam: Station3CameraSerialParam", Body("Station3CameraReadInfo"));
         Assert.NotNull(hmi.FindControl("SettingsStation3CameraTemperatureParam"));
+        // luč prek izhoda kamere (točka 14): prižig pred TriggerSoftware, ugasni po zajemu in ob povezavi
+        Assert.Contains("Station3LightSet", Body("Station3Acquire"));
+        Assert.Contains("Station3LightSet", Body("Station3CameraSetup"));
+        Assert.Contains("inValue: Station3LightOutput", Body("Station3LightWrite"));
+        Assert.NotNull(hmi.FindControl("SettingsStation3LightDelay"));
         Assert.NotNull(code.FindGlobal("Station3CameraTemperature"));
         Assert.Contains(hmi.GetControl("SettingsStation3CamModel").BlockLines, l => l.Contains("Macro=\"Station3CameraDiagnostics\" Variable=\"con_cmd_model\""));
         // catch IO_ERROR je na StationKMainLoop (ne na WORKERTASK StationKTask) - sicer se nit postaje ob prvi napaki kamere ustavi

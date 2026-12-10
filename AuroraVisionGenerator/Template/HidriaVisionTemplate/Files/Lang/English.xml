@@ -27,6 +27,8 @@
   <SettingsStation1CameraSerialParamLabel>Serial no. parameter:</SettingsStation1CameraSerialParamLabel>
   <SettingsStation1CameraFirmwareParamLabel>Firmware parameter:</SettingsStation1CameraFirmwareParamLabel>
   <SettingsStation1CameraTemperatureParamLabel>Temperature parameter:</SettingsStation1CameraTemperatureParamLabel>
+  <SettingsStation1LightOutputLabel>Camera output for light:</SettingsStation1LightOutputLabel>
+  <SettingsStation1LightDelayLabel>Light delay (ms):</SettingsStation1LightDelayLabel>
   <ErrorLogView><Col>Timestamp (UTC)</Col><Col>Severity</Col><Col>Station</Col><Col>Message</Col><Col>Details</Col></ErrorLogView>
   <ClearErrorLogButton>Clear</ClearErrorLogButton>
   <ExportErrorLogButton>Export data</ExportErrorLogButton>
