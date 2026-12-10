@@ -23,6 +23,11 @@ extern public Long Station1CameraLastOkUnix = 0L
 extern public Real Station1CameraGrabMs = 0.000000
 extern public String Station1CameraResolution = ""
 extern public String Station1CameraLastErrorTime = ""
+extern public String Station1CameraModel = ""
+extern public String Station1CameraSerial = ""
+extern public String Station1CameraFirmware = ""
+extern public String Station1CameraTemperature = ""
+extern public String Station1CameraExposureRead = ""
 extern public Bool Station1PartBad = False
 extern public Real Station1Result1 = 0.000000
 extern public Real Station1Result2 = 0.000000
@@ -61,6 +66,9 @@ extern public GevAddress Station1CameraAddress
 extern public String Station1CameraExposureParam = "ExposureTimeAbs"
 extern public String Station1CameraGainParam = "GainRaw"
 extern public String Station1CameraGainType = "Integer"
+extern public String Station1CameraSerialParam = "DeviceID"
+extern public String Station1CameraFirmwareParam = "DeviceFirmwareVersion"
+extern public String Station1CameraTemperatureParam = "TemperatureAbs"
 extern public Real Station1Result1Lower = 0.000000
 extern public Real Station1Result1Upper = 300.000000
 extern public Integer Station1Result1Decimals = 3
@@ -1346,6 +1354,22 @@ False:
 		inVerifyAccess: True
 	)
 
+	//Stevec preverjanj: vsako 30. (~30 s brez triggerja) osvezi temperaturo in osvetlitev. Takoj po povezavi jih je ze prebral Station1CameraReadInfo.
+	expression
+	{
+		Integer outCount = "prev(outCount, 0) >= 29 ? 0 : prev(outCount, 0) + 1"
+		Bool outRefresh = "outCount == 0"
+	}
+	(
+		outCount: Nil
+		outRefresh: con_ccn_refresh
+	)
+
+	Station1CameraRefreshDynamic
+	(
+		inRefresh: con_ccn_refresh
+	)
+
 True:
 	Station1CameraSetup
 	(
@@ -2122,6 +2146,11 @@ True:
 	(
 		inStation1CameraArmed: True
 	)
+
+	//Podatki o kameri za Diagnostiko (model, serijska, firmware, temperatura, osvetlitev). Napacno ime parametra (Nastavitve postaje) sprozi napako kamere - prazno ime = ne beri.
+	Station1CameraReadInfo
+	(
+	)
 }
 
 //:TIP Zapiše osvetlitev in ojačanje (panel Servis) v kamero ob prvem zajemu in ob vsaki spremembi vrednosti ali imen parametrov. Osvetlitev 0 / ojačanje -1 = ne nastavljaj (ostane vrednost iz kamere).
@@ -2321,6 +2350,194 @@ public Station1CameraRecordError()
 	)
 }
 
+//:TIP Branje besedilnega parametra kamere, če je ime nastavljeno (inRead = ime ni prazno); sicer "-". Teče v koraku postaje (ista povezava s kamero kot zajem). Neznano ime sproži napako kamere - zato so imena, ki se med kamerami razlikujejo, nastavljiva (prazno = ne beri).
+public Station1CameraReadText(Bool inRead, String inParam, String outValue) step(inRead)
+{
+False:
+	outValue = "-"
+
+True:
+	StringToGevParameterName
+	(
+		inString: inParam
+		outParameterName: con_crt_param
+	)
+
+	GigEVision_GetStringParameter
+	(
+		inAddress: Station1CameraAddress
+		inParameterName: con_crt_param
+		inVerifyAccess: True
+		outValue: con_crt_value
+	)
+
+	outValue = con_crt_value
+}
+
+//:TIP Branje številskega parametra kamere (temperatura, osvetlitev) kot besedilo z 1 decimalko, če je ime nastavljeno; sicer "-".
+public Station1CameraReadReal(Bool inRead, String inParam, String outValue) step(inRead)
+{
+False:
+	outValue = "-"
+
+True:
+	StringToGevParameterName
+	(
+		inString: inParam
+		outParameterName: con_crr_param
+	)
+
+	GigEVision_GetRealParameter
+	(
+		inAddress: Station1CameraAddress
+		inParameterName: con_crr_param
+		inVerifyAccess: True
+		outValue: con_crr_real
+	)
+
+	FormatRealToString
+	(
+		inReal: con_crr_real
+		inIntegerDigitCount: 0
+		inFractionalDigitCount: 1
+		inDecimalMark: "."
+		inTrailingCharacter: "0"
+		inForceSignPrinting: False
+		inSuffix: ""
+		outString: con_crr_value
+	)
+
+	outValue = con_crr_value
+}
+
+//:TIP Podatki o kameri ob vsaki (ponovni) povezavi (klic iz Station1CameraSetup): proizvajalec in model (GigE Vision standard), serijska številka in firmware (imeni parametrov v Nastavitvah postaje, prazno = ne beri); nato temperatura in osvetlitev (Station1CameraReadDynamic).
+public Station1CameraReadInfo() step
+{
+	//DeviceVendorName in DeviceModelName ima vsaka GigE Vision kamera. Imena serijske stevilke in firmware se razlikujejo (Basler ace GigE: DeviceID, DeviceFirmwareVersion; SFNC 2: DeviceSerialNumber) - nastavitev postaje.
+	GigEVision_GetStringParameter
+	(
+		inAddress: Station1CameraAddress
+		inParameterName: "DeviceVendorName"
+		inVerifyAccess: True
+		outValue: con_cri_vendor
+	)
+
+	GigEVision_GetStringParameter
+	(
+		inAddress: Station1CameraAddress
+		inParameterName: "DeviceModelName"
+		inVerifyAccess: True
+		outValue: con_cri_model
+	)
+
+	expression
+	{
+		String inSerialParam
+		String inFirmwareParam
+		Bool outReadSerial = "inSerialParam <> \"\""
+		Bool outReadFirmware = "inFirmwareParam <> \"\""
+	}
+	(
+		inSerialParam: Station1CameraSerialParam
+		inFirmwareParam: Station1CameraFirmwareParam
+		outReadSerial: con_cri_rdserial
+		outReadFirmware: con_cri_rdfw
+	)
+
+	Station1CameraReadText
+	(
+		inRead: con_cri_rdserial
+		inParam: Station1CameraSerialParam
+		outValue: con_cri_serial
+	)
+
+	Station1CameraReadText
+	(
+		inRead: con_cri_rdfw
+		inParam: Station1CameraFirmwareParam
+		outValue: con_cri_fw
+	)
+
+	expression
+	{
+		String inVendor
+		String inModel
+		String outModel = "inVendor + \" \" + inModel"
+	}
+	(
+		inVendor: con_cri_vendor
+		inModel: con_cri_model
+		outModel: con_cri_outmodel
+	)
+
+	parameters write
+	{
+		inputs: Station1CameraModel, Station1CameraSerial, Station1CameraFirmware
+	}
+	(
+		inStation1CameraModel: con_cri_outmodel
+		inStation1CameraSerial: con_cri_serial
+		inStation1CameraFirmware: con_cri_fw
+	)
+
+	Station1CameraReadDynamic
+	(
+	)
+}
+
+//:TIP Temperatura kamere (°C, parameter Station1CameraTemperatureParam) in osvetlitev, kot jo ima kamera (Station1CameraExposureParam); prazno ime = ne beri. Kliče se ob povezavi in vsakih ~30 s med čakanjem na trigger (Station1CameraConnect).
+public Station1CameraReadDynamic() step
+{
+	//Basler ace GigE: TemperatureAbs (izbirnik TemperatureSelector ostane, kot je v kameri); SFNC 2: DeviceTemperature.
+	expression
+	{
+		String inTempParam
+		String inExposureParam
+		Bool outReadTemp = "inTempParam <> \"\""
+		Bool outReadExposure = "inExposureParam <> \"\""
+	}
+	(
+		inTempParam: Station1CameraTemperatureParam
+		inExposureParam: Station1CameraExposureParam
+		outReadTemp: con_crd_rdtemp
+		outReadExposure: con_crd_rdexp
+	)
+
+	Station1CameraReadReal
+	(
+		inRead: con_crd_rdtemp
+		inParam: Station1CameraTemperatureParam
+		outValue: con_crd_temp
+	)
+
+	Station1CameraReadReal
+	(
+		inRead: con_crd_rdexp
+		inParam: Station1CameraExposureParam
+		outValue: con_crd_exp
+	)
+
+	parameters write
+	{
+		inputs: Station1CameraTemperature, Station1CameraExposureRead
+	}
+	(
+		inStation1CameraTemperature: con_crd_temp
+		inStation1CameraExposureRead: con_crd_exp
+	)
+}
+
+//:TIP Vsakih 30 preverjanj kamere (~30 s brez triggerja) osveži temperaturo in osvetlitev.
+public Station1CameraRefreshDynamic(Bool inRefresh) step(inRefresh)
+{
+False:
+
+True:
+	Station1CameraReadDynamic
+	(
+	)
+}
+
 //:TIP Besedila za kartico Diagnostika - Kamera (stanje, števci, sekunde od zadnjega zajema, čas zajema, ločljivost, zadnja napaka, nasvet po načinu zajema). Klic vsak prehod iz Station1Update.
 public Station1CameraDiagnostics()
 {
@@ -2361,6 +2578,11 @@ public Station1CameraDiagnostics()
 		String inTxtFolder
 		String inHintCamera
 		String inHintFolder
+		String inModel
+		String inSerial
+		String inFirmware
+		String inTemp
+		String inExposure
 		Bool outIsCamera = "inMode == \"GigE Camera\""
 		String outState = "inError ? inTxtError : (inGrabs == 0 ? inTxtNoGrab : (outIsCamera ? \"OK\" : inTxtFolder))"
 		String outCounts = "toString(inGrabs) + \" / \" + toString(inErrors)"
@@ -2369,6 +2591,11 @@ public Station1CameraDiagnostics()
 		String outRes = "inGrabs > 0 ? inRes : \"-\""
 		String outLastErr = "inErrors > 0 ? inLastErr : \"-\""
 		String outHint = "inError ? (outIsCamera ? inHintCamera : inHintFolder) : \"\""
+		String outModel = "outIsCamera and inModel <> \"\" ? inModel : \"-\""
+		String outSerial = "outIsCamera and inSerial <> \"\" ? inSerial : \"-\""
+		String outFirmware = "outIsCamera and inFirmware <> \"\" ? inFirmware : \"-\""
+		String outTemp = "outIsCamera and inTemp <> \"\" ? inTemp : \"-\""
+		String outExposure = "outIsCamera and inExposure <> \"\" ? inExposure : \"-\""
 	}
 	(
 		inMode: Station1AcquisitionMode
@@ -2385,6 +2612,11 @@ public Station1CameraDiagnostics()
 		inTxtFolder: "OK (slike iz mape)"
 		inHintCamera: "Preveri: kabel in IP kamere (isto omrežje kot PC), požarni zid (dohodni UDP za AuroraVisionStudio.exe / Executor), da kamere ne uporablja drug program (npr. pylon Viewer), povezava 1 Gbit/s (ne prek počasnega stikala), kamera podpira programsko proženje (TriggerSoftware). Po poskusih v pylonu kamero izklopi in vklopi. Podrobnosti napake so v oknu Console Aurore."
 		inHintFolder: "Preveri: mapa izvornih slik (Settings -> Station 1) obstaja in vsebuje slike."
+		inModel: Station1CameraModel
+		inSerial: Station1CameraSerial
+		inFirmware: Station1CameraFirmware
+		inTemp: Station1CameraTemperature
+		inExposure: Station1CameraExposureRead
 		outIsCamera: Nil
 		outState: con_cmd_state
 		outCounts: con_cmd_counts
@@ -2393,6 +2625,11 @@ public Station1CameraDiagnostics()
 		outRes: con_cmd_res
 		outLastErr: con_cmd_lasterr
 		outHint: con_cmd_hint
+		outModel: con_cmd_model
+		outSerial: con_cmd_serial
+		outFirmware: con_cmd_firmware
+		outTemp: con_cmd_temp
+		outExposure: con_cmd_exposure
 	)
 }
 
@@ -4477,6 +4714,33 @@ public Station1SettingsLoad(XmlNode inRoot)
 		outNode: Nil
 		outNodeValue: con_ld1_CameraGainType
 	)
+
+	Xml_SelectSingleNodeValue_AsString
+	(
+		inNode: inRoot
+		inXPath: "/Settings/Station1/CameraSerialParam"
+		inDefault: Station1CameraSerialParam
+		outNode: Nil
+		outNodeValue: con_ld1_CameraSerialParam
+	)
+
+	Xml_SelectSingleNodeValue_AsString
+	(
+		inNode: inRoot
+		inXPath: "/Settings/Station1/CameraFirmwareParam"
+		inDefault: Station1CameraFirmwareParam
+		outNode: Nil
+		outNodeValue: con_ld1_CameraFirmwareParam
+	)
+
+	Xml_SelectSingleNodeValue_AsString
+	(
+		inNode: inRoot
+		inXPath: "/Settings/Station1/CameraTemperatureParam"
+		inDefault: Station1CameraTemperatureParam
+		outNode: Nil
+		outNodeValue: con_ld1_CameraTemperatureParam
+	)
 }
 
 //:TIP Nalaganje vseh nastavitev iz Files/AppSettings.xml ob zagonu: skupne skupine (Communication, Images, Log, Hmi) in Station<N>SettingsLoad za vsako postajo.
@@ -5820,6 +6084,33 @@ public Station1LanguageTexts(XmlNode inRoot)
 	Xml_SelectSingleNodeValue_AsString
 	(
 		inNode: inRoot
+		inXPath: "/Language/SettingsStation1CameraSerialParamLabel"
+		inDefault: "Parameter serijske št.:"
+		outNode: Nil
+		outNodeValue: con_lng_SettingsStation1CameraSerialParamLabel
+	)
+
+	Xml_SelectSingleNodeValue_AsString
+	(
+		inNode: inRoot
+		inXPath: "/Language/SettingsStation1CameraFirmwareParamLabel"
+		inDefault: "Parameter firmware:"
+		outNode: Nil
+		outNodeValue: con_lng_SettingsStation1CameraFirmwareParamLabel
+	)
+
+	Xml_SelectSingleNodeValue_AsString
+	(
+		inNode: inRoot
+		inXPath: "/Language/SettingsStation1CameraTemperatureParamLabel"
+		inDefault: "Parameter temperature:"
+		outNode: Nil
+		outNodeValue: con_lng_SettingsStation1CameraTemperatureParamLabel
+	)
+
+	Xml_SelectSingleNodeValue_AsString
+	(
+		inNode: inRoot
 		inXPath: "/Language/SettingsStation1ReadDBLabel"
 		inDefault: "Postaja 1 READ DB (PLC →):"
 		outNode: Nil
@@ -6120,6 +6411,51 @@ public Station1LanguageTexts(XmlNode inRoot)
 		inDefault: "Zadnja napaka (UTC):"
 		outNode: Nil
 		outNodeValue: con_lng_SettingsStation1CamLastErrLabel
+	)
+
+	Xml_SelectSingleNodeValue_AsString
+	(
+		inNode: inRoot
+		inXPath: "/Language/SettingsStation1CamModelLabel"
+		inDefault: "Model kamere:"
+		outNode: Nil
+		outNodeValue: con_lng_SettingsStation1CamModelLabel
+	)
+
+	Xml_SelectSingleNodeValue_AsString
+	(
+		inNode: inRoot
+		inXPath: "/Language/SettingsStation1CamSerialLabel"
+		inDefault: "Serijska št.:"
+		outNode: Nil
+		outNodeValue: con_lng_SettingsStation1CamSerialLabel
+	)
+
+	Xml_SelectSingleNodeValue_AsString
+	(
+		inNode: inRoot
+		inXPath: "/Language/SettingsStation1CamFirmwareLabel"
+		inDefault: "Firmware:"
+		outNode: Nil
+		outNodeValue: con_lng_SettingsStation1CamFirmwareLabel
+	)
+
+	Xml_SelectSingleNodeValue_AsString
+	(
+		inNode: inRoot
+		inXPath: "/Language/SettingsStation1CamTempLabel"
+		inDefault: "Temperatura (°C):"
+		outNode: Nil
+		outNodeValue: con_lng_SettingsStation1CamTempLabel
+	)
+
+	Xml_SelectSingleNodeValue_AsString
+	(
+		inNode: inRoot
+		inXPath: "/Language/SettingsStation1CamExposureLabel"
+		inDefault: "Osvetlitev v kameri:"
+		outNode: Nil
+		outNodeValue: con_lng_SettingsStation1CamExposureLabel
 	)
 
 	Xml_SelectSingleNodeValue_AsString
@@ -7006,6 +7342,51 @@ public Station1SettingsSave(XmlNode outNode)
 	//:HIDDENPORT[inAttributeValues] TRUE
 	Xml_CreateNode
 	(
+		inName: "CameraSerialParam"
+		inText: Station1CameraSerialParam
+		inAttributeNames:
+			{
+			}
+		inAttributeValues:
+			{
+			}
+		outNode: con_sv1_n_CameraSerialParam
+	)
+
+	//:HIDDENPORT[inAttributeNames] TRUE
+	//:HIDDENPORT[inAttributeValues] TRUE
+	Xml_CreateNode
+	(
+		inName: "CameraFirmwareParam"
+		inText: Station1CameraFirmwareParam
+		inAttributeNames:
+			{
+			}
+		inAttributeValues:
+			{
+			}
+		outNode: con_sv1_n_CameraFirmwareParam
+	)
+
+	//:HIDDENPORT[inAttributeNames] TRUE
+	//:HIDDENPORT[inAttributeValues] TRUE
+	Xml_CreateNode
+	(
+		inName: "CameraTemperatureParam"
+		inText: Station1CameraTemperatureParam
+		inAttributeNames:
+			{
+			}
+		inAttributeValues:
+			{
+			}
+		outNode: con_sv1_n_CameraTemperatureParam
+	)
+
+	//:HIDDENPORT[inAttributeNames] TRUE
+	//:HIDDENPORT[inAttributeValues] TRUE
+	Xml_CreateNode
+	(
 		inName: "Station1"
 		inText: ""
 		inAttributeNames:
@@ -7054,12 +7435,26 @@ public Station1SettingsSave(XmlNode outNode)
 		inChild4: con_sv1_n_CameraExposureParam
 		inChild5: con_sv1_n_CameraGainParam
 		inChild6: con_sv1_n_CameraGainType
-		inChild7: Nil
-		inChild8: Nil
+		inChild7: con_sv1_n_CameraSerialParam
+		inChild8: con_sv1_n_CameraFirmwareParam
 		outNode: con_sv1_add_3
 	)
 
-	outNode = con_sv1_add_3
+	Xml_AddChildNodes
+	(
+		inParent: con_sv1_add_3
+		inChild1: con_sv1_n_CameraTemperatureParam
+		inChild2: Nil
+		inChild3: Nil
+		inChild4: Nil
+		inChild5: Nil
+		inChild6: Nil
+		inChild7: Nil
+		inChild8: Nil
+		outNode: con_sv1_add_4
+	)
+
+	outNode = con_sv1_add_4
 }
 
 //:USETYPE EVENTHANDLER

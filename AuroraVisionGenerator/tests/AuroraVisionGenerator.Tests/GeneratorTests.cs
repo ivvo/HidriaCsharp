@@ -174,6 +174,12 @@ public class GeneratorTests
         // diagnostika kamere: per postaja (funkcije, globali, kontrole, klic v catch)
         Assert.NotNull(code.FindFunction("Station3CameraDiagnostics"));
         Assert.NotNull(code.FindGlobal("Station3CameraGrabCount"));
+        // podatki o kameri (model, serijska, firmware, temperatura, osvetlitev): branje ob povezavi v koraku postaje, imena parametrov v nastavitvah
+        Assert.Contains("Station3CameraReadInfo", Body("Station3CameraSetup"));
+        Assert.Contains("inParam: Station3CameraSerialParam", Body("Station3CameraReadInfo"));
+        Assert.NotNull(hmi.FindControl("SettingsStation3CameraTemperatureParam"));
+        Assert.NotNull(code.FindGlobal("Station3CameraTemperature"));
+        Assert.Contains(hmi.GetControl("SettingsStation3CamModel").BlockLines, l => l.Contains("Macro=\"Station3CameraDiagnostics\" Variable=\"con_cmd_model\""));
         // catch IO_ERROR je na StationKMainLoop (ne na WORKERTASK StationKTask) - sicer se nit postaje ob prvi napaki kamere ustavi
         Assert.Contains("Station3CameraFault", Body("Station3MainLoop"));
         Assert.Contains("Station3CameraRecordError", Body("Station3CameraFault"));

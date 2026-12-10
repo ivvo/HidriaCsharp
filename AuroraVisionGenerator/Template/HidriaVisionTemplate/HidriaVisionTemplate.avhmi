@@ -1256,7 +1256,7 @@
                             <TextBox>
                               <Location>1140, 68</Location>
                               <Name>SettingsStation1CamState</Name>
-                              <Size>370, 20</Size>
+                              <Size>190, 20</Size>
                               <TabIndex>4</TabIndex>
                               <Binding>
                                 <Input Property="BackColor" Macro="HmiThemeColors" Variable="con_thm_outbg" VariantIndex="0" />
@@ -1377,6 +1377,121 @@
                                 <Input Property="BackColor" Macro="HmiThemeColors" Variable="con_thm_outbg" VariantIndex="0" />
                                 <Input Property="ForeColor" Macro="HmiThemeColors" Variable="con_thm_outtext" VariantIndex="0" />
                                 <Input Property="Text" Macro="Station1CameraDiagnostics" Variable="con_cmd_lasterr" VariantIndex="0" />
+                              </Binding>
+                            </TextBox>
+                            <Label>
+                              <ForeColor>White</ForeColor>
+                              <Location>1350, 68</Location>
+                              <Name>SettingsStation1CamModelLabel</Name>
+                              <Size>135, 20</Size>
+                              <TabIndex>16</TabIndex>
+                              <Text>Model kamere:</Text>
+                              <Binding>
+                                <Input Property="ForeColor" Macro="HmiThemeColors" Variable="con_thm_text" VariantIndex="0" />
+                                <Input Property="Text" Macro="Station1LanguageTexts" Variable="con_lng_SettingsStation1CamModelLabel" VariantIndex="0" />
+                              </Binding>
+                            </Label>
+                            <TextBox>
+                              <Location>1485, 68</Location>
+                              <Name>SettingsStation1CamModel</Name>
+                              <Size>215, 20</Size>
+                              <TabIndex>17</TabIndex>
+                              <Binding>
+                                <Input Property="BackColor" Macro="HmiThemeColors" Variable="con_thm_outbg" VariantIndex="0" />
+                                <Input Property="ForeColor" Macro="HmiThemeColors" Variable="con_thm_outtext" VariantIndex="0" />
+                                <Input Property="Text" Macro="Station1CameraDiagnostics" Variable="con_cmd_model" VariantIndex="0" />
+                              </Binding>
+                            </TextBox>
+                            <Label>
+                              <ForeColor>White</ForeColor>
+                              <Location>1350, 98</Location>
+                              <Name>SettingsStation1CamSerialLabel</Name>
+                              <Size>135, 20</Size>
+                              <TabIndex>18</TabIndex>
+                              <Text>Serijska št.:</Text>
+                              <Binding>
+                                <Input Property="ForeColor" Macro="HmiThemeColors" Variable="con_thm_text" VariantIndex="0" />
+                                <Input Property="Text" Macro="Station1LanguageTexts" Variable="con_lng_SettingsStation1CamSerialLabel" VariantIndex="0" />
+                              </Binding>
+                            </Label>
+                            <TextBox>
+                              <Location>1485, 98</Location>
+                              <Name>SettingsStation1CamSerial</Name>
+                              <Size>215, 20</Size>
+                              <TabIndex>19</TabIndex>
+                              <Binding>
+                                <Input Property="BackColor" Macro="HmiThemeColors" Variable="con_thm_outbg" VariantIndex="0" />
+                                <Input Property="ForeColor" Macro="HmiThemeColors" Variable="con_thm_outtext" VariantIndex="0" />
+                                <Input Property="Text" Macro="Station1CameraDiagnostics" Variable="con_cmd_serial" VariantIndex="0" />
+                              </Binding>
+                            </TextBox>
+                            <Label>
+                              <ForeColor>White</ForeColor>
+                              <Location>1350, 128</Location>
+                              <Name>SettingsStation1CamFirmwareLabel</Name>
+                              <Size>135, 20</Size>
+                              <TabIndex>20</TabIndex>
+                              <Text>Firmware:</Text>
+                              <Binding>
+                                <Input Property="ForeColor" Macro="HmiThemeColors" Variable="con_thm_text" VariantIndex="0" />
+                                <Input Property="Text" Macro="Station1LanguageTexts" Variable="con_lng_SettingsStation1CamFirmwareLabel" VariantIndex="0" />
+                              </Binding>
+                            </Label>
+                            <TextBox>
+                              <Location>1485, 128</Location>
+                              <Name>SettingsStation1CamFirmware</Name>
+                              <Size>215, 20</Size>
+                              <TabIndex>21</TabIndex>
+                              <Binding>
+                                <Input Property="BackColor" Macro="HmiThemeColors" Variable="con_thm_outbg" VariantIndex="0" />
+                                <Input Property="ForeColor" Macro="HmiThemeColors" Variable="con_thm_outtext" VariantIndex="0" />
+                                <Input Property="Text" Macro="Station1CameraDiagnostics" Variable="con_cmd_firmware" VariantIndex="0" />
+                              </Binding>
+                            </TextBox>
+                            <Label>
+                              <ForeColor>White</ForeColor>
+                              <Location>1350, 158</Location>
+                              <Name>SettingsStation1CamTempLabel</Name>
+                              <Size>135, 20</Size>
+                              <TabIndex>22</TabIndex>
+                              <Text>Temperatura (°C):</Text>
+                              <Binding>
+                                <Input Property="ForeColor" Macro="HmiThemeColors" Variable="con_thm_text" VariantIndex="0" />
+                                <Input Property="Text" Macro="Station1LanguageTexts" Variable="con_lng_SettingsStation1CamTempLabel" VariantIndex="0" />
+                              </Binding>
+                            </Label>
+                            <TextBox>
+                              <Location>1485, 158</Location>
+                              <Name>SettingsStation1CamTemp</Name>
+                              <Size>215, 20</Size>
+                              <TabIndex>23</TabIndex>
+                              <Binding>
+                                <Input Property="BackColor" Macro="HmiThemeColors" Variable="con_thm_outbg" VariantIndex="0" />
+                                <Input Property="ForeColor" Macro="HmiThemeColors" Variable="con_thm_outtext" VariantIndex="0" />
+                                <Input Property="Text" Macro="Station1CameraDiagnostics" Variable="con_cmd_temp" VariantIndex="0" />
+                              </Binding>
+                            </TextBox>
+                            <Label>
+                              <ForeColor>White</ForeColor>
+                              <Location>1350, 188</Location>
+                              <Name>SettingsStation1CamExposureLabel</Name>
+                              <Size>135, 20</Size>
+                              <TabIndex>24</TabIndex>
+                              <Text>Osvetlitev v kameri:</Text>
+                              <Binding>
+                                <Input Property="ForeColor" Macro="HmiThemeColors" Variable="con_thm_text" VariantIndex="0" />
+                                <Input Property="Text" Macro="Station1LanguageTexts" Variable="con_lng_SettingsStation1CamExposureLabel" VariantIndex="0" />
+                              </Binding>
+                            </Label>
+                            <TextBox>
+                              <Location>1485, 188</Location>
+                              <Name>SettingsStation1CamExposure</Name>
+                              <Size>215, 20</Size>
+                              <TabIndex>25</TabIndex>
+                              <Binding>
+                                <Input Property="BackColor" Macro="HmiThemeColors" Variable="con_thm_outbg" VariantIndex="0" />
+                                <Input Property="ForeColor" Macro="HmiThemeColors" Variable="con_thm_outtext" VariantIndex="0" />
+                                <Input Property="Text" Macro="Station1CameraDiagnostics" Variable="con_cmd_exposure" VariantIndex="0" />
                               </Binding>
                             </TextBox>
                             <Label>
@@ -1858,6 +1973,87 @@
                                 <Output Property="Text" Variable="Station1CameraGainType" />
                               </Binding>
                             </ComboBox>
+                            <Label>
+                              <ForeColor>White</ForeColor>
+                              <Location>1390, 38</Location>
+                              <Name>SettingsStation1CameraSerialParamLabel</Name>
+                              <Size>180, 20</Size>
+                              <TabIndex>13</TabIndex>
+                              <Text>Parameter serijske št.:</Text>
+                              <Binding>
+                                <Input Property="BackColor" Macro="HmiThemeColors" Variable="con_thm_card" VariantIndex="0" />
+                                <Input Property="ForeColor" Macro="HmiThemeColors" Variable="con_thm_text" VariantIndex="0" />
+                                <Input Property="Text" Macro="Station1LanguageTexts" Variable="con_lng_SettingsStation1CameraSerialParamLabel" VariantIndex="0" />
+                              </Binding>
+                            </Label>
+                            <TextBox>
+                              <Location>1575, 38</Location>
+                              <LogChanges Provider="changeLogger1">True</LogChanges>
+                              <Name>SettingsStation1CameraSerialParam</Name>
+                              <Size>145, 20</Size>
+                              <TabIndex>14</TabIndex>
+                              <Text>DeviceID</Text>
+                              <Binding>
+                                <Input Property="BackColor" Macro="HmiThemeColors" Variable="con_thm_inbg" VariantIndex="0" />
+                                <Input Property="ForeColor" Macro="HmiThemeColors" Variable="con_thm_intext" VariantIndex="0" />
+                                <Input Property="Text" Macro="Station1SettingsLoad" Variable="con_ld1_CameraSerialParam" VariantIndex="0" />
+                                <Output Property="Text" Variable="Station1CameraSerialParam" />
+                              </Binding>
+                            </TextBox>
+                            <Label>
+                              <ForeColor>White</ForeColor>
+                              <Location>1390, 68</Location>
+                              <Name>SettingsStation1CameraFirmwareParamLabel</Name>
+                              <Size>180, 20</Size>
+                              <TabIndex>15</TabIndex>
+                              <Text>Parameter firmware:</Text>
+                              <Binding>
+                                <Input Property="BackColor" Macro="HmiThemeColors" Variable="con_thm_card" VariantIndex="0" />
+                                <Input Property="ForeColor" Macro="HmiThemeColors" Variable="con_thm_text" VariantIndex="0" />
+                                <Input Property="Text" Macro="Station1LanguageTexts" Variable="con_lng_SettingsStation1CameraFirmwareParamLabel" VariantIndex="0" />
+                              </Binding>
+                            </Label>
+                            <TextBox>
+                              <Location>1575, 68</Location>
+                              <LogChanges Provider="changeLogger1">True</LogChanges>
+                              <Name>SettingsStation1CameraFirmwareParam</Name>
+                              <Size>145, 20</Size>
+                              <TabIndex>16</TabIndex>
+                              <Text>DeviceFirmwareVersion</Text>
+                              <Binding>
+                                <Input Property="BackColor" Macro="HmiThemeColors" Variable="con_thm_inbg" VariantIndex="0" />
+                                <Input Property="ForeColor" Macro="HmiThemeColors" Variable="con_thm_intext" VariantIndex="0" />
+                                <Input Property="Text" Macro="Station1SettingsLoad" Variable="con_ld1_CameraFirmwareParam" VariantIndex="0" />
+                                <Output Property="Text" Variable="Station1CameraFirmwareParam" />
+                              </Binding>
+                            </TextBox>
+                            <Label>
+                              <ForeColor>White</ForeColor>
+                              <Location>1390, 98</Location>
+                              <Name>SettingsStation1CameraTemperatureParamLabel</Name>
+                              <Size>180, 20</Size>
+                              <TabIndex>17</TabIndex>
+                              <Text>Parameter temperature:</Text>
+                              <Binding>
+                                <Input Property="BackColor" Macro="HmiThemeColors" Variable="con_thm_card" VariantIndex="0" />
+                                <Input Property="ForeColor" Macro="HmiThemeColors" Variable="con_thm_text" VariantIndex="0" />
+                                <Input Property="Text" Macro="Station1LanguageTexts" Variable="con_lng_SettingsStation1CameraTemperatureParamLabel" VariantIndex="0" />
+                              </Binding>
+                            </Label>
+                            <TextBox>
+                              <Location>1575, 98</Location>
+                              <LogChanges Provider="changeLogger1">True</LogChanges>
+                              <Name>SettingsStation1CameraTemperatureParam</Name>
+                              <Size>145, 20</Size>
+                              <TabIndex>18</TabIndex>
+                              <Text>TemperatureAbs</Text>
+                              <Binding>
+                                <Input Property="BackColor" Macro="HmiThemeColors" Variable="con_thm_inbg" VariantIndex="0" />
+                                <Input Property="ForeColor" Macro="HmiThemeColors" Variable="con_thm_intext" VariantIndex="0" />
+                                <Input Property="Text" Macro="Station1SettingsLoad" Variable="con_ld1_CameraTemperatureParam" VariantIndex="0" />
+                                <Output Property="Text" Variable="Station1CameraTemperatureParam" />
+                              </Binding>
+                            </TextBox>
                           </Controls>
                           <Binding>
                             <Input Property="BackColor" Macro="HmiThemeColors" Variable="con_thm_card" VariantIndex="0" />

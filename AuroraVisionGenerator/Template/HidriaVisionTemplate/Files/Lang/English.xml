@@ -24,6 +24,9 @@
   <SettingsStation1CameraExposureParamLabel>Exposure parameter:</SettingsStation1CameraExposureParamLabel>
   <SettingsStation1CameraGainParamLabel>Gain parameter:</SettingsStation1CameraGainParamLabel>
   <SettingsStation1CameraGainTypeLabel>Gain type:</SettingsStation1CameraGainTypeLabel>
+  <SettingsStation1CameraSerialParamLabel>Serial no. parameter:</SettingsStation1CameraSerialParamLabel>
+  <SettingsStation1CameraFirmwareParamLabel>Firmware parameter:</SettingsStation1CameraFirmwareParamLabel>
+  <SettingsStation1CameraTemperatureParamLabel>Temperature parameter:</SettingsStation1CameraTemperatureParamLabel>
   <ErrorLogView><Col>Timestamp (UTC)</Col><Col>Severity</Col><Col>Station</Col><Col>Message</Col><Col>Details</Col></ErrorLogView>
   <ClearErrorLogButton>Clear</ClearErrorLogButton>
   <ExportErrorLogButton>Export data</ExportErrorLogButton>
@@ -78,6 +81,11 @@
   <SettingsStation1CamMsLabel>Grab time (ms):</SettingsStation1CamMsLabel>
   <SettingsStation1CamResLabel>Image resolution:</SettingsStation1CamResLabel>
   <SettingsStation1CamLastErrLabel>Last error (UTC):</SettingsStation1CamLastErrLabel>
+  <SettingsStation1CamModelLabel>Camera model:</SettingsStation1CamModelLabel>
+  <SettingsStation1CamSerialLabel>Serial no.:</SettingsStation1CamSerialLabel>
+  <SettingsStation1CamFirmwareLabel>Firmware:</SettingsStation1CamFirmwareLabel>
+  <SettingsStation1CamTempLabel>Temperature (°C):</SettingsStation1CamTempLabel>
+  <SettingsStation1CamExposureLabel>Exposure in camera:</SettingsStation1CamExposureLabel>
   <SettingsStation1SaveRecipeButton>Save recipe</SettingsStation1SaveRecipeButton>
   <SettingsStation1LoadRecipeButton>Load recipe</SettingsStation1LoadRecipeButton>
   <SettingsStation1RecipeActiveLabel>Active recipe:</SettingsStation1RecipeActiveLabel>

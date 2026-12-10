@@ -24,6 +24,9 @@
   <SettingsStation1CameraExposureParamLabel>Parameter osvetlitve:</SettingsStation1CameraExposureParamLabel>
   <SettingsStation1CameraGainParamLabel>Parameter ojačanja:</SettingsStation1CameraGainParamLabel>
   <SettingsStation1CameraGainTypeLabel>Tip ojačanja:</SettingsStation1CameraGainTypeLabel>
+  <SettingsStation1CameraSerialParamLabel>Parameter serijske št.:</SettingsStation1CameraSerialParamLabel>
+  <SettingsStation1CameraFirmwareParamLabel>Parameter firmware:</SettingsStation1CameraFirmwareParamLabel>
+  <SettingsStation1CameraTemperatureParamLabel>Parameter temperature:</SettingsStation1CameraTemperatureParamLabel>
   <ErrorLogView><Col>Čas (UTC)</Col><Col>Resnost</Col><Col>Postaja</Col><Col>Sporočilo</Col><Col>Podrobnosti</Col></ErrorLogView>
   <ClearErrorLogButton>Počisti</ClearErrorLogButton>
   <ExportErrorLogButton>Izvoz podatkov</ExportErrorLogButton>
@@ -78,6 +81,11 @@
   <SettingsStation1CamMsLabel>Čas zajema (ms):</SettingsStation1CamMsLabel>
   <SettingsStation1CamResLabel>Ločljivost slike:</SettingsStation1CamResLabel>
   <SettingsStation1CamLastErrLabel>Zadnja napaka (UTC):</SettingsStation1CamLastErrLabel>
+  <SettingsStation1CamModelLabel>Model kamere:</SettingsStation1CamModelLabel>
+  <SettingsStation1CamSerialLabel>Serijska št.:</SettingsStation1CamSerialLabel>
+  <SettingsStation1CamFirmwareLabel>Firmware:</SettingsStation1CamFirmwareLabel>
+  <SettingsStation1CamTempLabel>Temperatura (°C):</SettingsStation1CamTempLabel>
+  <SettingsStation1CamExposureLabel>Osvetlitev v kameri:</SettingsStation1CamExposureLabel>
   <SettingsStation1SaveRecipeButton>Shrani recept</SettingsStation1SaveRecipeButton>
   <SettingsStation1LoadRecipeButton>Naloži recept</SettingsStation1LoadRecipeButton>
   <SettingsStation1RecipeActiveLabel>Aktivni recept:</SettingsStation1RecipeActiveLabel>
