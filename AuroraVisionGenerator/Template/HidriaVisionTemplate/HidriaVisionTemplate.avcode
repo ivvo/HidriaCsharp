@@ -91,6 +91,7 @@ queue<10> public BoolArray Station1 = {}
 
 //:SECTIONSVISIBILITY Visible
 //:USETYPE WORKERTASK
+//:TIP Glavna nit aplikacije (zanka ~100 ms). INITIALIZE: nalaganje AppSettings.xml in zapis zagona v dnevnik. Vsak prehod: PLC (CommunicationMain), postaje (Station<N>Update), HMI (HmiMain, tema, jezik) in tabela dnevnika.
 public Main()
 {
 
@@ -171,6 +172,7 @@ section PROCESS:
 	)
 }
 
+//:TIP Skupni del PLC komunikacije (klic iz Main, vsak prehod): povezava HidriaPLCConnect, stanje povezave in heartbeat DB, dnevnik sprememb napake; nato CommunicationStation<N> za vsako postajo. Vsa PLC branja/pisanja morajo teči v tej niti (Snap7 odjemalec ni varen za več niti).
 public CommunicationMain() step
 {
 	//:LABELDATASOURCE[outConnected] outPLCConnected
@@ -363,6 +365,7 @@ public CommunicationMain() step
 	)
 }
 
+//:TIP PLC izmenjava postaje Station1 (klic iz CommunicationMain): branje READ DB (TypeNo, ProgramNo, Trigger, DMC), recept iz Type/Program, pisanje WRITE DB (acki, Status Ready/Error/PartBad, rezultati) - Trigger_Ack vedno zadnji - in tabela signalov za Diagnostiko.
 public CommunicationStation1(Integer inConnected, Bool inConnectedOk, Integer inErrorType, Bool inHb0, Bool inHb1, Bool inHb2)
 {
 	//PLC izmenjava postaje Station1 (vzorec za generator AVG: Station1 -> <Id>). Skupni vhodi iz CommunicationMain: povezava (inConnected / inConnectedOk), tip napake, zastoj, biti heartbeata (za Status in tabelo signalov). Izhod: zadnji VELJAVNO prebrani Trigger (trigger v Main).
@@ -385,7 +388,7 @@ public CommunicationStation1(Integer inConnected, Bool inConnectedOk, Integer in
 		outConnected: con_plcr_progok
 	)
 
-	//Result Request
+	//Zahteva Trigger iz PLC (READ DB@2). Vrednost se prevzame le ob uspešnem branju (CommunicationStation1StoreTrigger).
 	//
 	//:LABELDATASOURCE[outValue] Result
 	HidriaPLCReadByte
@@ -692,6 +695,7 @@ public CommunicationStation1(Integer inConnected, Bool inConnectedOk, Integer in
 	)
 }
 
+//:TIP Shrani zahtevo Trigger iz PLC samo, če je bilo branje uspešno. Neuspelo branje vrne 0 in bi sicer sprožilo lažen cikel (N -> 0 -> N).
 public CommunicationStation1StoreTrigger(Bool inReadOk, Integer inRequest) step(inReadOk)
 {
 False:
@@ -707,6 +711,7 @@ True:
 	)
 }
 
+//:TIP Takoj vrne Trigger_Ack za vrednosti 0 / 255 (reset / mirovanje po protokolu Hidria) - brez cikla postaje.
 public CommunicationStation1EchoTriggerAck(Bool inDoEcho, Integer inRequest, Integer inEnable) step(inDoEcho)
 {
 False:
@@ -722,6 +727,7 @@ True:
 	)
 }
 
+//:TIP Primerja Type/Program iz PLC z zadnjim obdelanim (CommunicationStation1LastTypeProgram) in določi akcijo: None, Load (način PLC: naloži recept) ali Echo (ročni način: samo potrdi). Izhod je tudi prikaz »Recept iz PLC«.
 public CommunicationStation1TypeProgram(Integer inEnable, Integer inType, Integer inProgram)
 {
 	//Ime recepta iz Type/Program: T<TTT>_P<PPP> (npr. T001_P001) -> datoteka Recipes/T001_P001.xml.
@@ -795,6 +801,7 @@ public CommunicationStation1TypeProgram(Integer inEnable, Integer inType, Intege
 	)
 }
 
+//:TIP Izvede akcijo iz CommunicationStation1TypeProgram: Load = poišče Recipes/Station1/T<ttt>_P<ppp>.xml, Echo = takoj vrne TypeNo_Ack / ProgramNo_Ack. Type 0 v načinu PLC = ni recepta.
 public CommunicationStation1TypeProgramAction(String inAction, Integer inType, Integer inProgram, String inName) step(inAction)
 {
 "Echo":
@@ -870,6 +877,7 @@ public CommunicationStation1TypeProgramAction(String inAction, Integer inType, I
 default:
 }
 
+//:TIP Recept obstaja: naloži ga, vrne TypeNo_Ack / ProgramNo_Ack in počisti napako recepta. Ne obstaja: brez acka, Station1RecipeError = True (Status Error, Ready = 0) in opozorilo v dnevnik.
 public CommunicationStation1TypeProgramApply(Bool inExists, File inFile, Integer inType, Integer inProgram) step(inExists)
 {
 False:
@@ -921,6 +929,7 @@ True:
 	)
 }
 
+//:TIP Vse, kar postaja Station1 potrebuje v vsakem prehodu Main: trigger cikla (PLC zahteva ali gumb Proži) v vrsto Station1, graf, recepti, produktivnost in diagnostika kamere.
 public Station1Update() step
 {
 	//Vse, kar postaja 1 potrebuje vsak prehod glavne zanke (Main): trigger cikla iz PLC zahteve (CommunicationStation1Trigger) ali gumba Trigger -> queue Station1, osvezitev grafa, receptov in stevcev. Generator AVG to funkcijo klonira za vsako postajo.
@@ -945,7 +954,7 @@ public Station1Update() step
 		outPulse: con_c02a7ade_7fbc_44c6_b5bf_7eded0a4036a
 	)
 
-	//Trigger button from HMI or trigger from PLC to start the sequence
+	//Gumb Proži na HMI ali zahteva iz PLC sproži cikel postaje.
 	//:HIDDENPORT[inValue3] TRUE
 	//:HIDDENPORT[inValue4] TRUE
 	//:HIDDENPORT[inValue5] TRUE
@@ -989,7 +998,7 @@ public Station1Update() step
 	(
 	)
 
-	//Station1 trigger
+	//Trigger postaje Station1 v vrsto za nit postaje.
 	//:HIDDENPORT[inValue4] TRUE
 	//:HIDDENPORT[inValue5] TRUE
 	//:HIDDENPORT[inValue6] TRUE
@@ -1023,6 +1032,7 @@ public Station1Update() step
 	)
 }
 
+//:TIP Ob zahtevi za cikel doda trigger v vrsto (queue) Station1, ki jo prazni nit postaje (Station1Task).
 public Station1Trigger(Bool inRun) step(inRun)
 {
 False:
@@ -1046,6 +1056,7 @@ True:
 }
 
 //:USETYPE WORKERTASK
+//:TIP Nit postaje Station1 (WORKERTASK, teče ves čas): v zanki kliče Station1MainLoop za vsak trigger iz vrste.
 public Station1Task()
 {
 	Station1MainLoop
@@ -1060,6 +1071,7 @@ public Station1Task()
 	)
 }
 
+//:TIP En cikel postaje: zajem -> meritev -> izris -> rezultat (OK/NOK, slika, PLC) -> tabela, nato Trigger_Ack in odstranitev triggerja iz vrste. catch IO_ERROR je tu (ne na Station1Task), da napaka kamere konča le ta cikel in se kamera ob naslednjem ponovno poveže.
 public Station1MainLoop()
 {
 
@@ -1227,6 +1239,7 @@ catch IO_ERROR:
 	)
 }
 
+//:TIP Zajem slike glede na Station1AcquisitionMode: GigE Camera = programsko proženje (TriggerSoftware) in zajem s časovno omejitvijo 2000 ms (Nil = kamera ni poslala slike); sicer naslednja slika iz mape Station1ImageFolder.
 public Station1Acquire(String inAcquisitionMode, Image? outImage) step(inAcquisitionMode)
 {
 "GigE Camera":
@@ -1335,6 +1348,7 @@ default:
 	outImage = con_5e14b760_7c88_468f_8cc8_22595cd1fb2a
 }
 
+//:TIP Algoritem meritve postaje (zgled predloge - zamenjaj s svojim): rezultat 1 = razdalja roba do merilne črte Station1MeasureLineY, rezultat 2 = kot roba. Nil rezultat = ni meritve (NOK).
 public Station1Measure(Image inImage, Real? outDistance, Real? outResult2, Image outImage, Segment2D? outConnectingSegment, Segment2DArray? outArray) step
 {
 	//:BGIMAGE[inFittingField] @input:inImage
@@ -1467,6 +1481,7 @@ public Station1Measure(Image inImage, Real? outDistance, Real? outResult2, Image
 	outArray = con_5d33c817_5d4d_44b1_b7e3_19ebc99b7953
 }
 
+//:TIP Izris rezultatov meritve (segmenti) na sliko za prikaz na HMI.
 public Station1Draw(Image inImage, Segment2D? inSegments, Segment2DArray? inSegments2, Image outImageStation1) step
 {
 	//:HIDDENPORT[inColor] TRUE
@@ -1540,6 +1555,7 @@ public Station1Draw(Image inImage, Segment2D? inSegments, Segment2DArray? inSegm
 	outImageStation1 = con_0d8cf092_61b2_478b_96f2_71c3a6c69e12
 }
 
+//:TIP Ovrednoti rezultate (meje vsakega rezultata -> PartBad), zapiše rezultate za PLC, števce, sliko (OK/NOK mapa po načinu shranjevanja), vrstico v tabelo rezultatov in vrednosti v zgodovino grafa.
 public Station1ProcessResult(ClockTime inStartTime, Real? inResult, Real? inResult2, Image inImage) step
 {
 	GetClockTime
@@ -1759,7 +1775,7 @@ public Station1ProcessResult(ClockTime inStartTime, Real? inResult, Real? inResu
 		outString: con_s1_result2str
 	)
 
-	//Create piece array with resoults and other informations
+	//Vrstica tabele rezultatov: tip, Start ID, čas cikla, slika, OK/NOK, rezultati, DMC.
 	expression
 	{
 		String inClear
@@ -1867,6 +1883,7 @@ public Station1ProcessResult(ClockTime inStartTime, Real? inResult, Real? inResu
 	)
 }
 
+//:TIP Kamera v času ni poslala slike: napaka postaje, štetje napake kamere in zapis v dnevnik. PLC ack ne dobi (vidi Status Error).
 public Station1AcquireTimeout(Bool inMissing) step(inMissing)
 {
 False:
@@ -1894,6 +1911,7 @@ True:
 	)
 }
 
+//:TIP Ob prvem zajemu (in po vsaki napaki kamere) nastavi GigE kamero na programsko proženje (Continuous, FrameStart, Trigger Mode On, Software) in zažene zajem.
 public Station1CameraSetup(Bool inFirst) step(inFirst)
 {
 False:
@@ -1941,6 +1959,7 @@ True:
 	)
 }
 
+//:TIP Zapiše osvetlitev in ojačanje (panel Servis) v kamero ob prvem zajemu in ob vsaki spremembi vrednosti ali imen parametrov. Osvetlitev 0 / ojačanje -1 = ne nastavljaj (ostane vrednost iz kamere).
 public Station1CameraApplyParams(Bool inApply) step(inApply)
 {
 False:
@@ -1974,6 +1993,7 @@ True:
 	)
 }
 
+//:TIP Zapis osvetlitve v kamero (parameter Station1CameraExposureParam, Real, npr. ExposureTimeAbs v µs).
 public Station1CameraSetExposure(Bool inSet) step(inSet)
 {
 False:
@@ -1996,6 +2016,7 @@ True:
 	)
 }
 
+//:TIP Zapis ojačanja v kamero po tipu Station1CameraGainType: Integer (npr. Basler GainRaw) ali Real (npr. SFNC Gain v dB). Skip = ne nastavljaj.
 public Station1CameraSetGain(String inGainMode) step(inGainMode)
 {
 "Integer":
@@ -2042,6 +2063,7 @@ default:
 	//ojacanje -1 = ostane vrednost iz kamere
 }
 
+//:TIP Diagnostika kamere ob uspešnem zajemu: števec zajemov, čas zajema [ms], ločljivost, čas zadnjega uspešnega zajema.
 public Station1CameraRecordGrab(ClockTime inStartTime, Image inImage)
 {
 	//Klice Station1MainLoop takoj po uspesnem zajemu (nit postaje). inStartTime = zacetek cikla tik pred zajemom, zato je pretecen cas = cas zajema.
@@ -2097,6 +2119,7 @@ public Station1CameraRecordGrab(ClockTime inStartTime, Image inImage)
 	)
 }
 
+//:TIP Diagnostika kamere ob napaki zajema: števec napak in čas zadnje napake (Aurora besedila napake ne posreduje - je le v oknu Console).
 public Station1CameraRecordError()
 {
 	//Klice catch IO_ERROR v Station1Task. Aurora v catch ne poda besedila napake (tudi uradni primeri ga nimajo) - zabelezimo cas (UTC, kot Log) in stevec napak.
@@ -2133,6 +2156,7 @@ public Station1CameraRecordError()
 	)
 }
 
+//:TIP Besedila za kartico Diagnostika - Kamera (stanje, števci, sekunde od zadnjega zajema, čas zajema, ločljivost, zadnja napaka, nasvet po načinu zajema). Klic vsak prehod iz Station1Update.
 public Station1CameraDiagnostics()
 {
 	//Prikaz za Settings -> Diagnostika (kartica postaje, desno od tabele signalov). Klice Station1Update vsak Main prehod.
@@ -2207,6 +2231,7 @@ public Station1CameraDiagnostics()
 	)
 }
 
+//:TIP Razdeli tabelo rezultatov Station1Results po stolpcih za DetailedListView na strani postaje.
 public Station1UpdateTable() step
 {
 	parameters read
@@ -2245,6 +2270,7 @@ public Station1UpdateTable() step
 }
 
 //:USETYPE EVENTHANDLER
+//:TIP Gumb Počisti: izprazni tabelo rezultatov in zgodovino grafa vseh rezultatov.
 public Station1ClearResults()
 {
 	parameters read
@@ -2290,6 +2316,7 @@ public Station1ClearResults()
 }
 
 //:USETYPE EVENTHANDLER
+//:TIP Gumb Izvoz podatkov: tabela rezultatov z glavo v novo datoteko Files/Station1_Rezultati_<datum_čas>.csv.
 public Station1ExportResults_Click()
 {
 	//Izvoz tabele rezultatov: vsak klik ustvari NOVO datoteko Files/Station1_Rezultati_<datum_cas>.csv (UTC, kot ostali casovni zigi) z glavo stolpcev; potrditev v Log. Prej se je vse dodajalo na konec Files/Parameters.csv brez glave (vsak klik je podvojil tabelo).
@@ -2374,6 +2401,7 @@ public Station1ExportResults_Click()
 	)
 }
 
+//:TIP HMI vsak prehod Main: aktivna stran (HmiActiveStation: postaje 1..N, 98 = Dnevnik, 99 = Nastavitve), osvetlitev nav gumbov, utripanje ob napaki postaje; kliče Station<N>HmiUpdate.
 public HmiMain() step
 {
 	parameters read
@@ -2496,6 +2524,7 @@ public HmiMain() step
 	)
 }
 
+//:TIP HMI postaje Station1: nav gumb (aktivna stran, utripanje ob napaki), statusni LED-i, kartica Zadnji rezultat (barva OK/NOK po temi) in vidnost panela Servis (servisni način in odklenjene Nastavitve).
 public Station1HmiUpdate(Integer inStationIndex, Integer inActive, Bool inPhase)
 {
 	//HMI postaje 1 (klic iz HmiMain vsak prehod): napis v navigaciji (napaka postaje -> utripa rdece), ploscica aktivne strani, status plosci READY / ERROR + PART BAD, skrij/pokazi tabelo. inStationIndex = stevilka postaje (HmiActiveStation). Generator AVG to funkcijo klonira za vsako postajo.
@@ -2640,6 +2669,7 @@ public Station1HmiUpdate(Integer inStationIndex, Integer inActive, Bool inPhase)
 	)
 }
 
+//:TIP Polja za statusne LED-e postaje: READY = ni napake; ERROR in SLAB KOS. Vsa mesta polja so pravi Bool (CreateArray z Nil bi premaknil indekse).
 public HmiComputeStationBoards(Bool inError, Bool inPartBad, BoolArray outReadyBoard, BoolArray outErrorPartBadBoard)
 {
 	//Deljena gradnja status boardov (klicano per postaja iz HmiMain): READY board = [not inError] (1 stanje, zelena paleta); skupni ERROR+PART BAD board = [inError, inPartBad] (ColorOn=Red/ColorOff=DarkGray). Izhodna arraya se vezeta na HMI Values.
@@ -2698,6 +2728,7 @@ public HmiComputeStationBoards(Bool inError, Bool inPartBad, BoolArray outReadyB
 }
 
 //:USETYPE EVENTHANDLER
+//:TIP Gumb: skrij / pokaži tabelo in graf na strani postaje (Station1ShowTable).
 public Station1ToggleTable()
 {
 	//Preklopi Station1ShowTable (skrij/pokazi tabelo+graf). Interni global brez HMI Output vezave -> parameters read/write deluje (Gotcha 9 izjema).
@@ -2728,6 +2759,7 @@ public Station1ToggleTable()
 	)
 }
 
+//:TIP Če je štetje vklopljeno (Station1CountingEnabled), poveča števec OK ali NOK.
 public Station1CountResult(Bool inEnabled, Bool inIsBad) step(inEnabled)
 {
 False:
@@ -2740,6 +2772,7 @@ True:
 	)
 }
 
+//:TIP Produktivnost postaje: števca OK/NOK in odstotka za HMI (klic vsak prehod iz Station1Update).
 public Station1UpdateProductivity()
 {
 	//Produktivnost (klicano vsak Main cikel): prebere OK/NOK stevce obeh postaj in ju obdela prek DELJENE subrutine HmiComputeProductivity (ena definicija, klicana per postaja). Izhodne zice ostanejo v tem (HmiUpdateProductivity) scope-u, zato HMI vezave Macro="HmiUpdateProductivity" se naprej veljajo.
@@ -2770,6 +2803,7 @@ public Station1UpdateProductivity()
 	)
 }
 
+//:TIP Skupni izračun za kartico Proizvodnja: števca kot besedilo in odstotka OK/NOK.
 public HmiComputeProductivity(Integer inOk, Integer inNok, String outOkCountStr, String outNokCountStr, String outOkPct, String outNokPct)
 {
 	//Deljena per-postaja produktivnost (klicano enkrat na postajo iz HmiUpdateProductivity): count-stringi (IntegerToString) + OK/NOK odstotki brez decimalk (Real -> FormatRealToString z 0 fract. mesti; Aurorin "/" v expression je realno deljenje).
@@ -2833,6 +2867,7 @@ public HmiComputeProductivity(Integer inOk, Integer inNok, String outOkCountStr,
 }
 
 //:USETYPE EVENTHANDLER
+//:TIP Gumb Start/Stop štetja: preklopi Station1CountingEnabled.
 public Station1ToggleCounting()
 {
 	//Start/Stop stetja postaje 1 - preklopi Station1CountingEnabled.
@@ -2863,6 +2898,7 @@ public Station1ToggleCounting()
 	)
 }
 
+//:TIP Graf postaje vsak prehod: izbrani rezultat (Station1GraphResult iz seznama nad grafom), zadnjih Station1GraphPointCount točk, meji kot vodoravni črti, os Y iz nastavitev rezultata.
 public Station1UpdateGraph() step
 {
 	parameters read
@@ -2921,7 +2957,7 @@ public Station1UpdateGraph() step
 		outProfile: con_130e360f_200d_4e79_bc60_8693b515f5e4
 	)
 
-	//Build flat lower/upper limit lines the same length as the measurement history, so they overlay as reference lines on the graph.
+	//Meji kot vodoravni črti: polji enake dolžine kot zgodovina meritev, da se v grafu izrišeta čez vso širino.
 	expression
 	{
 		RealArray inArr
@@ -2969,6 +3005,7 @@ public Station1UpdateGraph() step
 	)
 }
 
+//:TIP Obdrži samo zadnjih inMaxCount vrednosti polja (najnovejša na koncu = desno v grafu).
 public UtilLimitGraphHistory(RealArray inArray, Integer inMaxCount, RealArray outArray)
 {
 	//Obdrzi samo zadnjih inMaxCount vrednosti (najnovejsa je na koncu = desno v grafu). Odreze vse odvecne naenkrat - tudi ko se inMaxCount zmanjsa.
@@ -2998,6 +3035,7 @@ public UtilLimitGraphHistory(RealArray inArray, Integer inMaxCount, RealArray ou
 	outArray = con_a1b2c3d4_0003_4003_8003_000000000003
 }
 
+//:TIP Shrani sliko (BMP) in vrne, ali je uspelo. Mapa mora obstajati - Aurora map ne ustvari.
 public ImagesSaveSafe(Image inImage, File inFile, Bool outSaveOk)
 {
 	//:HIDDENPORT[inImageFileFormat] TRUE
@@ -3017,6 +3055,7 @@ catch IO_ERROR:
 	outSaveOk = False
 }
 
+//:TIP True: ime datoteke (ImagesNextPath), shranjevanje, dnevnik ob napaki in čiščenje mape (ImagesPruneFolder). False: prazna pot v tabeli rezultatov.
 public ImagesSaveIfEnabled(Bool inShouldSave, String inNamingMode, Directory inBaseDir, String inSubfolder, Image inImage, String inStation, String inDmc, File outSavedFile) step(inShouldSave)
 {
 False:
@@ -3061,6 +3100,7 @@ True:
 	outSavedFile = con_sie_path
 }
 
+//:TIP Čiščenje mape slik po shranjevanju: največje število datotek (OK ali NOK meja po inSubfolder) in največja starost (ImagesMaxAgeDays). 0 = brez omejitve.
 public ImagesPruneFolder(Directory inBaseDir, String inSubfolder)
 {
 	//inBaseDir = koncna mapa slik (Station<N>ImagesFolderOK ali ...NOK); inSubfolder ("OK"/"NOK") izbere mejo stevila (ImagesMaxCountOK/NOK), starost iz ImagesMaxAgeDays. 0 = brez omejitve.
@@ -3106,6 +3146,7 @@ public ImagesPruneFolder(Directory inBaseDir, String inSubfolder)
 	)
 }
 
+//:TIP Čiščenje samo, če mapa obstaja (TestDirectoryExists - catch ni zanesljiv).
 public ImagesPruneFolderIfExists(Bool inExists, Directory inDirectory, Bool inCountEnabled, Integer inMaxCount, Bool inAgeEnabled, Integer inMaxAgeDays) step(inExists)
 {
 False:
@@ -3126,6 +3167,7 @@ True:
 	)
 }
 
+//:TIP Izbriše *.bmp, starejše od inMaxAgeDays dni (RemoveFile_ByTime po času spremembe).
 public ImagesPruneByAge(Bool inEnabled, Directory inDirectory, Integer inMaxAgeDays) step(inEnabled)
 {
 False:
@@ -3186,6 +3228,7 @@ True:
 	)
 }
 
+//:TIP Izbriše najstarejše *.bmp, ko jih je več kot inMaxCount (FindFiles po datumu, najstarejše prve).
 public ImagesPruneByCount(Bool inEnabled, Directory inDirectory, Integer inMaxCount) step(inEnabled)
 {
 False:
@@ -3230,6 +3273,7 @@ True:
 	)
 }
 
+//:TIP Ime slike po načinu ImagesNamingMode: Index (zaporedna številka), Timestamp (UTC čas + števec), DMC (koda iz PLC; prazna -> čas).
 public ImagesNextPath(String inNamingMode, Directory inBaseDir, String inDmc, File outFile) step(inNamingMode)
 {
 "DMC":
@@ -3443,6 +3487,7 @@ default:
 	outFile = con_a1b2c3d4_00f4_40f4_80f4_0000000000f4
 }
 
+//:TIP Poveča števec OK ali NOK postaje (pri 999999 začne znova pri 0, kot v C#).
 public Station1IncrementCounters(Bool inIsBad) step(inIsBad)
 {
 False:
@@ -3501,6 +3546,7 @@ True:
 	)
 }
 
+//:TIP Ob neuspelem shranjevanju slike zapiše opozorilo v dnevnik (najpogosteje mapa ne obstaja).
 public ImagesLogSaveFailure(Bool inSaveOk, String inStation, File inImagePath) step(inSaveOk)
 {
 False:
@@ -3515,6 +3561,7 @@ False:
 True:
 }
 
+//:TIP Zapis v dnevnik samo ob spremembi stanja PLC povezave (napaka / ponovno vzpostavljena), ne v vsakem prehodu.
 public CommunicationLogErrorTransition(Bool inChanged, String inSeverity, String inMessage, String inDetails) step(inChanged)
 {
 False:
@@ -3529,6 +3576,7 @@ True:
 	)
 }
 
+//:TIP Omeji dnevnik na LogMaxRows vrstic (najnovejša je na začetku, odreže se najstarejša na koncu).
 public LogLimitHistory(StringArrayArray inArray, Integer inMaxCount, StringArrayArray outArray)
 {
 	expression
@@ -3553,6 +3601,7 @@ public LogLimitHistory(StringArrayArray inArray, Integer inMaxCount, StringArray
 	outArray = outArray
 }
 
+//:TIP Odstrani najstarejšo (zadnjo) vrstico dnevnika.
 public LogTrimOldestRow(Bool inTrim, StringArrayArray inArray, StringArrayArray outArray) step(inTrim)
 {
 False:
@@ -3583,6 +3632,7 @@ True:
 	outArray = con_a1b2c3d4_0042_4042_8042_000000000042
 }
 
+//:TIP Zapis dogodka (resnost, postaja, sporočilo, podrobnosti): vrstica na vrh LogRows (stran Dnevnik) in vrstica v dnevni CSV Files/Log/YYYY_MM_DD.csv. Napaka zapisa se prezre - dnevnik ne sme ustaviti postaje.
 public LogEvent(String inSeverity, String inStation, String inMessage, String inDetails)
 {
 	//:HIDDENPORT[inDecimalPlaces] TRUE
@@ -3751,6 +3801,7 @@ public LogEvent(String inSeverity, String inStation, String inMessage, String in
 	)
 }
 
+//:TIP Razdeli LogRows po stolpcih za tabelo na strani Dnevnik in pripravi zadnji dogodek za statusno vrstico.
 public LogUpdateTable() step
 {
 	//Zadnji dogodek za spodnjo status vrstico (Label bere to zico vsak cikel).
@@ -3790,6 +3841,7 @@ public LogUpdateTable() step
 }
 
 //:USETYPE EVENTHANDLER
+//:TIP Gumb Počisti na strani Dnevnik: izprazni dnevnik na zaslonu (CSV datoteke ostanejo).
 public LogClear()
 {
 	parameters read
@@ -3814,6 +3866,7 @@ public LogClear()
 }
 
 //:USETYPE EVENTHANDLER
+//:TIP Gumb Izvoz na strani Dnevnik: dnevnik z glavo v novo datoteko Files/Dnevnik_<datum_čas>.csv.
 public LogExport_Click()
 {
 	//Izvoz dnevnika: vsak klik ustvari NOVO datoteko Files/Dnevnik_<datum_cas>.csv (UTC) z glavo stolpcev; potrditev v Log. Prej se je vse dodajalo na konec Files/ErrorLog_Export.csv brez glave.
@@ -3898,6 +3951,7 @@ public LogExport_Click()
 }
 
 //:USETYPE EVENTHANDLER
+//:TIP Gumb Ponastavi: števca OK in NOK postaje na 0.
 public Station1ResetCounters()
 {
 	expression
@@ -3926,6 +3980,7 @@ public Station1ResetCounters()
 }
 
 //:USETYPE EVENTHANDLER
+//:TIP Dvoklik na vrstico tabele rezultatov odpre shranjeno sliko te vrstice v programu Paint.
 public Station1OpenSelectedImage()
 {
 	//Klik na vrstico tabele odpre shranjeno sliko (kolona Image = indeks 4) - kot C# ResultsGridView (Process.Start na pot). GetArrayElement_OrNil vrne Nil pri neveljavnem indeksu (prazna tabela / brez izbire) in preskoci odpiranje.
@@ -3997,6 +4052,7 @@ public Station1OpenSelectedImage()
 	)
 }
 
+//:TIP Branje skupine /Settings/Station1/ iz AppSettings.xml (klic iz SettingsLoadAll). Vrednosti gredo neposredno v kontrole Nastavitev (vezava Input), globale nato nastavijo kontrole same.
 public Station1SettingsLoad(XmlNode inRoot)
 {
 	//Skupina /Settings/Station1/ iz AppSettings.xml (klic iz SettingsLoadAll). Izhodi gredo v HMI kontrole zavihka postaje. Generator AVG to funkcijo klonira za vsako postajo.
@@ -4258,6 +4314,7 @@ public Station1SettingsLoad(XmlNode inRoot)
 	)
 }
 
+//:TIP Nalaganje vseh nastavitev iz Files/AppSettings.xml ob zagonu: skupne skupine (Communication, Images, Log, Hmi) in Station<N>SettingsLoad za vsako postajo.
 public SettingsLoadAll()
 {
 	//Nalaganje ob zagonu (klic prek SettingsLoadIfExists, ko datoteka obstaja). inDefault = trenutna vrednost globala (Gotcha 10). Izhodi gredo v HMI kontrole prek dodatne <Input> vezave (Gotcha 9). Skupina postaje: Station<N>SettingsLoad.
@@ -4401,10 +4458,11 @@ catch IO_ERROR:
 	)
 }
 
+//:TIP Nastavitve se naložijo samo, če Files/AppSettings.xml obstaja (TestFileExists - catch manjkajoče datoteke ne ujame); sicer ostanejo privzete vrednosti in zapis v dnevnik.
 public SettingsLoadIfExists(Bool inFileExists) step(inFileExists)
 {
 False:
-	//catch IO_ERROR: on SettingsLoadAll did NOT intercept a missing-file runtime error when called from Main()::INITIALIZE - guard with TestFileExists instead of relying on catch for this expected/common case.
+	//Datoteka AppSettings.xml ne obstaja (prvi zagon): ostanejo privzete vrednosti. catch IO_ERROR manjkajoče datoteke ob zagonu ni ujel, zato je pred nalaganjem TestFileExists.
 	LogEvent
 	(
 		inSeverity: "Info"
@@ -4420,6 +4478,7 @@ True:
 }
 
 //:USETYPE EVENTHANDLER
+//:TIP Gumb Shrani recept: zapiše trenutne meje rezultatov v AKTIVNI recept (brez aktivnega recepta samo opozorilo - tako zahtevani manjkajoči recept nikoli ne prepiše drugega).
 public Station1RecipeSave()
 {
 	//"Shrani recept": trenutne nastavitve (meje rezultatov Station1Result<k>Lower/Upper) zapise v AKTIVNI recept (Station1RecipeActive = zadnji uspesno nalozen/ustvarjen). Ce aktivnega ni (npr. PLC zahteva recept, ki ne obstaja) -> le opozorilo; nov recept se naredi z "Ustvari nov".
@@ -4452,6 +4511,7 @@ catch IO_ERROR:
 	)
 }
 
+//:TIP Zapis v aktivni recept ali opozorilo, če aktivnega recepta ni.
 public Station1RecipeSaveActive(Bool inHasActive, String inName, String inPath) step(inHasActive)
 {
 False:
@@ -4493,6 +4553,7 @@ True:
 	)
 }
 
+//:TIP Skupni zapis recepta v XML: <Recipe> z Result<k>Lower / Result<k>Upper za vse rezultate. Nova polja recepta dodaj tu in v Station1RecipeApply.
 public Station1RecipeWrite(File inFile)
 {
 	//Zapis vsebine recepta (Station 1) v XML: <Recipe><Result<k>Lower/><Result<k>Upper/>...</Recipe> - meje vseh rezultatov (od 1. 12. 2026; Merilna crta Y je nastavitev v AppSettings). Skupno za Shrani recept in Ustvari nov. Nova polja recepta dodaj sem (in v Station1RecipeApply). Rezultat 2 je vzorec za generator (Result2 -> ResultN).
@@ -4641,6 +4702,7 @@ public Station1RecipeWrite(File inFile)
 }
 
 //:USETYPE EVENTHANDLER
+//:TIP Gumb Naloži recept: v ročnem načinu naloži recept, izbran v seznamu (neshranjene spremembe se zavržejo); v načinu PLC odloča PLC.
 public Station1RecipeLoad()
 {
 	//"Nalozi recept": nacin Rocno -> nalozi recept, izbran v seznamu (zavrze neshranjene spremembe); nacin PLC -> ponovno nalozi recept, ki ga zahteva PLC.
@@ -4651,6 +4713,7 @@ public Station1RecipeLoad()
 	)
 }
 
+//:TIP Glede na Station1RecipeSource: Ročno = naloži izbrani recept, PLC = ponovno obdela zahtevo PLC (CommunicationStation1LastTypeProgram = -1).
 public Station1RecipeLoadBySource(String inSource, String inSelected) step(inSource)
 {
 "PLC":
@@ -4669,6 +4732,7 @@ default:
 	)
 }
 
+//:TIP Naloži recept po imenu T<ttt>_P<ppp> (TestFileExists, nato Station1RecipeApply).
 public Station1RecipeLoadByName(String inName)
 {
 	//Nalaganje recepta po imenu (T<TTT>_P<PPP>) - TestFileExists guard (catch nezanesljiv, Gotcha 12), nato Station1RecipeApply.
@@ -4701,6 +4765,7 @@ public Station1RecipeLoadByName(String inName)
 	)
 }
 
+//:TIP True: prebere meje rezultatov iz recepta (vezane neposredno na kontrole mej) in nastavi aktivni recept. False: aktivni recept se izprazni.
 public Station1RecipeApply(Bool inExists, File inFile) step(inExists)
 {
 False:
@@ -4823,6 +4888,7 @@ True:
 	)
 }
 
+//:TIP Vsak prehod: seznam receptov za ComboBox (disk le ~1 s), prikaz aktivnega recepta, ime novega recepta in samodejno nalaganje ob spremembi izbire v ročnem načinu.
 public Station1RecipeUpdate()
 {
 	//Klicano vsak Main cikel: (1) seznam obstojecih receptov Recipes/T???_P???.xml za ComboBox (SettingsStation1RecipeList, Input "List") - disk bere Station1RecipeListRefresh le vsak ~1 s, sicer globala Station1RecipeList; (2) prikaz aktivnega recepta; (3) ime novega recepta iz polj Type/Program; (4) v nacinu Rocno samodejni load ob spremembi izbire v seznamu.
@@ -4895,6 +4961,7 @@ public Station1RecipeUpdate()
 	)
 }
 
+//:TIP Prebere seznam receptov Recipes/Station1/T???_P???.xml v Station1RecipeList (samo ob tiku HmiFileListRefresh).
 public Station1RecipeListRefresh(Bool inRefresh) step(inRefresh)
 {
 False:
@@ -4929,6 +4996,7 @@ True:
 	)
 }
 
+//:TIP Ob spremembi izbranega recepta v ročnem načinu ga naloži (tudi ob zagonu iz shranjenega RecipeSelected).
 public Station1RecipeLoadOnChange(Bool inChanged, String inName) step(inChanged)
 {
 False:
@@ -4941,6 +5009,7 @@ True:
 	)
 }
 
+//:TIP Iz Type in Program sestavi ime T<ttt>_P<ppp> in pot Recipes/Station1/T<ttt>_P<ppp>.xml.
 public Station1RecipeName(Integer inType, Integer inProgram, String outName, File outFile)
 {
 	//Ime recepta T<TTT>_P<PPP> (npr. Type 1, Program 2 -> T001_P002 -> Recipes/T001_P002.xml) - enako kot ga sestavi CommunicationStation1TypeProgram za PLC.
@@ -4992,6 +5061,7 @@ public Station1RecipeName(Integer inType, Integer inProgram, String outName, Fil
 }
 
 //:USETYPE EVENTHANDLER
+//:TIP Gumb Ustvari nov: trenutne meje shrani kot nov recept (Type / Program iz polj Nov recept). Obstoječega ne prepiše; nov postane aktiven.
 public Station1RecipeCreate()
 {
 	//"Ustvari nov": trenutne nastavitve shrani kot NOV recept T<TTT>_P<PPP> (polji Type/Program). Obstojecega ne prepise. Novi recept postane aktivni (kot C# 071A "Create new", le da je izhodisce trenutno stanje namesto Type000).
@@ -5026,6 +5096,7 @@ catch IO_ERROR:
 	)
 }
 
+//:TIP Ustvari recept samo, če še ne obstaja; sicer opozorilo v dnevnik.
 public Station1RecipeCreateIfNew(Bool inExists, String inName, File inFile) step(inExists)
 {
 False:
@@ -5070,6 +5141,7 @@ True:
 }
 
 //:USETYPE EVENTHANDLER
+//:TIP Gumb Kopiraj izbrani: recept, izbran v seznamu, kopira v nov recept (Type / Program iz polj Nov recept).
 public Station1RecipeCopy()
 {
 	//"Kopiraj izbranega": recept, izbran v seznamu, kopira v nov recept T<TTT>_P<PPP> (polji Type/Program). Obstojecega ne prepise. Aktivni recept se ne spremeni (kot C# 071A "Copy to new").
@@ -5139,6 +5211,7 @@ catch IO_ERROR:
 	)
 }
 
+//:TIP Izvede kopiranje recepta (Xml_LoadFile + Xml_SaveFile) ali zapiše, zakaj ni mogoče (ni izbire ali cilj že obstaja).
 public Station1RecipeCopyAction(String inAction, File inSource, File inTarget, String inName) step(inAction)
 {
 "Copy":
@@ -5189,6 +5262,7 @@ default:
 	)
 }
 
+//:TIP Barve HMI po temi HmiTheme (Hidria svetla / Hidria temna / Prvotna). Vsaka kontrola veže BackColor / ForeColor na izhod svoje vloge (con_thm_<vloga>). Klic vsak prehod Main.
 public HmiThemeColors()
 {
 	//Barvna tema HMI (Settings -> spodnja vrstica -> Tema; global HmiTheme, shranjen v AppSettings /Settings/Hmi/Theme). Vsak prehod Main izracuna barve vlog; kontrole v .avhmi jih berejo prek <Input Property="BackColor|ForeColor|AxisColor|Data1Color" Macro="HmiThemeColors" Variable="con_thm_<vloga>">.
@@ -5262,6 +5336,7 @@ public HmiThemeColors()
 	)
 }
 
+//:TIP Vsak prehod: seznam jezikov (Files/Lang/*.xml, disk le ~1 s) in ob menjavi HmiLanguage nalaganje napisov.
 public HmiLanguageUpdate()
 {
 	//Vsak prehod Main: seznam jezikov za ComboBox SettingsLanguage (imena datotek Files/Lang/*.xml brez koncnice; disk bere HmiLanguageListRefresh le vsak ~1 s, sicer globala HmiLanguageList) in edge-detect izbranega jezika HmiLanguage. HmiLanguage ima HMI Output (ComboBox) -> beremo ga DIREKTNO PO IMENU (Gotcha 9); prejsnjo vrednost hranimo v internem HmiLanguagePrevious. Napisi se nalozijo samo ob menjavi (in ob zagonu), ne vsak prehod.
@@ -5337,6 +5412,7 @@ public HmiLanguageUpdate()
 	)
 }
 
+//:TIP Prebere seznam jezikovnih datotek Files/Lang/*.xml v HmiLanguageList (samo ob tiku HmiFileListRefresh).
 public HmiLanguageListRefresh(Bool inRefresh) step(inRefresh)
 {
 False:
@@ -5371,6 +5447,7 @@ True:
 	)
 }
 
+//:TIP Ob menjavi jezika (ali ob zagonu) naloži napise iz izbrane jezikovne datoteke.
 public HmiLanguageLoadIfChanged(Bool inChanged, File inFile) step(inChanged)
 {
 False:
@@ -5383,6 +5460,7 @@ True:
 	)
 }
 
+//:TIP Napisi kontrol postaje Station1 iz jezikovne datoteke (element = ime kontrole, privzeto slovensko besedilo). Klic iz HmiLanguageTexts.
 public Station1LanguageTexts(XmlNode inRoot)
 {
 	//Napisi kontrol postaje 1 iz jezikovne datoteke (klic iz HmiLanguageTexts). Generator AVG to funkcijo klonira za vsako postajo.
@@ -5967,6 +6045,7 @@ public Station1LanguageTexts(XmlNode inRoot)
 	)
 }
 
+//:TIP Napisi skupnih kontrol HMI iz Files/Lang/<Jezik>.xml (element = ime kontrole, privzeto slovensko besedilo); kliče Station<N>LanguageTexts.
 public HmiLanguageTexts(File inFile)
 {
 	//Napisi HMI iz jezikovne datoteke (Files/Lang/<Jezik>.xml, element = ime kontrole). Kontrole v .avhmi berejo izhode prek <Input Property="Text|ColumnNames" Macro="HmiLanguageTexts" Variable="con_lng_<ImeKontrole>">. inDefault = slovenski napis iz .avhmi (ce kljuca v datoteki ni). Nov napis: dodaj kljuc tu, v obe datoteki v Files/Lang in vezavo v .avhmi.
@@ -6270,6 +6349,7 @@ public HmiLanguageTexts(File inFile)
 	)
 }
 
+//:TIP Gradnja skupine /Settings/Station1/ za AppSettings.xml (klic iz SettingsSaveAll). Novo nastavitev postaje dodaj tu in v Station1SettingsLoad.
 public Station1SettingsSave(XmlNode outNode)
 {
 	//Skupina /Settings/Station1/ v AppSettings.xml (klic iz SettingsSaveAll). Generator AVG to funkcijo klonira za vsako postajo.
@@ -6818,6 +6898,7 @@ public Station1SettingsSave(XmlNode outNode)
 }
 
 //:USETYPE EVENTHANDLER
+//:TIP Gumb Shrani nastavitve: vse nastavitve v Files/AppSettings.xml po skupinah /Settings/<Skupina>/<Polje> in potrditev v dnevnik.
 public SettingsSaveAll()
 {
 	//AppSettings.xml po skupinah: /Settings/<Skupina>/<Polje>. Skupne skupine (Communication, Images, Hmi) tu; vsaka postaja svojo skupino /Settings/Station<N>/ prek Station<N>SettingsSave. Xml_CreateNode.inText sprejme samo String - Integer/Real/Directory/GevAddress najprej pretvorimo (Gotcha 11). Generirano za AVG 2b.
