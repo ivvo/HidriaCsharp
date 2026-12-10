@@ -16,6 +16,7 @@ extern public Integer CommunicationStation1LastTypeProgram = -1
 extern public Bool Station1RecipeError = False
 extern public String CommunicationStation1DMCCode = ""
 extern public Bool Station1Error = False
+extern public Bool Station1CameraArmed = False
 extern public Integer Station1CameraGrabCount = 0
 extern public Integer Station1CameraErrorCount = 0
 extern public Long Station1CameraLastOkUnix = 0L
@@ -1056,7 +1057,7 @@ True:
 }
 
 //:USETYPE WORKERTASK
-//:TIP Nit postaje Station1 (WORKERTASK, teče ves čas): v zanki kliče Station1MainLoop za vsak trigger iz vrste.
+//:TIP Nit postaje Station1 (WORKERTASK, teče ves čas): v zanki kliče Station1MainLoop, ki čaka na trigger iz vrste in med čakanjem preverja kamero.
 public Station1Task()
 {
 	Station1MainLoop
@@ -1071,20 +1072,108 @@ public Station1Task()
 	)
 }
 
-//:TIP En cikel postaje: zajem -> meritev -> izris -> rezultat (OK/NOK, slika, PLC) -> tabela, nato Trigger_Ack in odstranitev triggerja iz vrste. catch IO_ERROR je tu (ne na Station1Task), da napaka kamere konča le ta cikel in se kamera ob naslednjem ponovno poveže.
+//:TIP Čakanje na trigger postaje (do 1 s) in en korak: trigger -> cikel (Station1Cycle); brez triggerja v načinu GigE -> preverjanje kamere (Station1CameraCheck), da Ready pade ob izpadu kamere in se po vrnitvi sam dvigne. catch IO_ERROR je tu (ne na Station1Task): napaka konča le ta korak, Station1Task MainLoop takoj kliče znova in Aurora ob tem kamero na novo poveže.
 public Station1MainLoop()
 {
 
+section INITIALIZE:
+	//Ob vsakem (ponovnem) vstopu - zagon programa ali po napaki kamere, ko Aurora zapre povezavo s kamero - kamera se ni nastavljena za programsko prozenje.
+	parameters write
+	{
+		inputs: Station1CameraArmed
+	}
+	(
+		inStation1CameraArmed: False
+	)
+
 section ACQUIRE:
-	queue Peek
+	//Trigger iz vrste ali po 1000 ms brez triggerja outSuccess = False (kot uradni primer Two-camera application, MultiThread).
+	queue Peek_Timeout
 	{
 		port: Station1
 	}
 	(
+		inTimeout: 1000
 		outValue: Nil
+		outSuccess: con_mlp_trigger
 	)
 
 section PROCESS:
+	//Cycle = trigger v vrsti; Check = ni triggerja, nacin GigE (preverjanje kamere, kot C# heartbeat + ponovno odpiranje kamere); Idle = ni triggerja, nacin mapa.
+	expression
+	{
+		Bool inTrigger
+		String inMode
+		String outAction = "inTrigger ? \"Cycle\" : (inMode == \"GigE Camera\" ? \"Check\" : \"Idle\")"
+	}
+	(
+		inTrigger: con_mlp_trigger
+		inMode: Station1AcquisitionMode
+		outAction: con_mlp_action
+	)
+
+	Station1MainLoopStep
+	(
+		inAction: con_mlp_action
+	)
+
+catch IO_ERROR:
+	//Napaka kamere/IO v ciklu ali pri preverjanju kamere. Aurora v catch ne poda besedila napake (le v oknu Console). Stevec in dnevnik samo ob prehodu iz delovanja v napako (sicer bi se med izpadom kamere zapis ponavljal vsako sekundo; C# omeji na 5 zapisov).
+	expression
+	{
+		Bool inError
+		Bool outNew = "not inError"
+	}
+	(
+		inError: Station1Error
+		outNew: con_mlp_new
+	)
+
+	Station1CameraFault
+	(
+		inNew: con_mlp_new
+	)
+
+	parameters write
+	{
+		inputs: Station1Error, Station1CameraArmed
+	}
+	(
+		inStation1Error: True
+		inStation1CameraArmed: False
+	)
+
+	//Neuspeli trigger odstrani iz vrste, sicer bi Peek isti cikel ponavljal v nedogled, dokler kamere ni. S casovno omejitvijo 0: ce je napaka nastala pri preverjanju kamere, je vrsta prazna in navadni Pop bi nit ustavil do naslednjega triggerja (in ga pojedel). PLC ack ne dobi (vidi Status Error; FB_Vision po casu javi Timeout).
+	queue Pop_Timeout
+	{
+		port: Station1
+	}
+	(
+		inTimeout: 0
+		outValue: Nil
+		outSuccess: Nil
+	)
+}
+
+//:TIP Izbira koraka Station1MainLoop: Cycle = cikel postaje, Check = preverjanje kamere (GigE), drugo = nič.
+public Station1MainLoopStep(String inAction) step(inAction)
+{
+"Cycle":
+	Station1Cycle
+	(
+	)
+
+"Check":
+	Station1CameraCheck
+	(
+	)
+
+default:
+}
+
+//:TIP En cikel postaje: zajem -> meritev -> izris -> rezultat (OK/NOK, slika, PLC) -> tabela, nato Trigger_Ack in odstranitev triggerja iz vrste. Kliče ga Station1MainLoopStep, ko je v vrsti trigger; napake ujame catch IO_ERROR v Station1MainLoop.
+public Station1Cycle() step
+{
 	StartClock
 	(
 		outStartTime: con_1124c1de_a888_494d_8c94_f8393ce5e3f6
@@ -1206,19 +1295,95 @@ section PROCESS:
 	(
 		outValue: Nil
 	)
+}
 
-catch IO_ERROR:
-	//Napake kamere/IO v ciklu postaje (kot C# Camera01_GrabError/timeout logi). catch je na Station1MainLoop (ne na WORKERTASK Station1Task): po napaki se konca le ta cikel, Station1Task (Loop) MainLoop takoj poklice znova, ob ponovnem zagonu se filtri s stanjem ponastavijo -> GigE se sam znova poveze, ko je kamera spet dosegljiva (Aurora: Programming Reference -> Error Handling). catch na Station1Task je nit postaje po prvi napaki ustavil (potrjeno 8. 12. 2026).
-	Station1CameraRecordError
+//:TIP Preverjanje GigE kamere med čakanjem na trigger (vsako sekundo): če kamera še ni nastavljena, jo nastavi (Station1CameraSetup), sicer pošlje kratek ukaz kameri. Ob uspehu po napaki pobriše Station1Error (Ready se dvigne brez triggerja); ob izpadu ukaz vrže napako -> catch v Station1MainLoop.
+public Station1CameraCheck() step
+{
+	expression
+	{
+		Bool inArmed
+		Bool outSetup = "not inArmed"
+	}
 	(
+		inArmed: Station1CameraArmed
+		outSetup: con_cck_setup
 	)
 
+	Station1CameraConnect
+	(
+		inSetup: con_cck_setup
+	)
+
+	//Sem pride le, ce kamera odgovarja (sicer catch).
+	expression
+	{
+		Bool inError
+		Bool outWasError = "inError"
+	}
+	(
+		inError: Station1Error
+		outWasError: con_cck_waserr
+	)
+
+	Station1CameraRecovered
+	(
+		inWasError: con_cck_waserr
+	)
+}
+
+//:TIP True: nastavitev kamere za programsko proženje (po zagonu ali po napaki); False: kratek ukaz GevTimestampControlLatch kameri - zahteva odgovor kamere, slike ne sproži.
+public Station1CameraConnect(Bool inSetup) step(inSetup)
+{
+False:
+	//Ukaz gre vsakic po mrezi do kamere (ni iz predpomnilnika parametrov kot npr. Width), zato zazna izpad. GevTimestampControlLatch je standardni GigE Vision ukaz (Basler ace GigE); ce ga kamera ne pozna, ga zamenjaj z drugim ukazom kamere (npr. TimestampLatch po SFNC 2.x).
+	GigEVision_ExecuteCommand
+	(
+		inAddress: Station1CameraAddress
+		inCommandName: "GevTimestampControlLatch"
+		inActivationMode: WhenTrue
+		inActivation: True
+		inVerifyAccess: True
+	)
+
+True:
+	Station1CameraSetup
+	(
+		inFirst: True
+	)
+}
+
+//:TIP Kamera po napaki spet odgovarja: pobriše Station1Error (Ready za PLC se dvigne) in zapiše v dnevnik.
+public Station1CameraRecovered(Bool inWasError) step(inWasError)
+{
+False:
+
+True:
 	parameters write
 	{
 		inputs: Station1Error
 	}
 	(
-		inStation1Error: True
+		inStation1Error: False
+	)
+
+	LogEvent
+	(
+		inSeverity: "Info"
+		inStation: "Station1"
+		inMessage: "Camera connected again"
+		inDetails: "Kamera po izpadu spet odgovarja in je nastavljena za programsko prozenje - postaja je pripravljena"
+	)
+}
+
+//:TIP Prva napaka kamere/IO po delovanju: števec in čas napake (diagnostika) ter zapis v dnevnik. Nadaljnje napake med istim izpadom se ne beležijo.
+public Station1CameraFault(Bool inNew) step(inNew)
+{
+False:
+
+True:
+	Station1CameraRecordError
+	(
 	)
 
 	LogEvent
@@ -1228,29 +1393,20 @@ catch IO_ERROR:
 		inMessage: "Camera/IO error in station cycle"
 		inDetails: "GigE grab or file IO failed - check camera connection"
 	)
-
-	//Neuspeli trigger odstrani iz vrste, sicer bi Peek isti cikel ponavljal v nedogled, dokler kamere ni. PLC ack ne dobi (vidi Status Error; FB_Vision po casu javi Timeout); naslednji trigger po vrnitvi kamere dela normalno.
-	queue Pop
-	{
-		port: Station1
-	}
-	(
-		outValue: Nil
-	)
 }
 
 //:TIP Zajem slike glede na Station1AcquisitionMode: GigE Camera = programsko proženje (TriggerSoftware) in zajem s časovno omejitvijo 2000 ms (Nil = kamera ni poslala slike); sicer naslednja slika iz mape Station1ImageFolder.
 public Station1Acquire(String inAcquisitionMode, Image? outImage) step(inAcquisitionMode)
 {
 "GigE Camera":
-	//Programsko prozenje: slika nastane SELE ob tem ciklu (ne iz prostega teka). Prvi zajem po (ponovnem) zagonu Station1MainLoop - tudi po izpadu kamere, ko Aurora ponastavi filtre - kamero nastavi (Station1CameraSetup) in zazene zajem; nato vsak cikel: TriggerSoftware -> slika.
+	//Programsko prozenje: slika nastane SELE ob tem ciklu (ne iz prostega teka). Ce kamera se ni nastavljena (Station1CameraArmed = False: po zagonu ali po izpadu, ce je trigger prisel pred preverjanjem Station1CameraCheck), jo nastavi in zazene zajem; nato vsak cikel: TriggerSoftware -> slika.
 	expression
 	{
-		Bool outDone = "True"
-		Bool outFirst = "not prev(outDone, False)"
+		Bool inArmed
+		Bool outFirst = "not inArmed"
 	}
 	(
-		outDone: Nil
+		inArmed: Station1CameraArmed
 		outFirst: con_acq_first
 	)
 
@@ -1911,7 +2067,7 @@ True:
 	)
 }
 
-//:TIP Ob prvem zajemu (in po vsaki napaki kamere) nastavi GigE kamero na programsko proženje (Continuous, FrameStart, Trigger Mode On, Software) in zažene zajem.
+//:TIP Ko kamera še ni nastavljena (po zagonu in po vsaki napaki kamere) nastavi GigE kamero na programsko proženje (Continuous, FrameStart, Trigger Mode On, Software) in zažene zajem.
 public Station1CameraSetup(Bool inFirst) step(inFirst)
 {
 False:
@@ -1956,6 +2112,15 @@ True:
 		inAddress: Station1CameraAddress
 		inPixelFormat: "Mono8"
 		inInputQueueSize: 1
+	)
+
+	//Kamera nastavljena - do naslednjega vstopa v Station1MainLoop (po napaki) se nastavitev ne ponavlja (AcquisitionMode med tekocim zajemom ni zapisljiv).
+	parameters write
+	{
+		inputs: Station1CameraArmed
+	}
+	(
+		inStation1CameraArmed: True
 	)
 }
 
@@ -2122,7 +2287,7 @@ public Station1CameraRecordGrab(ClockTime inStartTime, Image inImage)
 //:TIP Diagnostika kamere ob napaki zajema: števec napak in čas zadnje napake (Aurora besedila napake ne posreduje - je le v oknu Console).
 public Station1CameraRecordError()
 {
-	//Klice catch IO_ERROR v Station1Task. Aurora v catch ne poda besedila napake (tudi uradni primeri ga nimajo) - zabelezimo cas (UTC, kot Log) in stevec napak.
+	//Klice Station1CameraFault (catch IO_ERROR v Station1MainLoop) in Station1AcquireTimeout. Aurora v catch ne poda besedila napake (tudi uradni primeri ga nimajo) - zabelezimo cas (UTC, kot Log) in stevec napak.
 	//:HIDDENPORT[inDecimalPlaces] TRUE
 	//:HIDDENPORT[inLocale] TRUE
 	CurrentDateTime

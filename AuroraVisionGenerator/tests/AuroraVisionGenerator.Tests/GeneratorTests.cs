@@ -175,7 +175,10 @@ public class GeneratorTests
         Assert.NotNull(code.FindFunction("Station3CameraDiagnostics"));
         Assert.NotNull(code.FindGlobal("Station3CameraGrabCount"));
         // catch IO_ERROR je na StationKMainLoop (ne na WORKERTASK StationKTask) - sicer se nit postaje ob prvi napaki kamere ustavi
-        Assert.Contains("Station3CameraRecordError", Body("Station3MainLoop"));
+        Assert.Contains("Station3CameraFault", Body("Station3MainLoop"));
+        Assert.Contains("Station3CameraRecordError", Body("Station3CameraFault"));
+        Assert.Contains("queue Peek_Timeout", Body("Station3MainLoop"));
+        Assert.Contains("Station3CameraArmed", Body("Station3CameraSetup"));
         Assert.DoesNotContain("catch IO_ERROR:", Body("Station3Task"));
         Assert.Contains(hmi.GetControl("SettingsStation3CamState").BlockLines, l => l.Contains("Macro=\"Station3CameraDiagnostics\" Variable=\"con_cmd_state\""));
         // programsko proženje: nastavitev kamere ob prvem zajemu, TriggerSoftware vsak cikel (naslov kamere postaje 3)

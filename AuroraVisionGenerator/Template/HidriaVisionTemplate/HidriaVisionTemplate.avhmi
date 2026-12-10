@@ -716,7 +716,7 @@
               <SizeMode>Zoom</SizeMode>
               <TabIndex>0</TabIndex>
               <Binding>
-                <Input Property="Image" Macro="Station1MainLoop" Variable="con_61848f23_4d79_47d4_a950_c8af90fd830c" VariantIndex="0" />
+                <Input Property="Image" Macro="Station1Cycle" Variable="con_61848f23_4d79_47d4_a950_c8af90fd830c" VariantIndex="0" />
                 <Input Property="Visible" Macro="Station1HmiUpdate" Variable="con_a1b2c3d4_0190_4190_8190_000000000190" VariantIndex="0" />
               </Binding>
             </VideoBox>
@@ -728,7 +728,7 @@
               <SizeMode>Zoom</SizeMode>
               <TabIndex>1</TabIndex>
               <Binding>
-                <Input Property="Image" Macro="Station1MainLoop" Variable="con_61848f23_4d79_47d4_a950_c8af90fd830c" VariantIndex="0" />
+                <Input Property="Image" Macro="Station1Cycle" Variable="con_61848f23_4d79_47d4_a950_c8af90fd830c" VariantIndex="0" />
                 <Input Property="Visible" Macro="Station1HmiUpdate" Variable="con_a1b2c3d4_0191_4191_8191_000000000191" VariantIndex="0" />
               </Binding>
             </VideoBox>

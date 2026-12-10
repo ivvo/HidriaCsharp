@@ -80,7 +80,7 @@ public static class ProjectDocsGenerator
         d.Bullets(
             $"**Življenjski signal:** strojni vid v heartbeat DB menja bit1 vsakih 500 ms; `{SystemDbName}.Alive` ugasne, če se bit ne spremeni v 2 s.",
             "**Recept:** PLC zapiše `TypeNo`/`ProgramNo` (READ @0/@1). Strojni vid naloži recept `Recipes\\<Postaja>\\T<ttt>_P<ppp>.xml` in ju vrne v `TypeNo_Ack`/`ProgramNo_Ack` (WRITE @0/@1) → `RecipeOk`. Če recepta ni ali je `TypeNo` = 0 (ni izbire): ni echa, Status.Error = 1 (Ready = 0), `RecipeOk` = 0 – Start ne deluje. V načinu »Ročno« (Nastavitve postaje → Vir recepta) strojni vid vrne echo takoj.",
-            "**Status (WRITE @2):** bit0 Ready (povezava, brez napake, recept naložen, kamera v redu), bit1 Error, bit2 PartBad (katerikoli rezultat izven mej ali brez meritve).",
+            "**Status (WRITE @2):** bit0 Ready (povezava, brez napake, recept naložen, kamera v redu – v načinu GigE strojni vid kamero preverja vsako sekundo brez triggerja, zato Ready ob izpadu kamere pade v nekaj sekundah in se po vrnitvi kamere sam dvigne), bit1 Error, bit2 PartBad (katerikoli rezultat izven mej ali brez meritve).",
             "**Cikel:** PLC v `Trigger` (READ @2) zapiše novo številko 1..254 → en zajem + meritev. Strojni vid zapiše Status, vse rezultate in na koncu **potrditev** `Trigger_Ack` = ista številka v WRITE @3. Ob potrditvi so Status.PartBad in rezultati že veljavni (`FB_Vision.Done` jih zaklene).",
             "**Reset:** vrednost 0 ali 255 v `Trigger` – strojni vid jo takoj vrne v `Trigger_Ack`, brez cikla.",
             "**Ni meritve:** rezultat = −1E9 in PartBad = 1.",
@@ -201,10 +201,11 @@ public static class ProjectDocsGenerator
 
         d.H(1, "1. Kje se dela");
         d.P("Vsaka postaja ima isto verigo makrofiltrov; programer strojnega vida ureja **samo dva**: meritev in izris. Vse ostalo (zajem, OK/NOK, PLC, tabela, graf, shranjevanje slik) je pripravljeno in se ne spreminja.");
-        d.Code("StationKTask → StationKMainLoop → StationKAcquire (zajem)\n" +
-               "                              → StationKMeasure   ← MERITEV (vision program)\n" +
-               "                              → StationKDraw      ← IZRIS na sliko\n" +
-               "                              → StationKProcessResult (OK/NOK, PLC, shranjevanje) → StationKUpdateTable");
+        d.Code("StationKTask → StationKMainLoop (čaka trigger; brez triggerja preverja kamero: StationKCameraCheck)\n" +
+               "             → StationKCycle → StationKAcquire (zajem)\n" +
+               "                             → StationKMeasure   ← MERITEV (vision program)\n" +
+               "                             → StationKDraw      ← IZRIS na sliko\n" +
+               "                             → StationKProcessResult (OK/NOK, PLC, shranjevanje) → StationKUpdateTable");
         d.Table(new[] { "Postaja", "Ime", "Meritev (vision program)", "Izris", "Prej (stara imena)" },
             m.Stations.Select((s, i) => Row(Id(i + 1), s.DisplayName, $"`{Id(i + 1)}Measure`", $"`{Id(i + 1)}Draw`", $"{Id(i + 1)}_HMI_ImageProcessing / {Id(i + 1)}_HMI_Drawing")));
         d.P("V Aurori: Project Explorer → dvoklik na makrofilter (npr. `Station1Measure`).");
@@ -223,7 +224,7 @@ public static class ProjectDocsGenerator
             "**Vhodi:** `inImage` (iz `StationKMeasure.outImage`), `inSegments`, `inSegments2` (geometrija iz meritve).",
             "**Izhod:** `outImageStationK` – slika z oznakami, ki jo kaže VideoBox na strani postaje. V `SavedFiles\\StationK\\OK|NOK` se shrani **izvirna** zajeta slika (brez oznak), da jo lahko kasneje znova obdelaš.",
             "Risalni filtri (Toolbox → Image Drawing): `DrawSegments_SingleColor`, `DrawCircles_SingleColor`, `DrawPoints…`, `DrawStrings…`; barva `Pixel(X=R, Y=G, Z=B)`.",
-            "Za izris česa novega: v `StationKMeasure` dodaj izhod (npr. `Circle2DArray? outCircles`), v `StationKDraw` vhod, in ju poveži v `StationKMainLoop`.");
+            "Za izris česa novega: v `StationKMeasure` dodaj izhod (npr. `Circle2DArray? outCircles`), v `StationKDraw` vhod, in ju poveži v `StationKCycle`.");
 
         d.H(1, "4. Rezultati po postajah");
         for (var k = 1; k <= m.Stations.Count; k++)
