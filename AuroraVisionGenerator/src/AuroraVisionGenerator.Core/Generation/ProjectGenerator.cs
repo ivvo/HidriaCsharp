@@ -73,6 +73,10 @@ public static class ProjectGenerator
             var target = Path.Combine(outputDirectory, "Files", Path.GetFileName(u));
             if (!File.Exists(target)) File.Copy(u, target);
         }
+        // začetne nastavitve (prvi zagon): jezik in tema iz privzetih vrednosti globalov HmiLanguage / HmiTheme (sicer ostaneta
+        // izbirnika na HMI prazna, ker se nastavitve naložijo le, če datoteka obstaja); ostala polja SettingsLoadAll vzame iz globalov (inDefault)
+        var settings = Path.Combine(outputDirectory, "Files", "AppSettings.xml");
+        if (!File.Exists(settings)) File.WriteAllText(settings, DefaultSettingsXml(code), new System.Text.UTF8Encoding(false));
         var recipeTemplate = Directory.GetFiles(Path.Combine(tpl, "Recipes", "Station1"), "*.xml");
         for (var k = 1; k <= model.Stations.Count; k++)
         {
@@ -147,6 +151,16 @@ public static class ProjectGenerator
     }
 
     /// <summary>.avview (predogled) se sklicuje na nit Station1Task; v načinu ene niti je to StationsTask.</summary>
+    /// <summary>Začetni Files\AppSettings.xml: samo /Settings/Hmi/Theme in /Settings/Hmi/Language (privzeti vrednosti globalov predloge).</summary>
+    public static string DefaultSettingsXml(AvcodeDocument code)
+    {
+        static string Val(AvcodeDocument c, string name) =>
+            System.Security.SecurityElement.Escape((c.FindGlobal(name) ?? throw new InvalidDataException($"Predloga: global {name} ne obstaja.")).Value?.Trim('"') ?? "");
+        return "<?xml version=\"1.0\"?>\r\n<Settings>\r\n\t<Hmi>\r\n" +
+               $"\t\t<Theme>{Val(code, "HmiTheme")}</Theme>\r\n\t\t<Language>{Val(code, "HmiLanguage")}</Language>\r\n" +
+               "\t</Hmi>\r\n</Settings>\r\n";
+    }
+
     private static string ViewText(string s, VisionProject model) =>
         model.Threading == StationThreading.SingleThread ? s.Replace("Start=\"Station1Task\"", "Start=\"StationsTask\"") : s;
 

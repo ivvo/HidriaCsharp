@@ -169,6 +169,25 @@ public class GeneratorTests
     }
 
     [Fact]
+    public void AppSettings_DefaultLanguageAndTheme_NotOverwritten()
+    {
+        var outDir = NewOutputDir("Zacetne");
+        ProjectGenerator.Generate(TemplateModel(2), outDir, TemplatePaths.Dir);
+        var path = Path.Combine(outDir, "Files", "AppSettings.xml");
+        var xml = System.Xml.Linq.XDocument.Load(path);
+        Assert.Equal("Slovensko", xml.Root!.Element("Hmi")!.Element("Language")!.Value);
+        Assert.Equal("Hidria svetla", xml.Root!.Element("Hmi")!.Element("Theme")!.Value);
+        // XPath-i iz SettingsLoadAll
+        var code = AvcodeDocument.Load(Path.Combine(outDir, "Zacetne.avcode"));
+        var load = string.Join("\n", code.FindFunction("SettingsLoadAll")!.Body);
+        Assert.Contains("inXPath: \"/Settings/Hmi/Language\"", load);
+        Assert.Contains("inXPath: \"/Settings/Hmi/Theme\"", load);
+        File.WriteAllText(path, "<Settings/>");
+        ProjectGenerator.Generate(TemplateModel(2), outDir, TemplatePaths.Dir);
+        Assert.Equal("<Settings/>", File.ReadAllText(path));
+    }
+
+    [Fact]
     public void ServisAvuser_CopiedFromTemplate_NotOverwritten()
     {
         // Files\Servis.avuser (gesla PasswordPanel) je v predlogi generatorja samo lokalno (.gitignore) - brez nje test nima kaj preveriti
