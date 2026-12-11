@@ -177,6 +177,23 @@ public class GeneratorTests
         var xml = System.Xml.Linq.XDocument.Load(path);
         Assert.Equal("Slovensko", xml.Root!.Element("Hmi")!.Element("Language")!.Value);
         Assert.Equal("Hidria svetla", xml.Root!.Element("Hmi")!.Element("Theme")!.Value);
+        // vrednosti iz opisa (HMI kontrole z Output vezavo bi sicer vsilile svoje statične vrednosti)
+        var m = TemplateModel(2);
+        m.ApplyDefaults();
+        m.Stations[1].AcquisitionMode = AcquisitionMode.GigECamera;
+        m.Stations[1].CameraAddress = "192.168.0.77";
+        m.Stations[0].AcquisitionMode = AcquisitionMode.Directory;
+        m.Stations[0].ImageFolder = @"C:\Slike\Postaja 1";
+        var outDir2 = NewOutputDir("ZacetneOpis");
+        ProjectGenerator.Generate(m, outDir2, TemplatePaths.Dir);
+        var x2 = System.Xml.Linq.XDocument.Load(Path.Combine(outDir2, "Files", "AppSettings.xml")).Root!;
+        Assert.Equal(m.Plc.Ip, x2.Element("Communication")!.Element("IpAddress")!.Value);
+        Assert.Equal(m.Stations[1].ReadDb.ToString(), x2.Element("Station2")!.Element("ReadDB")!.Value);
+        Assert.Equal("GigE Camera", x2.Element("Station2")!.Element("AcquisitionMode")!.Value);
+        Assert.Equal("192.168.0.77", x2.Element("Station2")!.Element("CameraAddress")!.Value);
+        Assert.Equal("Directory", x2.Element("Station1")!.Element("AcquisitionMode")!.Value);
+        Assert.Equal(@"C:\Slike\Postaja 1", x2.Element("Station1")!.Element("ImageFolder")!.Value);
+        Assert.Equal("Slovensko", x2.Element("Hmi")!.Element("Language")!.Value);
         // XPath-i iz SettingsLoadAll
         var code = AvcodeDocument.Load(Path.Combine(outDir, "Zacetne.avcode"));
         var load = string.Join("\n", code.FindFunction("SettingsLoadAll")!.Body);

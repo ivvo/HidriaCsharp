@@ -153,7 +153,7 @@ public static class ProjectUpdater
             var added = newModel.Stations.Count - oldModel.Stations.Count;
             result.Messages.Add($"Posodobljeno: {projectDir} ({oldModel.Stations.Count} → {newModel.Stations.Count} postaj{(added > 0 ? $", dodanih {added}" : "")}).");
             result.Messages.Add($"Varnostna kopija: {backup}");
-            result.Messages.AddRange(gen.Messages.Where(m => m.StartsWith("PLC:")));
+            result.Messages.AddRange(gen.Messages.Where(m => m.StartsWith("PLC:") || m.StartsWith("OPOZORILO:")));
             foreach (var l in locked) result.Messages.Add($"OPOZORILO: {l} je odprta v drugem programu – ni posodobljena.");
             return result;
         }

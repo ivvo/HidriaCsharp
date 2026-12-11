@@ -128,7 +128,9 @@ public partial class MainWindow : Window
     {
         CommitEdits();
         var errors = _project.Check();
-        if (errors.Count == 0) { Info($"Preverba: ni napak ({_project.Stations.Count} postaj, {_project.Stations.Sum(s => s.Results.Count)} rezultatov)."); return; }
+        var warnings = _project.Warnings();
+        if (errors.Count == 0) { foreach (var w in Enumerable.Reverse(warnings)) Info("OPOZORILO: " + w); Info($"Preverba: ni napak ({_project.Stations.Count} postaj, {_project.Stations.Sum(s => s.Results.Count)} rezultatov)."); return; }
+        foreach (var w in Enumerable.Reverse(warnings)) Info("OPOZORILO: " + w);
         foreach (var err in Enumerable.Reverse(errors)) Info("NAPAKA: " + err);
         Info($"Preverba: {errors.Count} napak.");
     }

@@ -53,6 +53,7 @@ public static class ProjectGenerator
         var view = ViewText(File.ReadAllText(Path.Combine(tpl, TemplateName + ".avview")), model);
 
         var result = new GenerationResult { OutputDirectory = Path.GetFullPath(outputDirectory), ProjectFile = Path.Combine(Path.GetFullPath(outputDirectory), name + ".avproj") };
+        result.Messages.AddRange(model.Warnings().Select(w => "OPOZORILO: " + w));
         result.Issues.AddRange(ProjectValidator.Validate(code, hmi, view));
         hmi.EnsureWellFormedXml();
 
@@ -73,8 +74,8 @@ public static class ProjectGenerator
             var target = Path.Combine(outputDirectory, "Files", Path.GetFileName(u));
             if (!File.Exists(target)) File.Copy(u, target);
         }
-        // začetne nastavitve (prvi zagon): jezik in tema iz privzetih vrednosti globalov HmiLanguage / HmiTheme (sicer ostaneta
-        // izbirnika na HMI prazna, ker se nastavitve naložijo le, če datoteka obstaja); ostala polja SettingsLoadAll vzame iz globalov (inDefault)
+        // začetne nastavitve (prvi zagon): vse vrednosti iz opisa (PLC, postaje, jezik, tema …) – HMI kontrole z Output vezavo
+        // bi sicer ob zagonu vsilile svoje statične vrednosti (prazna mapa slik, način zajema Directory); obstoječe datoteke ne prepiše
         var settings = Path.Combine(outputDirectory, "Files", "AppSettings.xml");
         if (!File.Exists(settings)) File.WriteAllText(settings, DefaultSettingsXml(code), new System.Text.UTF8Encoding(false));
         var recipeTemplate = Directory.GetFiles(Path.Combine(tpl, "Recipes", "Station1"), "*.xml");
@@ -150,17 +151,62 @@ public static class ProjectGenerator
         return sb.Append("</Recipe>\r\n").ToString();
     }
 
-    /// <summary>.avview (predogled) se sklicuje na nit Station1Task; v načinu ene niti je to StationsTask.</summary>
-    /// <summary>Začetni Files\AppSettings.xml: samo /Settings/Hmi/Theme in /Settings/Hmi/Language (privzeti vrednosti globalov predloge).</summary>
+    /// <summary>
+    /// Začetni Files\AppSettings.xml: vsa polja, ki jih nalagata SettingsLoadAll in Station&lt;K&gt;SettingsLoad
+    /// (pari inXPath "/Settings/&lt;Skupina&gt;/&lt;Polje&gt;" + inDefault &lt;global&gt;), z vrednostmi globalov generiranega
+    /// projekta (= vrednosti iz opisa AVG). Potrebno, ker HMI kontrola z Output vezavo ob zagonu globalu vsili svojo
+    /// statično vrednost (prazna mapa, Selection 0) – vrednosti iz opisa pridejo v projekt samo prek nastavitev.
+    /// Globali brez privzete vrednosti se izpustijo.
+    /// </summary>
     public static string DefaultSettingsXml(AvcodeDocument code)
     {
-        static string Val(AvcodeDocument c, string name) =>
-            System.Security.SecurityElement.Escape((c.FindGlobal(name) ?? throw new InvalidDataException($"Predloga: global {name} ne obstaja.")).Value?.Trim('"') ?? "");
-        return "<?xml version=\"1.0\"?>\r\n<Settings>\r\n\t<Hmi>\r\n" +
-               $"\t\t<Theme>{Val(code, "HmiTheme")}</Theme>\r\n\t\t<Language>{Val(code, "HmiLanguage")}</Language>\r\n" +
-               "\t</Hmi>\r\n</Settings>\r\n";
+        var lines = code.ToTextFile().Lines;
+        var groups = new List<(string Area, List<(string Field, string Global)> Fields)>();
+        var seen = new HashSet<string>();
+        for (var i = 0; i < lines.Count; i++)
+        {
+            var m = SettingsXPathRx.Match(lines[i]);
+            if (!m.Success) continue;
+            string? global = null;
+            for (var j = i + 1; j < Math.Min(i + 4, lines.Count) && global == null; j++)
+            {
+                var d = SettingsDefaultRx.Match(lines[j]);
+                if (d.Success) global = d.Groups[1].Value;
+            }
+            var area = m.Groups[1].Value;
+            if (global == null || !seen.Add(area + "/" + m.Groups[2].Value)) continue;
+            var fields = groups.FirstOrDefault(x => x.Area == area).Fields;
+            if (fields == null) { fields = new List<(string, string)>(); groups.Add((area, fields)); }
+            fields.Add((m.Groups[2].Value, global));
+        }
+        var sb = new System.Text.StringBuilder("<?xml version=\"1.0\"?>\r\n<Settings>\r\n");
+        foreach (var (area, fields) in groups)
+        {
+            var body = new System.Text.StringBuilder();
+            foreach (var (field, global) in fields)
+            {
+                // inDefault je global (npr. CommunicationStation2ReadDB) ali žica s pretvorbo (Directory/GevAddress → con_ld1_d_…);
+                // v drugem primeru velja konvencija global = <Skupina><Polje>. Vrednost iz vrstice (AvcodeGlobal.Value ostane
+                // vrednost predloge, generator spremeni le Line).
+                var gl = code.FindGlobal(global) ?? code.FindGlobal(area + field);
+                var vm = gl != null ? GlobalValueRx.Match(gl.Line) : Match.Empty;
+                if (vm.Success) body.Append($"\t\t<{field}>{System.Security.SecurityElement.Escape(Unquote(vm.Groups[1].Value.Trim()))}</{field}>\r\n");
+            }
+            if (body.Length > 0) sb.Append($"\t<{area}>\r\n").Append(body).Append($"\t</{area}>\r\n");
+        }
+        return sb.Append("</Settings>\r\n").ToString();
     }
 
+    private static readonly Regex SettingsXPathRx = new(@"inXPath:\s*""/Settings/(\w+)/(\w+)""", RegexOptions.Compiled);
+    private static readonly Regex SettingsDefaultRx = new(@"^\s*inDefault:\s*(\w+)\s*$", RegexOptions.Compiled);
+    private static readonly Regex GlobalValueRx = new(@"^extern public \S+ \w+ = (.+)$", RegexOptions.Compiled);
+
+    private static string Unquote(string literal) =>
+        literal.Length >= 2 && literal[0] == '"' && literal[^1] == '"'
+            ? literal[1..^1].Replace("\\\"", "\"").Replace("\\\\", "\\")
+            : literal;
+
+    /// <summary>.avview (predogled) se sklicuje na nit Station1Task; v načinu ene niti je to StationsTask.</summary>
     private static string ViewText(string s, VisionProject model) =>
         model.Threading == StationThreading.SingleThread ? s.Replace("Start=\"Station1Task\"", "Start=\"StationsTask\"") : s;
 

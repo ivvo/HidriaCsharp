@@ -75,8 +75,6 @@ public sealed class VisionProject : ObservableObject
             var id = $"{StationId(i)} ({s.DisplayName})";
             if (string.IsNullOrWhiteSpace(s.DisplayName)) errors.Add($"{StationId(i)}: manjka prikazno ime.");
             if (s.Results.Count is < 1 or > 16) errors.Add($"{id}: število rezultatov mora biti 1..16 (je {s.Results.Count}).");
-            if (s.AcquisitionMode == AcquisitionMode.GigECamera && string.IsNullOrWhiteSpace(s.CameraAddress))
-                errors.Add($"{id}: za GigE kamero vpiši naslov kamere.");
             for (var r = 0; r < s.Results.Count; r++)
             {
                 var res = s.Results[r];
@@ -89,6 +87,21 @@ public sealed class VisionProject : ObservableObject
         foreach (var dup in dbs.GroupBy(d => d).Where(g => g.Count() > 1))
             errors.Add($"DB{dup.Key} je uporabljen večkrat.");
         return errors;
+    }
+
+    /// <summary>Opozorila (generiranje vseeno steče), npr. GigE postaja brez naslova kamere – naslov se vpiše na HMI.</summary>
+    public List<string> Warnings()
+    {
+        var warnings = new List<string>();
+        for (var i = 0; i < Stations.Count; i++)
+        {
+            var s = Stations[i];
+            if (s.AcquisitionMode == AcquisitionMode.Directory && string.IsNullOrWhiteSpace(s.ImageFolder))
+                warnings.Add($"{StationId(i)} ({s.DisplayName}): mapa izvornih slik ni vpisana – izberi jo na HMI (Nastavitve → zavihek postaje → Shrani nastavitve); do takrat zajem iz mape ne dela.");
+            if (s.AcquisitionMode == AcquisitionMode.GigECamera && string.IsNullOrWhiteSpace(s.CameraAddress))
+                warnings.Add($"{StationId(i)} ({s.DisplayName}): naslov GigE kamere ni vpisan – vpiši ga na HMI (Nastavitve → zavihek postaje → Shrani nastavitve); do takrat postaja javlja napako kamere.");
+        }
+        return warnings;
     }
 
     private static readonly JsonSerializerOptions JsonOptions = new()

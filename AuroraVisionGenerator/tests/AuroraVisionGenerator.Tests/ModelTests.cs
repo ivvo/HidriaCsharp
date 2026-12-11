@@ -49,4 +49,16 @@ public class ModelTests
         Assert.Contains(errors, e => e.Contains("spodnjo mejo"));
         Assert.Contains(errors, e => e.Contains("1..16"));
     }
+    [Fact]
+    public void GigEWithoutAddress_IsWarningNotError()
+    {
+        var p = Sample();
+        p.ApplyDefaults();
+        p.Stations[0].AcquisitionMode = AcquisitionMode.GigECamera;
+        p.Stations[0].CameraAddress = "";
+        Assert.Empty(p.Check());
+        Assert.Contains(p.Warnings(), w => w.Contains("naslov GigE kamere"));
+        p.Stations[0].CameraAddress = "192.168.0.36";
+        Assert.DoesNotContain(p.Warnings(), w => w.Contains("naslov GigE kamere"));
+    }
 }
