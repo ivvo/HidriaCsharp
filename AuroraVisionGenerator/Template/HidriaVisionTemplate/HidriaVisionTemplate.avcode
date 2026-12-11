@@ -1467,7 +1467,7 @@ True:
 	)
 }
 
-//:TIP Zajem slike glede na Station1AcquisitionMode: GigE Camera = programsko proženje (TriggerSoftware) in zajem s časovno omejitvijo 2000 ms (Nil = kamera ni poslala slike); sicer naslednja slika iz mape Station1ImageFolder.
+//:TIP Zajem slike glede na Station1AcquisitionMode: GigE Camera = programsko proženje (TriggerSoftware) in zajem s časovno omejitvijo 2000 ms (Nil = kamera ni poslala slike); sicer naslednja slika iz mape Station1ImageFolder (prazna ali neobstoječa mapa ali mapa brez slik = Nil, napaka postaje).
 public Station1Acquire(String inAcquisitionMode, Image? outImage) step(inAcquisitionMode)
 {
 "GigE Camera":
@@ -1563,6 +1563,135 @@ public Station1Acquire(String inAcquisitionMode, Image? outImage) step(inAcquisi
 	outImage = con_a1b2c3d4_0037_4037_8037_000000000037
 
 default:
+	//Zajem iz mape. Prazna ali neobstojeca mapa Station1ImageFolder bi v EnumerateImages vrgla DOMAIN_ERROR, ki ga catch IO_ERROR v Station1MainLoop ne ujame - program bi se ustavil; mapa brez slik pa bi tiho koncala iteracijo (brez Loga). Zato najprej preverimo: neuporabna mapa = Nil slika (kot zgresen trigger kamere: Station1AcquireTimeout -> napaka postaje + Log).
+	expression
+	{
+		Directory inDir
+		Bool outSet = "inDir <> \"\""
+	}
+	(
+		inDir: Station1ImageFolder
+		outSet: con_acq_dirset
+	)
+
+	Station1AcquireFromFolder
+	(
+		inFolderSet: con_acq_dirset
+		outImage: con_acq_dirimg
+	)
+
+	outImage = con_acq_dirimg
+}
+
+//:TIP Zajem iz mape: če je Station1ImageFolder vpisana, preveri, ali mapa obstaja (TestDirectoryExists) in ali so v njej slike; sicer Nil slika (napaka postaje v Station1AcquireTimeout, program teče naprej).
+public Station1AcquireFromFolder(Bool inFolderSet, Image? outImage) step(inFolderSet)
+{
+False:
+	//Mapa izvornih slik ni vpisana (Nastavitve -> zavihek postaje).
+	outImage = Nil
+
+True:
+	TestDirectoryExists
+	(
+		inDirectory: Station1ImageFolder
+		outExists: con_acf_exists
+	)
+
+	Station1AcquireEnumerate
+	(
+		inExists: con_acf_exists
+		outImage: con_acf_img
+	)
+
+	outImage = con_acf_img
+}
+
+//:TIP Mapa obstaja: preveri, ali so v njej slike (bmp, png, jpg, tif); če ni nobene ali mapa ne obstaja = Nil slika.
+public Station1AcquireEnumerate(Bool inExists, Image? outImage) step(inExists)
+{
+False:
+	//Mapa izvornih slik ne obstaja na tem PC-ju.
+	outImage = Nil
+
+True:
+	//EnumerateImages je generator zanke: v mapi brez slik NE vrze napake, ampak tiho konca iteracijo Station1MainLoop (brez Loga, trigger ostane v vrsti, cikel se ponavlja). Zato najprej prestejemo slike (formati kot ImageFileFormat; maska ne loci velikih/malih crk).
+	FindFiles
+	(
+		inStartDirectory: Station1ImageFolder
+		inMask: "*.bmp"
+		inSubdirs: False
+		inSortingOrder: Nil
+		outFilePaths: con_aen_bmp
+		outFileNames: Nil
+		outFound: Nil
+	)
+
+	FindFiles
+	(
+		inStartDirectory: Station1ImageFolder
+		inMask: "*.png"
+		inSubdirs: False
+		inSortingOrder: Nil
+		outFilePaths: con_aen_png
+		outFileNames: Nil
+		outFound: Nil
+	)
+
+	FindFiles
+	(
+		inStartDirectory: Station1ImageFolder
+		inMask: "*.jp*g"
+		inSubdirs: False
+		inSortingOrder: Nil
+		outFilePaths: con_aen_jpg
+		outFileNames: Nil
+		outFound: Nil
+	)
+
+	FindFiles
+	(
+		inStartDirectory: Station1ImageFolder
+		inMask: "*.tif*"
+		inSubdirs: False
+		inSortingOrder: Nil
+		outFilePaths: con_aen_tif
+		outFileNames: Nil
+		outFound: Nil
+	)
+
+	expression
+	{
+		FileArray inBmp
+		FileArray inPng
+		FileArray inJpg
+		FileArray inTif
+		Bool outHasImages = "inBmp.Count + inPng.Count + inJpg.Count + inTif.Count > 0"
+	}
+	(
+		inBmp: con_aen_bmp
+		inPng: con_aen_png
+		inJpg: con_aen_jpg
+		inTif: con_aen_tif
+		outHasImages: con_aen_has
+	)
+
+	Station1AcquireNextImage
+	(
+		inHasImages: con_aen_has
+		outImage: con_aen_img
+	)
+
+	outImage = con_aen_img
+}
+
+//:TIP Naslednja slika iz mape Station1ImageFolder (EnumerateImages, po imenu, ponavljanje); v mapi ni slik = Nil slika.
+public Station1AcquireNextImage(Bool inHasImages, Image? outImage) step(inHasImages)
+{
+False:
+	//V mapi ni nobene slike.
+	outImage = Nil
+
+True:
 	//:HIDDENPORT[inFileType] TRUE
 	//:HIDDENPORT[inSortingOrder] TRUE
 	//:HIDDENPORT[inRepeat] TRUE
@@ -2127,7 +2256,7 @@ public Station1ProcessResult(ClockTime inStartTime, Real? inResult, Real? inResu
 	)
 }
 
-//:TIP Kamera v času ni poslala slike: napaka postaje, štetje napake kamere in zapis v dnevnik. PLC ack ne dobi (vidi Status Error).
+//:TIP Ni slike (kamera v času ni poslala slike ali mapa slik ni vpisana, ne obstaja ali je brez slik): napaka postaje, štetje napake zajema in zapis v dnevnik. PLC ack ne dobi (vidi Status Error).
 public Station1AcquireTimeout(Bool inMissing) step(inMissing)
 {
 False:
@@ -2146,12 +2275,25 @@ True:
 		inStation1Error: True
 	)
 
+	//Sporocilo glede na nacin zajema (Station1AcquisitionMode ima HMI Output -> beremo ga direktno po imenu, Gotcha 9).
+	expression
+	{
+		String inMode
+		String outMessage = "inMode == \"GigE Camera\" ? \"Camera timeout: no image after trigger\" : \"No image from folder\""
+		String outDetails = "inMode == \"GigE Camera\" ? \"Kamera po TriggerSoftware v 2000 ms ni poslala slike - preveri povezavo (1 Gbit/s), osvetlitev in trigger nastavitve kamere\" : \"Mapa izvornih slik ni vpisana, ne obstaja ali v njej ni slik (bmp, png, jpg, tif) - Nastavitve -> zavihek postaje -> Mapa izvornih slik, nato Shrani nastavitve\""
+	}
+	(
+		inMode: Station1AcquisitionMode
+		outMessage: con_ato_msg
+		outDetails: con_ato_det
+	)
+
 	LogEvent
 	(
 		inSeverity: "Error"
 		inStation: "Station1"
-		inMessage: "Camera timeout: no image after trigger"
-		inDetails: "Kamera po TriggerSoftware v 2000 ms ni poslala slike - preveri povezavo (1 Gbit/s), osvetlitev in trigger nastavitve kamere"
+		inMessage: con_ato_msg
+		inDetails: con_ato_det
 	)
 }
 
