@@ -344,7 +344,11 @@ public class GeneratorTests
         // faza 3: PLC + navodila
         var scl = File.ReadAllText(Path.Combine(outDir, "PLC", "Rez_PLC.scl"));
         Assert.Contains("DATA_BLOCK \"VISION_Station1_Write\"", scl);
-        Assert.Contains("Result : Array[1..1] of Real;", scl);
+        Assert.Contains("Result : Array[1..1] of Real;", scl);   // _Write DB postaje z 1 rezultatom
+        // _HMI DB postaje z 1 rezultatom: najmanj 2 elementa (TIA iz Array[1..1] ne naredi HMI polja)
+        var hmiDb1 = scl.Substring(scl.IndexOf("DATA_BLOCK \"VISION_Station1_HMI\""));
+        hmiDb1 = hmiDb1.Substring(0, hmiDb1.IndexOf("END_DATA_BLOCK"));
+        Assert.Contains("Result : Array[1..2] of Real;", hmiDb1);
         Assert.Contains("Result : Array[1..3] of Real;", scl);
         Assert.Contains("Result : Array[1..16] of Real;", scl);
         Assert.Contains("\"FB_Vision_Station3_DB\"(Start := \"VISION_Station3_HMI\".Start,", scl);

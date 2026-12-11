@@ -146,7 +146,12 @@ public static class PlcSclGenerator
             L("      Timeout : Bool;        // ni odgovora v casu ResponseTime");
             L("      PartBad : Bool;        // zadnji kos NOK (zaklenjen ob Done)");
             L("      PartOk : Bool;         // zadnji kos OK (zaklenjen ob Done)");
-            L($"      Result : Array[1..{n}] of Real;   // zadnji rezultati (zaklenjeni ob Done)");
+            // HMI DB: najmanj 2 elementa. TIA iz Array[1..1] ob vleku DB-ja v HMI tabelo tagov ne naredi polja
+            // (tag ..._Result{} tipa Real, potrjeno 11. 12. 2026), zato zaslonov ..._Result[0] ne najde.
+            // Z 2 elementoma je tag polje kot pri ostalih postajah; FB_Vision kopira le 1..n.
+            L(n >= 2
+                ? $"      Result : Array[1..{n}] of Real;   // zadnji rezultati (zaklenjeni ob Done)"
+                : "      Result : Array[1..2] of Real;   // zadnji rezultat = Result[1] (Result[2] neuporabljen: TIA iz Array[1..1] ne naredi HMI polja)");
             L("      ReqNo : USInt;         // zadnja poslana stevilka zahteve");
             L("      CountOk : DInt;        // stevec OK");
             L("      CountNok : DInt;       // stevec NOK");
