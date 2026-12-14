@@ -3205,7 +3205,7 @@ public Station1HmiUpdate(Integer inStationIndex, Integer inActive, Bool inPhase)
 		Bool inError
 		Bool inPhase
 		Pixel outForeColor = "inError ? (inPhase ? Pixel(220,0,0,0) : ((inTheme == \"Hidria temna\") ? Pixel(255,255,255,0) : ((inTheme == \"Prvotna (črna)\") ? Pixel(255,255,255,0) : Pixel(4,62,135,0)))) : (inActive == inIndex ? ((inTheme == \"Hidria temna\") ? Pixel(255,255,255,0) : ((inTheme == \"Prvotna (črna)\") ? Pixel(255,255,255,0) : Pixel(4,62,135,0))) : ((inTheme == \"Hidria temna\") ? Pixel(184,199,216,0) : ((inTheme == \"Prvotna (črna)\") ? Pixel(128,128,128,0) : Pixel(107,124,144,0))))"
-		Pixel outNav = "(inActive == inIndex) ? ((inTheme == \"Hidria temna\") ? Pixel(30,52,78,0) : ((inTheme == \"Prvotna (črna)\") ? Pixel(60,64,70,0) : Pixel(214,224,236,0))) : ((inTheme == \"Hidria temna\") ? Pixel(14,20,28,0) : ((inTheme == \"Prvotna (črna)\") ? Pixel(21,23,27,0) : Pixel(240,240,240,0)))"
+		Pixel outNav = "(inActive == inIndex) ? ((inTheme == \"Hidria temna\") ? Pixel(30,52,78,0) : ((inTheme == \"Prvotna (črna)\") ? Pixel(60,64,70,0) : Pixel(214,224,236,0))) : ((inTheme == \"Hidria temna\") ? Pixel(14,20,28,0) : ((inTheme == \"Prvotna (črna)\") ? Pixel(21,23,27,0) : Pixel(255,255,255,0)))"
 	}
 	(
 		inTheme: HmiTheme
@@ -5979,9 +5979,10 @@ public HmiThemeColors()
 		String inTheme
 		Integer inActive
 		Pixel outBg = "(inTheme == \"Hidria temna\") ? Pixel(14,20,28,0) : ((inTheme == \"Prvotna (črna)\") ? Pixel(0,0,0,0) : Pixel(240,240,240,0))"
+		Pixel outStationBg = "(inTheme == \"Hidria temna\") ? Pixel(14,20,28,0) : ((inTheme == \"Prvotna (črna)\") ? Pixel(0,0,0,0) : Pixel(255,255,255,0))"
 		Pixel outHead = "(inTheme == \"Hidria temna\") ? Pixel(29,83,131,0) : ((inTheme == \"Prvotna (črna)\") ? Pixel(0,0,0,0) : Pixel(29,83,131,0))"
 		Pixel outHeadText = "(inTheme == \"Hidria temna\") ? Pixel(255,255,255,0) : ((inTheme == \"Prvotna (črna)\") ? Pixel(255,255,255,0) : Pixel(255,255,255,0))"
-		Pixel outNavPanel = "((inTheme == \"Hidria temna\") ? Pixel(14,20,28,0) : ((inTheme == \"Prvotna (črna)\") ? Pixel(21,23,27,0) : Pixel(240,240,240,0)))"
+		Pixel outNavPanel = "((inTheme == \"Hidria temna\") ? Pixel(14,20,28,0) : ((inTheme == \"Prvotna (črna)\") ? Pixel(21,23,27,0) : Pixel(255,255,255,0)))"
 		Pixel outStatusText = "((inTheme == \"Hidria temna\") ? Pixel(184,199,216,0) : ((inTheme == \"Prvotna (črna)\") ? Pixel(255,255,255,0) : Pixel(51,71,94,0)))"
 		Pixel outCard = "(inTheme == \"Hidria temna\") ? Pixel(23,33,45,0) : ((inTheme == \"Prvotna (črna)\") ? Pixel(21,23,27,0) : Pixel(255,255,255,0))"
 		Pixel outCardHead = "(inTheme == \"Hidria temna\") ? Pixel(29,63,99,0) : ((inTheme == \"Prvotna (črna)\") ? Pixel(0,0,0,0) : Pixel(29,83,131,0))"
@@ -6005,13 +6006,14 @@ public HmiThemeColors()
 		Pixel outNokText = "(inTheme == \"Hidria temna\") ? Pixel(30,42,56,0) : ((inTheme == \"Prvotna (črna)\") ? Pixel(255,255,255,0) : Pixel(30,42,56,0))"
 		Bool outModernNav = "inTheme <> \"Prvotna (črna)\""
 		Bool outClassicNav = "inTheme == \"Prvotna (črna)\""
-		Pixel outNavLog = "(inActive == 98) ? ((inTheme == \"Hidria temna\") ? Pixel(30,52,78,0) : ((inTheme == \"Prvotna (črna)\") ? Pixel(60,64,70,0) : Pixel(214,224,236,0))) : ((inTheme == \"Hidria temna\") ? Pixel(14,20,28,0) : ((inTheme == \"Prvotna (črna)\") ? Pixel(21,23,27,0) : Pixel(240,240,240,0)))"
-		Pixel outNavSettings = "(inActive == 99) ? ((inTheme == \"Hidria temna\") ? Pixel(30,52,78,0) : ((inTheme == \"Prvotna (črna)\") ? Pixel(60,64,70,0) : Pixel(214,224,236,0))) : ((inTheme == \"Hidria temna\") ? Pixel(14,20,28,0) : ((inTheme == \"Prvotna (črna)\") ? Pixel(21,23,27,0) : Pixel(240,240,240,0)))"
+		Pixel outNavLog = "(inActive == 98) ? ((inTheme == \"Hidria temna\") ? Pixel(30,52,78,0) : ((inTheme == \"Prvotna (črna)\") ? Pixel(60,64,70,0) : Pixel(214,224,236,0))) : ((inTheme == \"Hidria temna\") ? Pixel(14,20,28,0) : ((inTheme == \"Prvotna (črna)\") ? Pixel(21,23,27,0) : Pixel(255,255,255,0)))"
+		Pixel outNavSettings = "(inActive == 99) ? ((inTheme == \"Hidria temna\") ? Pixel(30,52,78,0) : ((inTheme == \"Prvotna (črna)\") ? Pixel(60,64,70,0) : Pixel(214,224,236,0))) : ((inTheme == \"Hidria temna\") ? Pixel(14,20,28,0) : ((inTheme == \"Prvotna (črna)\") ? Pixel(21,23,27,0) : Pixel(255,255,255,0)))"
 	}
 	(
 		inTheme: HmiTheme
 		inActive: HmiActiveStation
 		outBg: con_thm_bg
+		outStationBg: con_thm_stationbg
 		outHead: con_thm_head
 		outHeadText: con_thm_headtext
 		outNavPanel: con_thm_navpanel
