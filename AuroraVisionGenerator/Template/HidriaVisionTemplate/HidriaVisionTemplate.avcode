@@ -90,6 +90,7 @@ extern public String Station1RecipeSelected
 extern public Integer Station1RecipeNewType = 1
 extern public Integer Station1RecipeNewProgram = 1
 extern public Bool HmiServiceMode = False
+extern public Bool HmiCloseConfirmVisible = False
 extern public String HmiLanguage = "Slovensko"
 extern public String HmiTheme = "Hidria svetla"
 extern public Bool HmiSettingsLocked = True
@@ -3181,6 +3182,15 @@ public HmiMain() step
 		inActive: con_3012860c_dd31_4380_aea7_d5fcca3f7056
 		inPhase: con_a1b2c3d4_0163_4163_8163_000000000163
 	)
+
+	//Potrditveno okno izklopa (HmiCloseConfirmPanel.Visible): odpre ga gumb za izklop v glavi, zapreta Zapri / Prekliči.
+	parameters read
+	{
+		outputs: HmiCloseConfirmVisible
+	}
+	(
+		outHmiCloseConfirmVisible: con_a1b2c3d4_03a2_43a2_83a2_0000000003a2
+	)
 }
 
 //:TIP HMI postaje Station1: nav gumb (aktivna stran, utripanje ob napaki), statusni LED-i, kartica Zadnji rezultat (barva OK/NOK po temi) in vidnost panela Servis (servisni način in odklenjene Nastavitve).
@@ -4642,9 +4652,44 @@ public Station1ResetCounters()
 }
 
 //:USETYPE EVENTHANDLER
-//:TIP Gumb za izklop desno zgoraj v glavi HMI: zapis v dnevnik, nato zapre Aurora Vision Executor (taskkill brez /F = kot klik na X). V Studiu se okno ne zapre.
+//:TIP Gumb za izklop desno zgoraj v glavi HMI: odpre potrditveno okno HmiCloseConfirmPanel (Zapri / Prekliči).
 public HmiWindowClose_Click()
 {
+	//HmiCloseConfirmVisible je interna globala brez HMI Output vezave -> parameters write deluje; HmiMain jo bere za Visible okna.
+	parameters write
+	{
+		inputs: HmiCloseConfirmVisible
+	}
+	(
+		inHmiCloseConfirmVisible: True
+	)
+}
+
+//:USETYPE EVENTHANDLER
+//:TIP Potrditveno okno izklopa, gumb Prekliči: skrije okno, aplikacija teče naprej.
+public HmiWindowCloseCancel_Click()
+{
+	parameters write
+	{
+		inputs: HmiCloseConfirmVisible
+	}
+	(
+		inHmiCloseConfirmVisible: False
+	)
+}
+
+//:USETYPE EVENTHANDLER
+//:TIP Potrditveno okno izklopa, gumb Zapri: zapis v dnevnik, nato zapre Aurora Vision Executor (taskkill brez /F = kot klik na X). V Studiu se okno ne zapre.
+public HmiWindowCloseConfirm_Click()
+{
+	parameters write
+	{
+		inputs: HmiCloseConfirmVisible
+	}
+	(
+		inHmiCloseConfirmVisible: False
+	)
+
 	LogEvent
 	(
 		inSeverity: "Info"
@@ -7211,6 +7256,42 @@ public HmiLanguageTexts(File inFile)
 		inDefault: "Odjava"
 		outNode: Nil
 		outNodeValue: con_lng_SettingsLogoutButton
+	)
+
+	Xml_SelectSingleNodeValue_AsString
+	(
+		inNode: con_lng_root
+		inXPath: "/Language/HmiCloseConfirmTitle"
+		inDefault: "Zapri aplikacijo"
+		outNode: Nil
+		outNodeValue: con_lng_HmiCloseConfirmTitle
+	)
+
+	Xml_SelectSingleNodeValue_AsString
+	(
+		inNode: con_lng_root
+		inXPath: "/Language/HmiCloseConfirmText"
+		inDefault: "Program strojnega vida se bo ustavil in aplikacija se bo zaprla. Ali jo res želite zapreti?"
+		outNode: Nil
+		outNodeValue: con_lng_HmiCloseConfirmText
+	)
+
+	Xml_SelectSingleNodeValue_AsString
+	(
+		inNode: con_lng_root
+		inXPath: "/Language/HmiCloseConfirmYes"
+		inDefault: "Zapri"
+		outNode: Nil
+		outNodeValue: con_lng_HmiCloseConfirmYes
+	)
+
+	Xml_SelectSingleNodeValue_AsString
+	(
+		inNode: con_lng_root
+		inXPath: "/Language/HmiCloseConfirmNo"
+		inDefault: "Prekliči"
+		outNode: Nil
+		outNodeValue: con_lng_HmiCloseConfirmNo
 	)
 
 	//Napisi postaje 1 (generator AVG doda klic za vsako postajo).

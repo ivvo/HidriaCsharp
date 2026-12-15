@@ -1,8 +1,90 @@
 ﻿<HMI RelativeDPI="1">
+  <WindowMode>FullScreenStretch</WindowMode>
+  <ConsoleEnabled>False</ConsoleEnabled>
+  <ProgramControllerVisible>False</ProgramControllerVisible>
+  <ToolbarVisible>False</ToolbarVisible>
   <ClientSize>1890, 991</ClientSize>
   <BackColor>29, 83, 131</BackColor>
   <BackgroundImageLayout>Stretch</BackgroundImageLayout>
   <Controls>
+    <Panel>
+      <BackColor>255, 255, 255</BackColor>
+      <BorderStyle>FixedSingle</BorderStyle>
+      <Location>685, 385</Location>
+      <Name>HmiCloseConfirmPanel</Name>
+      <Size>520, 220</Size>
+      <TabIndex>5</TabIndex>
+      <Visible>False</Visible>
+      <Controls>
+        <Label>
+          <BackColor>29, 83, 131</BackColor>
+          <Font>Microsoft Sans Serif, 12pt, style=Bold</Font>
+          <ForeColor>255, 255, 255</ForeColor>
+          <Location>0, 0</Location>
+          <Name>HmiCloseConfirmTitle</Name>
+          <Padding>14, 0, 0, 0</Padding>
+          <Size>518, 44</Size>
+          <TabIndex>0</TabIndex>
+          <Text>Zapri aplikacijo</Text>
+          <TextAlign>MiddleLeft</TextAlign>
+          <Binding>
+            <Input Property="BackColor" Macro="HmiThemeColors" Variable="con_thm_head" VariantIndex="0" />
+            <Input Property="ForeColor" Macro="HmiThemeColors" Variable="con_thm_headtext" VariantIndex="0" />
+            <Input Property="Text" Macro="HmiLanguageTexts" Variable="con_lng_HmiCloseConfirmTitle" VariantIndex="0" />
+          </Binding>
+        </Label>
+        <Label>
+          <Font>Microsoft Sans Serif, 11pt</Font>
+          <ForeColor>30, 42, 56</ForeColor>
+          <Location>20, 60</Location>
+          <Name>HmiCloseConfirmText</Name>
+          <Size>478, 70</Size>
+          <TabIndex>1</TabIndex>
+          <Text>Program strojnega vida se bo ustavil in aplikacija se bo zaprla. Ali jo res želite zapreti?</Text>
+          <TextAlign>MiddleLeft</TextAlign>
+          <Binding>
+            <Input Property="ForeColor" Macro="HmiThemeColors" Variable="con_thm_text" VariantIndex="0" />
+            <Input Property="Text" Macro="HmiLanguageTexts" Variable="con_lng_HmiCloseConfirmText" VariantIndex="0" />
+          </Binding>
+        </Label>
+        <ImpulseButton>
+          <BackColor>29, 83, 131</BackColor>
+          <Font>Microsoft Sans Serif, 11pt, style=Bold</Font>
+          <ForeColor>255, 255, 255</ForeColor>
+          <Location>166, 150</Location>
+          <Name>HmiCloseConfirmNo</Name>
+          <Size>160, 45</Size>
+          <TabIndex>2</TabIndex>
+          <Text>Prekliči</Text>
+          <UseVisualStyleBackColor>False</UseVisualStyleBackColor>
+          <Binding>
+            <Input Property="BackColor" Macro="HmiThemeColors" Variable="con_thm_btn" VariantIndex="0" />
+            <Input Property="ForeColor" Macro="HmiThemeColors" Variable="con_thm_btntext" VariantIndex="0" />
+            <Input Property="Text" Macro="HmiLanguageTexts" Variable="con_lng_HmiCloseConfirmNo" VariantIndex="0" />
+            <Event Name="Click" Handler="HmiWindowCloseCancel_Click" />
+          </Binding>
+        </ImpulseButton>
+        <ImpulseButton>
+          <BackColor>192, 0, 0</BackColor>
+          <Font>Microsoft Sans Serif, 11pt, style=Bold</Font>
+          <ForeColor>255, 255, 255</ForeColor>
+          <Location>338, 150</Location>
+          <Name>HmiCloseConfirmYes</Name>
+          <Size>160, 45</Size>
+          <TabIndex>3</TabIndex>
+          <Text>Zapri</Text>
+          <UseVisualStyleBackColor>False</UseVisualStyleBackColor>
+          <Binding>
+            <Input Property="Text" Macro="HmiLanguageTexts" Variable="con_lng_HmiCloseConfirmYes" VariantIndex="0" />
+            <Event Name="Click" Handler="HmiWindowCloseConfirm_Click" />
+          </Binding>
+        </ImpulseButton>
+      </Controls>
+      <Binding>
+        <Input Property="BackColor" Macro="HmiThemeColors" Variable="con_thm_card" VariantIndex="0" />
+        <Input Property="Visible" Macro="HmiMain" Variable="con_a1b2c3d4_03a2_43a2_83a2_0000000003a2" VariantIndex="0" />
+      </Binding>
+    </Panel>
     <Panel>
       <Anchor>Top, Left, Right</Anchor>
       <BackColor>29, 83, 131</BackColor>

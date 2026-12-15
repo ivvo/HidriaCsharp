@@ -106,4 +106,8 @@
   <SettingsLanguageLabel>Language:</SettingsLanguageLabel>
   <SettingsServiceMode>Service mode</SettingsServiceMode>
   <SettingsLogoutButton>Log out</SettingsLogoutButton>
+  <HmiCloseConfirmTitle>Close application</HmiCloseConfirmTitle>
+  <HmiCloseConfirmText>The machine vision program will stop and the application will close. Do you really want to close it?</HmiCloseConfirmText>
+  <HmiCloseConfirmYes>Close</HmiCloseConfirmYes>
+  <HmiCloseConfirmNo>Cancel</HmiCloseConfirmNo>
 </Language>

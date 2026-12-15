@@ -106,4 +106,8 @@
   <SettingsLanguageLabel>Jezik:</SettingsLanguageLabel>
   <SettingsServiceMode>Servisni način</SettingsServiceMode>
   <SettingsLogoutButton>Odjava</SettingsLogoutButton>
+  <HmiCloseConfirmTitle>Zapri aplikacijo</HmiCloseConfirmTitle>
+  <HmiCloseConfirmText>Program strojnega vida se bo ustavil in aplikacija se bo zaprla. Ali jo res želite zapreti?</HmiCloseConfirmText>
+  <HmiCloseConfirmYes>Zapri</HmiCloseConfirmYes>
+  <HmiCloseConfirmNo>Prekliči</HmiCloseConfirmNo>
 </Language>
