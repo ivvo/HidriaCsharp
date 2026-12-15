@@ -4642,6 +4642,78 @@ public Station1ResetCounters()
 }
 
 //:USETYPE EVENTHANDLER
+//:TIP Gumb za izklop desno zgoraj v glavi HMI: zapis v dnevnik, nato zapre Aurora Vision Executor (taskkill brez /F = kot klik na X). V Studiu se okno ne zapre.
+public HmiWindowClose_Click()
+{
+	LogEvent
+	(
+		inSeverity: "Info"
+		inStation: "App"
+		inMessage: "Application closed from HMI"
+		inDetails: ""
+	)
+
+	//taskkill brez /F poslje oknu Executorja WM_CLOSE (kot klik na X) - program se pravilno ustavi. Ime procesa ustreza samo Executorju, Studio ostane odprt.
+	//:HIDDENPORT[inValue3] TRUE
+	//:HIDDENPORT[inValue4] TRUE
+	//:HIDDENPORT[inValue5] TRUE
+	//:HIDDENPORT[inValue6] TRUE
+	//:HIDDENPORT[inValue7] TRUE
+	//:HIDDENPORT[inValue8] TRUE
+	CreateArray<String>
+	(
+		inValue1: "/IM"
+		inValue2: "AuroraVisionExecutor.exe"
+		inValue3: Nil
+		inValue4: Nil
+		inValue5: Nil
+		inValue6: Nil
+		inValue7: Nil
+		inValue8: Nil
+		outArray: con_a1b2c3d4_03a0_43a0_83a0_0000000003a0
+	)
+
+	//Absolutna pot je obvezna: Execute_StartOnly isce ukaz v mapi projekta, ne v PATH.
+	Execute_StartOnly
+	(
+		inCommand: "C:\\Windows\\System32\\taskkill.exe"
+		inArguments: con_a1b2c3d4_03a0_43a0_83a0_0000000003a0
+		inWorkingDirectory: ""
+	)
+}
+
+//:USETYPE EVENTHANDLER
+//:TIP Gumb za pomanjsanje desno zgoraj v glavi HMI: skrit PowerShell pomanjsa okno Aurora Vision Executorja v opravilno vrstico (program tece naprej). V Studiu ne naredi nic.
+public HmiWindowMinimize_Click()
+{
+	//Aurora nima filtra za pomanjsanje okna. Skrit PowerShell poklice Windows API ShowWindowAsync(okno, 6 = SW_MINIMIZE) na oknu procesa AuroraVisionExecutor.
+	//-EncodedCommand = base64(UTF-16LE) ukaza (Execute_StartOnly argumentov ne obda z narekovaji; ni odvisen od Execution Policy). Dekodiran ukaz:
+	//Add-Type -Name W -Namespace H -MemberDefinition '[DllImport("user32.dll")] public static extern bool ShowWindowAsync(System.IntPtr h, int n);'; Get-Process AuroraVisionExecutor -ErrorAction SilentlyContinue | ForEach-Object { [void][H.W]::ShowWindowAsync($_.MainWindowHandle, 6) }
+	//:HIDDENPORT[inValue7] TRUE
+	//:HIDDENPORT[inValue8] TRUE
+	CreateArray<String>
+	(
+		inValue1: "-NoProfile"
+		inValue2: "-NonInteractive"
+		inValue3: "-WindowStyle"
+		inValue4: "Hidden"
+		inValue5: "-EncodedCommand"
+		inValue6: "QQBkAGQALQBUAHkAcABlACAALQBOAGEAbQBlACAAVwAgAC0ATgBhAG0AZQBzAHAAYQBjAGUAIABIACAALQBNAGUAbQBiAGUAcgBEAGUAZgBpAG4AaQB0AGkAbwBuACAAJwBbAEQAbABsAEkAbQBwAG8AcgB0ACgAIgB1AHMAZQByADMAMgAuAGQAbABsACIAKQBdACAAcAB1AGIAbABpAGMAIABzAHQAYQB0AGkAYwAgAGUAeAB0AGUAcgBuACAAYgBvAG8AbAAgAFMAaABvAHcAVwBpAG4AZABvAHcAQQBzAHkAbgBjACgAUwB5AHMAdABlAG0ALgBJAG4AdABQAHQAcgAgAGgALAAgAGkAbgB0ACAAbgApADsAJwA7ACAARwBlAHQALQBQAHIAbwBjAGUAcwBzACAAQQB1AHIAbwByAGEAVgBpAHMAaQBvAG4ARQB4AGUAYwB1AHQAbwByACAALQBFAHIAcgBvAHIAQQBjAHQAaQBvAG4AIABTAGkAbABlAG4AdABsAHkAQwBvAG4AdABpAG4AdQBlACAAfAAgAEYAbwByAEUAYQBjAGgALQBPAGIAagBlAGMAdAAgAHsAIABbAHYAbwBpAGQAXQBbAEgALgBXAF0AOgA6AFMAaABvAHcAVwBpAG4AZABvAHcAQQBzAHkAbgBjACgAJABfAC4ATQBhAGkAbgBXAGkAbgBkAG8AdwBIAGEAbgBkAGwAZQAsACAANgApACAAfQA="
+		inValue7: Nil
+		inValue8: Nil
+		outArray: con_a1b2c3d4_03a1_43a1_83a1_0000000003a1
+	)
+
+	//Absolutna pot je obvezna: Execute_StartOnly isce ukaz v mapi projekta, ne v PATH.
+	Execute_StartOnly
+	(
+		inCommand: "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe"
+		inArguments: con_a1b2c3d4_03a1_43a1_83a1_0000000003a1
+		inWorkingDirectory: ""
+	)
+}
+
+//:USETYPE EVENTHANDLER
 //:TIP Dvoklik na vrstico tabele rezultatov odpre shranjeno sliko te vrstice v programu Paint.
 public Station1OpenSelectedImage()
 {

@@ -40,6 +40,54 @@
             <Input Property="Text" Macro="HmiLanguageTexts" Variable="con_lng_ProjectName" VariantIndex="0" />
           </Binding>
         </Label>
+        <ImpulseButton>
+          <Anchor>Top, Right</Anchor>
+          <BackgroundImage>
+            <Data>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</Data>
+          </BackgroundImage>
+          <BackColor>29, 83, 131</BackColor>
+          <BackgroundImageLayout>Zoom</BackgroundImageLayout>
+          <FlatAppearance>
+            <BorderSize>0</BorderSize>
+          </FlatAppearance>
+          <FlatStyle>Flat</FlatStyle>
+          <ForeColor>255, 255, 255</ForeColor>
+          <Location>1828, 22</Location>
+          <Name>HmiWindowCloseButton</Name>
+          <Size>50, 50</Size>
+          <TabIndex>2</TabIndex>
+          <TabStop>False</TabStop>
+          <Text></Text>
+          <UseVisualStyleBackColor>False</UseVisualStyleBackColor>
+          <Binding>
+            <Input Property="BackColor" Macro="HmiThemeColors" Variable="con_thm_head" VariantIndex="0" />
+            <Event Name="Click" Handler="HmiWindowClose_Click" />
+          </Binding>
+        </ImpulseButton>
+        <ImpulseButton>
+          <Anchor>Top, Right</Anchor>
+          <BackgroundImage>
+            <Data>Y2BkYGD4DwQgGgR4mIBEYHBlcUlqrp5LUWJ5Zl66jkJYalFxZn6erYmeAQjqKDiX5pSUFqXa5qWWlhQl5ugoBJQm5WQme6dWhuRnp+bZJhkYp5mmmacZGqaYGiQaJ7KCzBdFNVbPKbMkN7EAJMPikliSyM4EspuTGUjwgwhHoAxTZ4CfOy+XFBeQz+vp4RIEpFNAmIMNSBY8mhoCpBiLg9ydGNadk3kJMird0deRgWFjP/efRFaQeQUekcUMDHyHQZjxeP4KkPZrni6OIRVxb69vzD0UINEaOH3KlCmaks2CNkzKAUHLTktoGjMpGwhNfRtzun4Xz4cKO/eqqrflqcpPYKGEDTSc0zlddGLnk5qysmu+x2f9lBOqmb/s5dTd0Te/T30dMPn21BNfdW+12kx5P+vuMpN5Vf9T/zyO+Xx78o7C7Dv9lfPyTffbvtydN3N30fqfbz3vVGbfmep9Nj/4n3Od1pbqm7/W3Hzr9dxwYb/uzvjXh098Ddx8e/oNOXuu/+cijCFuejCX97D+q24+MUd9Hk2QgKern8s6p4QmbgA=</Data>
+          </BackgroundImage>
+          <BackColor>29, 83, 131</BackColor>
+          <BackgroundImageLayout>Zoom</BackgroundImageLayout>
+          <FlatAppearance>
+            <BorderSize>0</BorderSize>
+          </FlatAppearance>
+          <FlatStyle>Flat</FlatStyle>
+          <ForeColor>255, 255, 255</ForeColor>
+          <Location>1772, 22</Location>
+          <Name>HmiWindowMinimizeButton</Name>
+          <Size>50, 50</Size>
+          <TabIndex>3</TabIndex>
+          <TabStop>False</TabStop>
+          <Text></Text>
+          <UseVisualStyleBackColor>False</UseVisualStyleBackColor>
+          <Binding>
+            <Input Property="BackColor" Macro="HmiThemeColors" Variable="con_thm_head" VariantIndex="0" />
+            <Event Name="Click" Handler="HmiWindowMinimize_Click" />
+          </Binding>
+        </ImpulseButton>
       </Controls>
       <Binding>
         <Input Property="BackColor" Macro="HmiThemeColors" Variable="con_thm_head" VariantIndex="0" />
