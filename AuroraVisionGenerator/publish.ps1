@@ -86,13 +86,19 @@ if ($commit) {
     $commit = if ($commit) { "$commit (main; delovna mapa ni na veji z generatorjem - preveri, da je enaka)" } else { 'neznan (ni v gitu)' }
 }
 $tpl = Get-Content (Join-Path $root 'Template\HidriaVisionTemplate\TEMPLATE_VERSION.txt') -Raw
+# tocna verzija Aurore iz .avproj predloge (Version="5.7.5" Revision="80526"): filter in Executor delujeta samo v isti verziji
+$avproj = Get-ChildItem (Join-Path $root 'Template\HidriaVisionTemplate') -Filter *.avproj | Select-Object -First 1
+$aurora = 'Aurora Vision Studio 5.7 Professional (verzija predloge ni znana)'
+if ($avproj -and ((Get-Content $avproj.FullName -TotalCount 1) -match 'Version="([\d\.]+)"\s+Revision="(\d+)"')) {
+    $aurora = "Aurora Vision Studio $($Matches[1]) Professional (revizija $($Matches[2])) in Runtime $($Matches[1]) - Executor in filter zahtevata isto verzijo kot Studio"
+}
 $ver = @"
 AVG - Aurora Vision Generator
 Paket:     $(Get-Date -Format 'd. M. yyyy')
 Generator: $commit
 Predloga:  $($tpl.Trim())
 $filterInfo
-Aurora Vision Studio 5.7 Professional
+$aurora
 "@
 [IO.File]::WriteAllText("$pkg\VERZIJA.txt", $ver, $utf8Bom)
 Copy-Item (Join-Path $root 'Distribucija\PREBERI.txt') $pkg
