@@ -110,7 +110,7 @@
             <TabControl>
               <Anchor>Bottom, Left, Right</Anchor>
               <HeaderVisible>True</HeaderVisible>
-              <Location>0, 586</Location>
+              <Location>0, 594</Location>
               <Name>Station1TabControl</Name>
               <Size>1410, 205</Size>
               <TabIndex>3</TabIndex>
@@ -292,7 +292,7 @@
               <BackColor>240, 240, 240</BackColor>
               <BackgroundImageLayout>None</BackgroundImageLayout>
               <ForeColor>30, 42, 56</ForeColor>
-              <Location>0, 797</Location>
+              <Location>0, 805</Location>
               <Name>Station1ResultsTableGroupBox</Name>
               <Size>1410, 61</Size>
               <TabIndex>4</TabIndex>
@@ -360,7 +360,7 @@
               <BackColor>255, 255, 255</BackColor>
               <Location>1410, 3</Location>
               <Name>CommonControlStation1</Name>
-              <Size>352, 852</Size>
+              <Size>352, 863</Size>
               <TabIndex>2</TabIndex>
               <Controls>
                 <Panel>
@@ -654,17 +654,17 @@
                 <Panel>
                   <Anchor>Bottom, Left, Right</Anchor>
                   <BackColor>255, 255, 255</BackColor>
-                  <Location>5, 712</Location>
+                  <Location>0, 723</Location>
                   <Name>Station1DiagnosticsPanel</Name>
-                  <Size>347, 137</Size>
+                  <Size>352, 137</Size>
                   <TabIndex>2</TabIndex>
                   <Controls>
                     <Label>
                       <Font>Microsoft Sans Serif, 9pt, style=Bold</Font>
                       <ForeColor>29, 83, 131</ForeColor>
-                      <Location>58, 6</Location>
+                      <Location>3, 6</Location>
                       <Name>Station1ProdTitle</Name>
-                      <Size>230, 20</Size>
+                      <Size>340, 20</Size>
                       <TabIndex>0</TabIndex>
                       <Text>Proizvodnja</Text>
                       <Binding>
@@ -676,9 +676,9 @@
                       <BackColor>153, 204, 0</BackColor>
                       <Font>Microsoft Sans Serif, 11pt, style=Bold</Font>
                       <ForeColor>30, 42, 56</ForeColor>
-                      <Location>58, 32</Location>
+                      <Location>6, 32</Location>
                       <Name>Station1OkCell</Name>
-                      <Size>80, 24</Size>
+                      <Size>108, 24</Size>
                       <TabIndex>1</TabIndex>
                       <Text>OK</Text>
                       <Binding>
@@ -691,9 +691,9 @@
                       <BackColor>220, 238, 245</BackColor>
                       <Font>Microsoft Sans Serif, 11pt, style=Bold</Font>
                       <ForeColor>11, 46, 79</ForeColor>
-                      <Location>145, 32</Location>
+                      <Location>120, 32</Location>
                       <Name>Station1OkCount</Name>
-                      <Size>60, 24</Size>
+                      <Size>108, 24</Size>
                       <TabIndex>2</TabIndex>
                       <Binding>
                         <Input Property="BackColor" Macro="HmiThemeColors" Variable="con_thm_outbg" VariantIndex="0" />
@@ -705,9 +705,9 @@
                       <BackColor>220, 238, 245</BackColor>
                       <Font>Microsoft Sans Serif, 11pt, style=Bold</Font>
                       <ForeColor>11, 46, 79</ForeColor>
-                      <Location>212, 32</Location>
+                      <Location>234, 32</Location>
                       <Name>Station1OkPct</Name>
-                      <Size>70, 24</Size>
+                      <Size>110, 24</Size>
                       <TabIndex>3</TabIndex>
                       <Binding>
                         <Input Property="BackColor" Macro="HmiThemeColors" Variable="con_thm_outbg" VariantIndex="0" />
@@ -719,9 +719,9 @@
                       <BackColor>255, 153, 153</BackColor>
                       <Font>Microsoft Sans Serif, 11pt, style=Bold</Font>
                       <ForeColor>30, 42, 56</ForeColor>
-                      <Location>58, 62</Location>
+                      <Location>6, 62</Location>
                       <Name>Station1NokCell</Name>
-                      <Size>80, 24</Size>
+                      <Size>108, 24</Size>
                       <TabIndex>4</TabIndex>
                       <Text>NOK</Text>
                       <Binding>
@@ -734,9 +734,9 @@
                       <BackColor>220, 238, 245</BackColor>
                       <Font>Microsoft Sans Serif, 11pt, style=Bold</Font>
                       <ForeColor>11, 46, 79</ForeColor>
-                      <Location>145, 62</Location>
+                      <Location>120, 62</Location>
                       <Name>Station1NokCount</Name>
-                      <Size>60, 24</Size>
+                      <Size>108, 24</Size>
                       <TabIndex>5</TabIndex>
                       <Binding>
                         <Input Property="BackColor" Macro="HmiThemeColors" Variable="con_thm_outbg" VariantIndex="0" />
@@ -748,9 +748,9 @@
                       <BackColor>220, 238, 245</BackColor>
                       <Font>Microsoft Sans Serif, 11pt, style=Bold</Font>
                       <ForeColor>11, 46, 79</ForeColor>
-                      <Location>212, 62</Location>
+                      <Location>234, 62</Location>
                       <Name>Station1NokPct</Name>
-                      <Size>70, 24</Size>
+                      <Size>110, 24</Size>
                       <TabIndex>6</TabIndex>
                       <Binding>
                         <Input Property="BackColor" Macro="HmiThemeColors" Variable="con_thm_outbg" VariantIndex="0" />
@@ -761,9 +761,9 @@
                     <ImpulseButton>
                       <BackColor>29, 83, 131</BackColor>
                       <ForeColor>255, 255, 255</ForeColor>
-                      <Location>58, 94</Location>
+                      <Location>6, 98</Location>
                       <Name>Station1StartStopButton</Name>
-                      <Size>110, 30</Size>
+                      <Size>166, 35</Size>
                       <TabIndex>7</TabIndex>
                       <Text>Start / Stop</Text>
                       <UseVisualStyleBackColor>False</UseVisualStyleBackColor>
@@ -777,9 +777,9 @@
                     <ImpulseButton>
                       <BackColor>29, 83, 131</BackColor>
                       <ForeColor>255, 255, 255</ForeColor>
-                      <Location>174, 94</Location>
+                      <Location>178, 98</Location>
                       <Name>Station1ResetCountersButton</Name>
-                      <Size>108, 30</Size>
+                      <Size>166, 35</Size>
                       <TabIndex>8</TabIndex>
                       <Text>Ponastavi</Text>
                       <UseVisualStyleBackColor>False</UseVisualStyleBackColor>
@@ -805,7 +805,7 @@
               <BackColor>240, 240, 240</BackColor>
               <Location>0, 0</Location>
               <Name>videoBoxStation1</Name>
-              <Size>1409, 583</Size>
+              <Size>1409, 591</Size>
               <SizeMode>Zoom</SizeMode>
               <TabIndex>0</TabIndex>
               <Binding>
@@ -819,7 +819,7 @@
               <BackColor>240, 240, 240</BackColor>
               <Location>0, 0</Location>
               <Name>videoBoxStation1Big</Name>
-              <Size>1409, 794</Size>
+              <Size>1409, 802</Size>
               <SizeMode>Zoom</SizeMode>
               <TabIndex>1</TabIndex>
               <Binding>

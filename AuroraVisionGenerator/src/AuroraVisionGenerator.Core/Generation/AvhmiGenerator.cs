@@ -118,6 +118,9 @@ public static class AvhmiGenerator
         {
             var s = doc.GetControl(sib);
             if (Location(s) is not { } loc || Size(s) is not { } sz) continue;
+            // kontrola, sidrana samo spodaj (npr. panel Proizvodnja na dnu stranskega panela), ostane na dnu – zamik bi jo odrezal
+            var anchor = s.GetProperty("Anchor") ?? "";
+            if (anchor.Contains("Bottom") && !anchor.Contains("Top")) continue;
             var overlapsX = loc.X < cx + cw && loc.X + sz.W > cx;
             if (overlapsX && loc.Y >= cy + ch) s.SetProperty("Location", $"{loc.X}, {loc.Y + delta}");
         }
