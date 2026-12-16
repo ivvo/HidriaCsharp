@@ -129,6 +129,32 @@ section INITIALIZE:
 		inDetails: ""
 	)
 
+	//Executor v WindowMode FullScreen okno postavi "vedno na vrhu" (TOPMOST) ne glede na AlwaysOnTop -> Alt+Tab ga ne prekrije (preverjeno 16. 12. 2026).
+	//Skrit PowerShell pocaka na okno AuroraVisionExecutor (najvec 60 s, nato se 3 s) in mu z SetWindowPos(HWND_NOTOPMOST) odstrani zastavico; celozaslonski nacin ostane. V Studiu ne naredi nic.
+	//Ce mora okno ostati na vrhu (operater ne sme preklapljati), ta klic odstrani. Dekodiran ukaz:
+	//Add-Type -Name P -Namespace H -MemberDefinition '[DllImport("user32.dll")] public static extern bool SetWindowPos(System.IntPtr h, System.IntPtr a, int x, int y, int cx, int cy, uint f);'; for ($i = 0; $i -lt 60; $i++) { Start-Sleep -Seconds 1; $p = @(Get-Process AuroraVisionExecutor -ErrorAction SilentlyContinue | Where-Object { $_.MainWindowHandle -ne 0 }); if ($p.Count -gt 0) { Start-Sleep -Seconds 3; $p | ForEach-Object { [void][H.P]::SetWindowPos($_.MainWindowHandle, [IntPtr](-2), 0, 0, 0, 0, 0x13) }; break } }
+	//:HIDDENPORT[inValue7] TRUE
+	//:HIDDENPORT[inValue8] TRUE
+	CreateArray<String>
+	(
+		inValue1: "-NoProfile"
+		inValue2: "-NonInteractive"
+		inValue3: "-WindowStyle"
+		inValue4: "Hidden"
+		inValue5: "-EncodedCommand"
+		inValue6: "QQBkAGQALQBUAHkAcABlACAALQBOAGEAbQBlACAAUAAgAC0ATgBhAG0AZQBzAHAAYQBjAGUAIABIACAALQBNAGUAbQBiAGUAcgBEAGUAZgBpAG4AaQB0AGkAbwBuACAAJwBbAEQAbABsAEkAbQBwAG8AcgB0ACgAIgB1AHMAZQByADMAMgAuAGQAbABsACIAKQBdACAAcAB1AGIAbABpAGMAIABzAHQAYQB0AGkAYwAgAGUAeAB0AGUAcgBuACAAYgBvAG8AbAAgAFMAZQB0AFcAaQBuAGQAbwB3AFAAbwBzACgAUwB5AHMAdABlAG0ALgBJAG4AdABQAHQAcgAgAGgALAAgAFMAeQBzAHQAZQBtAC4ASQBuAHQAUAB0AHIAIABhACwAIABpAG4AdAAgAHgALAAgAGkAbgB0ACAAeQAsACAAaQBuAHQAIABjAHgALAAgAGkAbgB0ACAAYwB5ACwAIAB1AGkAbgB0ACAAZgApADsAJwA7ACAAZgBvAHIAIAAoACQAaQAgAD0AIAAwADsAIAAkAGkAIAAtAGwAdAAgADYAMAA7ACAAJABpACsAKwApACAAewAgAFMAdABhAHIAdAAtAFMAbABlAGUAcAAgAC0AUwBlAGMAbwBuAGQAcwAgADEAOwAgACQAcAAgAD0AIABAACgARwBlAHQALQBQAHIAbwBjAGUAcwBzACAAQQB1AHIAbwByAGEAVgBpAHMAaQBvAG4ARQB4AGUAYwB1AHQAbwByACAALQBFAHIAcgBvAHIAQQBjAHQAaQBvAG4AIABTAGkAbABlAG4AdABsAHkAQwBvAG4AdABpAG4AdQBlACAAfAAgAFcAaABlAHIAZQAtAE8AYgBqAGUAYwB0ACAAewAgACQAXwAuAE0AYQBpAG4AVwBpAG4AZABvAHcASABhAG4AZABsAGUAIAAtAG4AZQAgADAAIAB9ACkAOwAgAGkAZgAgACgAJABwAC4AQwBvAHUAbgB0ACAALQBnAHQAIAAwACkAIAB7ACAAUwB0AGEAcgB0AC0AUwBsAGUAZQBwACAALQBTAGUAYwBvAG4AZABzACAAMwA7ACAAJABwACAAfAAgAEYAbwByAEUAYQBjAGgALQBPAGIAagBlAGMAdAAgAHsAIABbAHYAbwBpAGQAXQBbAEgALgBQAF0AOgA6AFMAZQB0AFcAaQBuAGQAbwB3AFAAbwBzACgAJABfAC4ATQBhAGkAbgBXAGkAbgBkAG8AdwBIAGEAbgBkAGwAZQAsACAAWwBJAG4AdABQAHQAcgBdACgALQAyACkALAAgADAALAAgADAALAAgADAALAAgADAALAAgADAAeAAxADMAKQAgAH0AOwAgAGIAcgBlAGEAawAgAH0AIAB9AA=="
+		inValue7: Nil
+		inValue8: Nil
+		outArray: con_a1b2c3d4_03a3_43a3_83a3_0000000003a3
+	)
+
+	Execute_StartOnly
+	(
+		inCommand: "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe"
+		inArguments: con_a1b2c3d4_03a3_43a3_83a3_0000000003a3
+		inWorkingDirectory: ""
+	)
+
 section ACQUIRE:
 	CommunicationMain
 	(

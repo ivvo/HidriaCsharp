@@ -192,9 +192,9 @@
             <TabControl>
               <Anchor>Bottom, Left, Right</Anchor>
               <HeaderVisible>True</HeaderVisible>
-              <Location>0, 594</Location>
+              <Location>0, 597</Location>
               <Name>Station1TabControl</Name>
-              <Size>1410, 205</Size>
+              <Size>1410, 208</Size>
               <TabIndex>3</TabIndex>
               <Controls>
                 <TabPage>
@@ -202,7 +202,7 @@
                   <Location>4, 22</Location>
                   <Name>Station1TabPage1</Name>
                   <Padding>3, 3, 3, 3</Padding>
-                  <Size>1402, 179</Size>
+                  <Size>1402, 182</Size>
                   <TabIndex>0</TabIndex>
                   <Text>Graf</Text>
                   <UseVisualStyleBackColor>True</UseVisualStyleBackColor>
@@ -215,7 +215,7 @@
                       <HorizontalAxisName>Vzorec</HorizontalAxisName>
                       <Location>3, 31</Location>
                       <Name>Station1Graf</Name>
-                      <Size>1396, 145</Size>
+                      <Size>1396, 148</Size>
                       <TabIndex>1</TabIndex>
                       <VerticalAxisMax>300</VerticalAxisMax>
                       <VerticalAxisName>Meritev</VerticalAxisName>
@@ -287,7 +287,7 @@
                   <Location>4, 22</Location>
                   <Name>Station1TabPage2</Name>
                   <Padding>3, 3, 3, 3</Padding>
-                  <Size>1402, 179</Size>
+                  <Size>1402, 182</Size>
                   <TabIndex>1</TabIndex>
                   <Text>Tabela</Text>
                   <UseVisualStyleBackColor>True</UseVisualStyleBackColor>
@@ -339,7 +339,7 @@
                       <GridLines>True</GridLines>
                       <Location>3, 3</Location>
                       <Name>Station1ResultsLogView</Name>
-                      <Size>1396, 173</Size>
+                      <Size>1396, 176</Size>
                       <TabIndex>0</TabIndex>
                       <Binding>
                         <Input Property="BackColor" Macro="HmiThemeColors" Variable="con_thm_tablebg" VariantIndex="0" />
@@ -374,9 +374,9 @@
               <BackColor>240, 240, 240</BackColor>
               <BackgroundImageLayout>None</BackgroundImageLayout>
               <ForeColor>30, 42, 56</ForeColor>
-              <Location>0, 805</Location>
+              <Location>0, 808</Location>
               <Name>Station1ResultsTableGroupBox</Name>
-              <Size>1410, 61</Size>
+              <Size>1410, 58</Size>
               <TabIndex>4</TabIndex>
               <TabStop>False</TabStop>
               <Controls>
@@ -384,7 +384,7 @@
                   <Anchor>Top, Bottom, Left</Anchor>
                   <BackColor>29, 83, 131</BackColor>
                   <ForeColor>255, 255, 255</ForeColor>
-                  <Location>20, 19</Location>
+                  <Location>20, 16</Location>
                   <Name>Station1ToggleTableButton</Name>
                   <Size>170, 35</Size>
                   <TabIndex>0</TabIndex>
@@ -401,7 +401,7 @@
                   <Anchor>Top, Bottom, Right</Anchor>
                   <BackColor>29, 83, 131</BackColor>
                   <ForeColor>255, 255, 255</ForeColor>
-                  <Location>1158, 19</Location>
+                  <Location>1158, 16</Location>
                   <Name>Station1ClearButton</Name>
                   <Size>120, 35</Size>
                   <TabIndex>1</TabIndex>
@@ -418,7 +418,7 @@
                   <Anchor>Top, Bottom, Right</Anchor>
                   <BackColor>29, 83, 131</BackColor>
                   <ForeColor>255, 255, 255</ForeColor>
-                  <Location>1284, 19</Location>
+                  <Location>1284, 16</Location>
                   <Name>Station1ExportButton</Name>
                   <Size>120, 35</Size>
                   <TabIndex>2</TabIndex>
@@ -887,7 +887,7 @@
               <BackColor>240, 240, 240</BackColor>
               <Location>0, 0</Location>
               <Name>videoBoxStation1</Name>
-              <Size>1409, 591</Size>
+              <Size>1409, 594</Size>
               <SizeMode>Zoom</SizeMode>
               <TabIndex>0</TabIndex>
               <Binding>
@@ -901,7 +901,7 @@
               <BackColor>240, 240, 240</BackColor>
               <Location>0, 0</Location>
               <Name>videoBoxStation1Big</Name>
-              <Size>1409, 802</Size>
+              <Size>1409, 805</Size>
               <SizeMode>Zoom</SizeMode>
               <TabIndex>1</TabIndex>
               <Binding>
@@ -951,7 +951,7 @@
               <GridLines>True</GridLines>
               <Location>3, 3</Location>
               <Name>ErrorLogView</Name>
-              <Size>1759, 790</Size>
+              <Size>1759, 802</Size>
               <TabIndex>0</TabIndex>
               <Binding>
                 <Input Property="BackColor" Macro="HmiThemeColors" Variable="con_thm_tablebg" VariantIndex="0" />
@@ -969,9 +969,9 @@
               <BackColor>240, 240, 240</BackColor>
               <BackgroundImageLayout>None</BackgroundImageLayout>
               <ForeColor>30, 42, 56</ForeColor>
-              <Location>3, 797</Location>
+              <Location>3, 808</Location>
               <Name>ErrorLogGroupBox</Name>
-              <Size>1759, 61</Size>
+              <Size>1759, 58</Size>
               <TabIndex>1</TabIndex>
               <TabStop>False</TabStop>
               <Controls>
@@ -979,7 +979,7 @@
                   <Anchor>Top, Bottom, Right</Anchor>
                   <BackColor>29, 83, 131</BackColor>
                   <ForeColor>255, 255, 255</ForeColor>
-                  <Location>1507, 19</Location>
+                  <Location>1507, 16</Location>
                   <Name>ClearErrorLogButton</Name>
                   <Size>120, 35</Size>
                   <TabIndex>0</TabIndex>
@@ -996,7 +996,7 @@
                   <Anchor>Top, Bottom, Right</Anchor>
                   <BackColor>29, 83, 131</BackColor>
                   <ForeColor>255, 255, 255</ForeColor>
-                  <Location>1633, 19</Location>
+                  <Location>1633, 16</Location>
                   <Name>ExportErrorLogButton</Name>
                   <Size>120, 35</Size>
                   <TabIndex>1</TabIndex>
@@ -1042,7 +1042,7 @@
                   <HeaderVisible>True</HeaderVisible>
                   <Location>3, 3</Location>
                   <Name>SettingsTabControl</Name>
-                  <Size>1759, 794</Size>
+                  <Size>1759, 802</Size>
                   <TabIndex>0</TabIndex>
                   <Controls>
                     <TabPage>
@@ -1050,7 +1050,7 @@
                       <Location>4, 22</Location>
                       <Name>SettingsTabPageCommunication</Name>
                       <Padding>3, 3, 3, 3</Padding>
-                      <Size>1751, 768</Size>
+                      <Size>1751, 776</Size>
                       <TabIndex>0</TabIndex>
                       <Text>Komunikacija</Text>
                       <Controls>
@@ -1291,7 +1291,7 @@
                       <Location>4, 22</Location>
                       <Name>SettingsTabPageDiagnostics</Name>
                       <Padding>3, 3, 3, 3</Padding>
-                      <Size>1751, 768</Size>
+                      <Size>1751, 776</Size>
                       <TabIndex>1</TabIndex>
                       <Text>Diagnostika</Text>
                       <Controls>
@@ -1755,7 +1755,7 @@
                       <Location>4, 22</Location>
                       <Name>SettingsTabPageImages</Name>
                       <Padding>3, 3, 3, 3</Padding>
-                      <Size>1751, 768</Size>
+                      <Size>1751, 776</Size>
                       <TabIndex>2</TabIndex>
                       <Text>Shranjevanje slik</Text>
                       <Controls>
@@ -2025,7 +2025,7 @@
                       <Location>4, 22</Location>
                       <Name>SettingsTabPageStation1</Name>
                       <Padding>3, 3, 3, 3</Padding>
-                      <Size>1751, 768</Size>
+                      <Size>1751, 776</Size>
                       <TabIndex>3</TabIndex>
                       <Text>Station 1</Text>
                       <Controls>
@@ -3010,7 +3010,7 @@
                   <BackColor>240, 240, 240</BackColor>
                   <BackgroundImageLayout>None</BackgroundImageLayout>
                   <ForeColor>30, 42, 56</ForeColor>
-                  <Location>3, 800</Location>
+                  <Location>3, 808</Location>
                   <Name>SettingsPersistenceGroupBox</Name>
                   <Size>1759, 58</Size>
                   <TabIndex>1</TabIndex>
@@ -3176,7 +3176,7 @@
       <BackgroundImageLayout>None</BackgroundImageLayout>
       <Location>0, 94</Location>
       <Name>ButtonsPanel</Name>
-      <Size>112, 876</Size>
+      <Size>112, 871</Size>
       <TabIndex>1</TabIndex>
       <Controls>
         <MultiPanelSwitchButton>
@@ -3192,7 +3192,7 @@
           <FlatStyle>Flat</FlatStyle>
           <Font>Microsoft Sans Serif, 9.75pt, style=Bold</Font>
           <ForeColor>Gray</ForeColor>
-          <Location>0, 476</Location>
+          <Location>0, 471</Location>
           <Name>NavLog</Name>
           <Size>112, 100</Size>
           <TabIndex>2</TabIndex>
@@ -3219,7 +3219,7 @@
           <Dock>Bottom</Dock>
           <Font>Microsoft Sans Serif, 9.75pt, style=Bold</Font>
           <ForeColor>Gray</ForeColor>
-          <Location>0, 576</Location>
+          <Location>0, 571</Location>
           <Name>NavLogClassic</Name>
           <Size>112, 100</Size>
           <TabIndex>3</TabIndex>
@@ -3250,7 +3250,7 @@
           <FlatStyle>Flat</FlatStyle>
           <Font>Microsoft Sans Serif, 9.75pt, style=Bold</Font>
           <ForeColor>Gray</ForeColor>
-          <Location>0, 676</Location>
+          <Location>0, 671</Location>
           <Name>NavSettings</Name>
           <Size>112, 100</Size>
           <TabIndex>4</TabIndex>
@@ -3277,7 +3277,7 @@
           <Dock>Bottom</Dock>
           <Font>Microsoft Sans Serif, 9.75pt, style=Bold</Font>
           <ForeColor>Gray</ForeColor>
-          <Location>0, 776</Location>
+          <Location>0, 771</Location>
           <Name>NavSettingsClassic</Name>
           <Size>112, 100</Size>
           <TabIndex>5</TabIndex>
@@ -3369,10 +3369,10 @@
       <BackColor>255, 255, 255</BackColor>
       <Font>Microsoft Sans Serif, 9pt</Font>
       <ForeColor>51, 71, 94</ForeColor>
-      <Location>0, 970</Location>
+      <Location>0, 965</Location>
       <Name>StatusLine</Name>
       <Padding>8, 0, 0, 0</Padding>
-      <Size>1890, 21</Size>
+      <Size>1890, 26</Size>
       <TabIndex>3</TabIndex>
       <Text><![CDATA[]]></Text>
       <TextAlign>MiddleLeft</TextAlign>
